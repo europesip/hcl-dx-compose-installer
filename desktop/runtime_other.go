@@ -44,6 +44,10 @@ func (localRuntime) Console(_, _, _ string) error {
 	return errors.New("open a terminal in that folder and run the script there")
 }
 
+func (localRuntime) Terminal(_, _, command string) error {
+	return errors.New("open a terminal and run: " + command)
+}
+
 func openBrowser(u string) error {
 	if runtime.GOOS == "darwin" {
 		return exec.Command("open", u).Start()

@@ -18,6 +18,12 @@ const TX = {
     noDistro: "WSL has no Linux distribution yet. Run this command, open Ubuntu once from the Start menu to create your user, then click Check again.",
     wsl1: "Your distribution uses WSL 1. The cloud functions need WSL 2: convert it with this command (or install Ubuntu with wsl --install).",
     cloudHint: "In the desktop app this runs in WSL 2. Start the cloud functions to use it; they stop when you close the app.",
+    azNeedT: "The Azure CLI is missing in WSL",
+    azNeed: d => `The Azure functions use the Azure CLI (az). It is not in your WSL distribution${d ? ` (${d})` : ""}, and the app cannot install it there: it goes into a Python virtual environment, which needs the python3-venv package, and installing a package needs sudo, which the app never uses. Run this command once in a WSL terminal: it asks for your Linux password (the one you chose when you created your WSL user), which you type in that terminal only. Then click Check again: the app installs the Azure CLI (a few minutes).`,
+    azNeedOther: "Your distribution has no apt-get: install the Python venv module (or the Azure CLI) with its package manager, then click Check again.",
+    azOpenTerm: c => `Open WSL terminal to run: ${c}`, azTermOpened: "Terminal opened: type your Linux password there, wait until it says Done, then click Check again.",
+    azRecheck: "Check again", azInstalling: "Installing the Azure CLI in WSL (a few minutes): follow it in the Cloud functions panel at the top.",
+    azStillMissing: "python3-venv is still missing: run the command in the terminal and wait until it says Done.",
     saved: "Saved:", folderSaved: "Installation folder:", show: "Show in folder", dismiss: "Dismiss",
     saveFolder: "Save as a folder…", saveFolderT: "Unpacks dx-install/ into a folder you choose, ready to run with WSL.",
     run: s => `Run ${s} in WSL`, chooseFolder: "Choose where to create the dx-install folder",
@@ -34,6 +40,12 @@ const TX = {
     noDistro: "WSL aún no tiene ninguna distribución de Linux. Ejecuta este comando, abre Ubuntu una vez desde el menú Inicio para crear tu usuario y pulsa Comprobar de nuevo.",
     wsl1: "Tu distribución usa WSL 1. Las funciones de la nube necesitan WSL 2: conviértela con este comando (o instala Ubuntu con wsl --install).",
     cloudHint: "En la aplicación de escritorio esto se ejecuta en WSL 2. Inicia las funciones de la nube para usarlo; se detienen al cerrar la aplicación.",
+    azNeedT: "Falta el Azure CLI en WSL",
+    azNeed: d => `Las funciones de Azure usan el Azure CLI (az). No está en tu distribución de WSL${d ? ` (${d})` : ""} y la aplicación no puede instalarlo ahí: va en un entorno virtual de Python, que necesita el paquete python3-venv, e instalar un paquete necesita sudo, que la aplicación nunca usa. Ejecuta este comando una vez en un terminal de WSL: te pide tu contraseña de Linux (la que elegiste al crear tu usuario de WSL), que escribes solo en ese terminal. Después pulsa Comprobar de nuevo: la aplicación instala el Azure CLI (unos minutos).`,
+    azNeedOther: "Tu distribución no tiene apt-get: instala el módulo venv de Python (o el Azure CLI) con su gestor de paquetes y pulsa Comprobar de nuevo.",
+    azOpenTerm: c => `Abrir un terminal de WSL para ejecutar: ${c}`, azTermOpened: "Terminal abierto: escribe allí tu contraseña de Linux, espera a que diga Done y pulsa Comprobar de nuevo.",
+    azRecheck: "Comprobar de nuevo", azInstalling: "Instalando el Azure CLI en WSL (unos minutos): síguelo en el panel Funciones de la nube, arriba.",
+    azStillMissing: "Sigue faltando python3-venv: ejecuta el comando en el terminal y espera a que diga Done.",
     saved: "Guardado:", folderSaved: "Carpeta de la instalación:", show: "Mostrar en la carpeta", dismiss: "Cerrar",
     saveFolder: "Guardar como carpeta…", saveFolderT: "Descomprime dx-install/ en la carpeta que elijas, lista para ejecutarse con WSL.",
     run: s => `Ejecutar ${s} en WSL`, chooseFolder: "Elige dónde crear la carpeta dx-install",
@@ -107,6 +119,48 @@ export function DesktopCloudCard({lang}){
     <Card className="mt-5">
       <Callout tone="info">{T.cloudHint}</Callout>
       <Button className="mt-4" disabled={busy} onClick={async () => { setBusy(true); await startCloud(); }}>{busy ? <Spinner /> : null}{T.start}</Button>
+    </Card>
+  );
+}
+
+// Azure screen in the app: the Azure CLI needs python3-venv in WSL (not in the default Ubuntu 24.04), which needs sudo.
+// The app explains it, opens a WSL terminal with the fixed command (the user types their own password there) and,
+// on Check again, (re)starts the cloud functions, which then install the Azure CLI without sudo.
+export function AzurePrereqCard({lang}){
+  const T = tx(lang);
+  const [p, setP] = useState(null), [note, setNote] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false), [installing, setInstalling] = useState(false);
+  const check = () => desktopCall("/azure/prereq").then(x => { setP(x); return x; }).catch(e => { setErr(String(e.message || e)); return null; });
+  useEffect(() => { check(); }, []);
+  // while the cloud functions install the Azure CLI, look again every 10 s
+  useEffect(() => { if (!installing) return; const id = setInterval(() => check().then(x => x && x.ready && setInstalling(false)), 10000); return () => clearInterval(id); }, [installing]);
+  // only when WSL is ready (otherwise the panel at the top already says what is missing)
+  if (!p || p.ready || !p.distro || (!p.problem && !installing)) return null;
+  const terminal = async () => {
+    setErr(""); setNote("");
+    try { await desktopCall("/azure/prereq/terminal", {method: "POST"}); setNote(T.azTermOpened); } catch (e) { setErr(String(e.message || e)); }
+  };
+  const recheck = async () => {
+    setErr(""); setNote(""); setBusy(true);
+    const x = await check();
+    if (x && !x.ready && x.venv) {   // python3-venv is there now: the cloud functions install the Azure CLI when they start
+      const b = await desktopCall("/backend").catch(() => ({}));
+      if (b.state === "running" || b.state === "failed") await desktopCall("/backend/stop", {method: "POST"}).catch(() => {});
+      await startCloud();
+      setInstalling(true);
+    } else if (x && !x.ready) setNote(T.azStillMissing);
+    setBusy(false);
+  };
+  return (
+    <Card className="mt-5" data-testid="azure-prereq">
+      <Callout tone="warn" title={T.azNeedT}>{installing ? T.azInstalling : p.command ? T.azNeed(p.distro) : !p.apt ? T.azNeedOther : p.problem}</Callout>
+      {p.command && !installing && <Code lang="bash">{p.command}</Code>}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        {p.command && !installing && <Button onClick={terminal}>{T.azOpenTerm(p.command)}</Button>}
+        {installing ? <Spinner />
+          : <Button variant="secondary" disabled={busy} onClick={recheck}>{busy && <Spinner />}{T.azRecheck}</Button>}
+      </div>
+      {note && <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{note}</p>}
+      {err && <Callout tone="error" className="mt-3">{err}</Callout>}
     </Card>
   );
 }

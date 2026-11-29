@@ -126,3 +126,33 @@ func TestServerKeyAndOrigin(t *testing.T) {
 		t.Fatalf("healthz: %d", w.Code)
 	}
 }
+
+func TestAzurePrereq(t *testing.T) {
+	p := parseAzurePrereq("az=0\npython3=1\nvenv=0\napt=1\n")
+	if p.Ready || p.Az || p.Venv || !p.Apt || p.Command != "sudo apt-get install -y python3-venv" || p.Problem == "" {
+		t.Fatalf("Ubuntu 24.04 without python3-venv: %+v", p)
+	}
+	if p := parseAzurePrereq("az=0\r\npython3=1\r\nvenv=1\r\napt=1\r\n"); p.Ready || p.Problem != "" || p.Command != "" {
+		t.Fatalf("venv present, the Azure CLI is installed when the cloud functions start: %+v", p)
+	}
+	if p := parseAzurePrereq("az=1\npython3=0\nvenv=0\napt=0\n"); !p.Ready || p.Problem != "" {
+		t.Fatalf("az present: %+v", p)
+	}
+	if p := parseAzurePrereq("az=0\npython3=1\nvenv=0\napt=0\n"); p.Command != "" || p.Problem == "" {
+		t.Fatalf("no apt-get: no one-click command: %+v", p)
+	}
+	// the script itself, with the local bash
+	out, err := localRuntime{}.Command("", nil, "bash", "-c", azurePrereqScript).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"az=", "python3=", "venv=", "apt="} {
+		if !strings.Contains(string(out), k) {
+			t.Fatalf("script output %q has no %s", out, k)
+		}
+	}
+	// the terminal command crosses cmd.exe and wsl.exe: no characters they would interpret
+	if strings.ContainsAny(venvTerminalCommand, "\"'^%!<>") || strings.ContainsAny(azurePrereqScript, "\"") {
+		t.Fatal("unsafe characters in the commands")
+	}
+}

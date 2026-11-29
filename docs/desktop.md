@@ -55,9 +55,20 @@ the first WSL 2 one (never Docker Desktop's own). **Start the cloud functions**:
 3. starts the server on `127.0.0.1` with a random port and a token that only the app knows, and the *In the cloud*
    screens use it.
 
-The **Azure CLI** has no single-file download: it goes into a Python virtual environment when `python3-venv` is in
-the distribution (`sudo apt-get install -y python3-venv` on Ubuntu); otherwise the log of the panel says so and the
-Azure check answers that `az` is missing. `python3`, `ssh`, `curl` and `tar` come with Ubuntu.
+The **Azure CLI** has no single-file download: it goes into a Python virtual environment, which needs the package
+`python3-venv`. **The default Ubuntu 24.04 of WSL does not have it**, and installing a package needs `sudo`, which the
+app never uses. So, in the app, the **In the cloud: Azure** screen checks the distribution and, when neither `az` nor
+`python3-venv` is there, shows **The Azure CLI is missing in WSL** with:
+
+- **Open WSL terminal to run: sudo apt-get install -y python3-venv**: a WSL terminal opens and runs that fixed command
+  (it refreshes the package list only if the first try fails). Type your Linux password there (the one you chose when
+  you created your WSL user): the app never sees it.
+- **Check again**: when `python3-venv` is there, the app (re)starts the cloud functions, which install the Azure CLI
+  into `~/.dx-installer-wizard/tools` (a few minutes, follow it in the panel at the top); the card goes away when `az`
+  answers.
+
+On a distribution without `apt-get`, the card asks you to install the Python venv module (or the Azure CLI) with its
+package manager. `python3`, `ssh`, `curl` and `tar` come with Ubuntu.
 
 The server stops when you click **Stop** or close the app (the app keeps a heartbeat file; without it the server
 stops within 30 seconds, even if the app was killed). Closing the app while an environment is being created or

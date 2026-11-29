@@ -105,6 +105,14 @@ func (wslRuntime) Console(distro, dir, script string) error {
 	return c.Start()
 }
 
+// Terminal: a new console window with WSL in the home folder running the fixed command; the shell stays open.
+func (wslRuntime) Terminal(distro, title, command string) error {
+	exe, _ := wslExe()
+	c := exec.Command("cmd.exe", "/c", "start", title, exe, "-d", distro, "--cd", "~", "--exec", "bash", "-c", command)
+	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	return c.Start()
+}
+
 func openBrowser(u string) error {
 	return hidden(exec.Command("rundll32", "url.dll,FileProtocolHandler", u)).Start()
 }

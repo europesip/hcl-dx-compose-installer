@@ -36,6 +36,12 @@ Desktop app for Windows: **DX Installer Wizard, by EUROPESIP** (#61).
 - **Spanish texts fully in Spanish.** The PostgreSQL notes (page, RUNBOOK and Word script) now say "el script de
   tablas de HCL (versión preliminar)" instead of the English "table script from HCL (early release)". The golden test
   against the frozen labs wizard stays green (it compares the lab files and commands, not these notes).
+- **Desktop app: the python3-venv prerequisite of the Azure CLI** (#76). The default Ubuntu 24.04 of WSL has no
+  `python3-venv`, so the Azure CLI could not be installed without `sudo` and the Azure check only said that `az` was
+  missing. Now the Azure screen of the app checks the distribution (`GET /api/desktop/azure/prereq`) and explains it,
+  with **Open WSL terminal to run: sudo apt-get install -y python3-venv** (a WSL terminal with that fixed command: the
+  user types their own password there, the app never handles it) and **Check again**, which (re)starts the cloud
+  functions so that they install the Azure CLI. Clearer message in `desktop/wsl/setup-tools.sh` too.
 
 ## 2.16.0 · 2026-11-29
 

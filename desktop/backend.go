@@ -52,6 +52,9 @@ type runtimeEnv interface {
 	LinuxPath(distro, p string) (string, error)
 	// Console opens a terminal window in the folder (a Linux path) running the script (install.sh...).
 	Console(distro, dir, script string) error
+	// Terminal opens a terminal window in the home folder running a fixed bash command (never user input), and keeps
+	// the shell open afterwards. The user types there what the command asks (a sudo password): the app never sees it.
+	Terminal(distro, title, command string) error
 }
 
 type backend struct {
@@ -69,6 +72,8 @@ type backend struct {
 	cmd     *exec.Cmd
 	hb      string // the heartbeat file: the app touches it every few seconds; start.sh stops the server without it
 	started time.Time
+	// fakePrereq: the Azure prerequisites in the tests (DXI_TEST_AZURE_PREREQ)
+	fakePrereq string
 }
 
 func newBackend(dir string, rt runtimeEnv) *backend {
@@ -466,4 +471,119 @@ func decodeWslOutput(raw []byte) string {
 		return string(u)
 	}
 	return string(raw)
+}
+
+// azurePrereq: what the Azure functions need in the distribution. The Azure CLI has no single-file download: without
+// it, setup-tools.sh installs it in a Python virtual environment, which needs python3-venv (not in the default Ubuntu
+// 24.04 of WSL) and so sudo, which the app never uses.
+type azurePrereq struct {
+	Checked bool   `json:"checked"`
+	Ready   bool   `json:"ready"`   // az is there (in the PATH or in ~/.dx-installer-wizard/tools)
+	Az      bool   `json:"az"`      // the Azure CLI
+	Venv    bool   `json:"venv"`    // python3 -m venv works (python3-venv): the Azure CLI can be installed without sudo
+	Python3 bool   `json:"python3"` // python3
+	Apt     bool   `json:"apt"`     // apt-get (Debian, Ubuntu): the one-click command applies
+	Distro  string `json:"distro,omitempty"`
+	Command string `json:"command,omitempty"` // what the user runs once (in the terminal the app opens)
+	Problem string `json:"problem,omitempty"`
+}
+
+// azurePrereqScript prints az=, python3=, venv= and apt= (1 or 0). One line without double quotes: it crosses wsl.exe
+// as one argument.
+const azurePrereqScript = `export PATH=$HOME/.dx-installer-wizard/tools/bin:$PATH; ` +
+	`for c in az python3 apt-get; do if command -v $c >/dev/null 2>&1; then echo ${c%%-get}=1; else echo ${c%%-get}=0; fi; done; ` +
+	`if python3 -c 'import ensurepip, venv' >/dev/null 2>&1; then echo venv=1; else echo venv=0; fi`
+
+// venvInstallCommand: what the user runs once to make the Azure CLI installable (Debian and Ubuntu).
+const venvInstallCommand = "sudo apt-get install -y python3-venv"
+
+// venvTerminalCommand: the fixed command of the terminal the app opens (only these characters: it crosses cmd.exe
+// and wsl.exe). A stale package list is refreshed only when the first try fails.
+const venvTerminalCommand = "echo DX Installer Wizard: installing python3-venv for the Azure CLI. Type your Linux password when sudo asks for it.; echo; " +
+	venvInstallCommand + " || (sudo apt-get update && " + venvInstallCommand + "); echo; " +
+	"echo Done: go back to DX Installer Wizard and click Check again. You can close this window.; exec bash"
+
+func parseAzurePrereq(out string) azurePrereq {
+	p := azurePrereq{Checked: true}
+	for _, l := range strings.Split(out, "\n") {
+		k, v, ok := strings.Cut(strings.TrimSpace(l), "=")
+		if !ok {
+			continue
+		}
+		on := v == "1"
+		switch k {
+		case "az":
+			p.Az = on
+		case "python3":
+			p.Python3 = on
+		case "venv":
+			p.Venv = on
+		case "apt":
+			p.Apt = on
+		}
+	}
+	p.Ready = p.Az
+	if !p.Ready && !p.Venv {
+		p.Problem = "no Azure CLI and no python3-venv in the WSL distribution: the Azure CLI cannot be installed without sudo"
+		if p.Apt {
+			p.Command = venvInstallCommand
+		}
+	}
+	return p
+}
+
+// azurePrereqs checks the distribution (a second or two). DXI_TEST_AZURE_PREREQ fakes the answer in the tests:
+// "no-venv" (until the terminal is opened, then "az") or "az".
+func (b *backend) azurePrereqs() azurePrereq {
+	if f := os.Getenv("DXI_TEST_AZURE_PREREQ"); f != "" {
+		b.mu.Lock()
+		if b.fakePrereq == "" {
+			b.fakePrereq = f
+		}
+		f = b.fakePrereq
+		b.mu.Unlock()
+		if f == "az" {
+			return parseAzurePrereq("az=1\npython3=1\nvenv=1\napt=1")
+		}
+		p := parseAzurePrereq("az=0\npython3=1\nvenv=0\napt=1")
+		p.Distro = "test"
+		return p
+	}
+	b.mu.Lock()
+	if !b.wsl.Checked {
+		b.mu.Unlock()
+		b.detect()
+		b.mu.Lock()
+	}
+	st := b.wsl
+	b.mu.Unlock()
+	if !st.Ready {
+		return azurePrereq{Checked: true, Problem: st.Problem}
+	}
+	out, err := b.rt.Command(st.Distro, nil, "bash", "-c", azurePrereqScript).Output()
+	if err != nil && len(out) == 0 {
+		return azurePrereq{Checked: true, Distro: st.Distro, Problem: "could not check the WSL distribution: " + err.Error()}
+	}
+	p := parseAzurePrereq(string(out))
+	p.Distro = st.Distro
+	log.Printf("Azure prerequisites in %s: az=%v venv=%v apt=%v", st.Distro, p.Az, p.Venv, p.Apt)
+	return p
+}
+
+// openVenvTerminal opens a WSL terminal running venvTerminalCommand: the user types their own sudo password there.
+func (b *backend) openVenvTerminal() error {
+	if os.Getenv("DXI_TEST_AZURE_PREREQ") != "" {
+		log.Printf("test mode: terminal with %q", venvTerminalCommand)
+		b.mu.Lock()
+		b.fakePrereq = "az"
+		b.mu.Unlock()
+		return nil
+	}
+	b.mu.Lock()
+	st := b.wsl
+	b.mu.Unlock()
+	if !st.Ready {
+		return errors.New(st.Problem)
+	}
+	return b.rt.Terminal(st.Distro, "DX Installer Wizard - python3-venv", venvTerminalCommand)
 }
