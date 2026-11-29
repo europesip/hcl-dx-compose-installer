@@ -29,9 +29,8 @@ La aplicación **no instala nada en Windows por su cuenta**. Si falta WSL, el pa
    `%LOCALAPPDATA%\Programs\DX Installer Wizard`, con acceso directo en el menú Inicio y una entrada en *Aplicaciones
    instaladas*.
 
-> Mientras la firma Authenticode no esté activada en el pipeline de releases, Windows SmartScreen puede avisar de que el
-> editor es desconocido (*Más información › Ejecutar de todas formas*). Las versiones firmadas muestran **Europe SIP
-> Communications, S.L.**
+> Los ficheros de las releases están firmados con Authenticode: Windows muestra el editor **Europe SIP Communications,
+> S.L.** (botón derecho › *Propiedades › Firmas digitales*). Un fichero sin esa firma no viene de EUROPESIP.
 
 ## Generar la instalación
 
@@ -93,9 +92,34 @@ WSL, `rm -rf ~/.dx-installer-wizard` (antes borra los entornos de la nube que cr
 ## Versión y actualizaciones
 
 La versión está en el título de la ventana, el pie de la página y *Help › About*. Cada versión del instalador tiene la
-misma versión para la imagen, el chart y la aplicación. Las **actualizaciones desde la propia aplicación** (como en DX
-Transfer Studio, con un `update.json` en la release) quedan para más adelante: de momento, instala el nuevo setup
-encima del anterior (tus datos se conservan).
+misma versión para la imagen, el chart y la aplicación.
+
+**La aplicación se actualiza sola**, como DX Transfer Studio:
+
+1. Unos segundos después de arrancar, y con **Help › Check for updates…**, lee el `update.json` de la última release
+   (`https://github.com/europesip/hcl-dx-compose-installer/releases/latest/download/update.json`). No envía nada más
+   que la petición de ese fichero.
+2. Si hay una versión más nueva, un aviso en la parte superior de la página lo dice: **Instalar y reiniciar**,
+   **Notas de la versión** o **Más tarde** (hasta el próximo arranque). *Help › Check for updates…* también responde
+   con un diálogo.
+3. **Instalar y reiniciar** descarga el fichero de tu copia en `%APPDATA%\dx-installer-wizard\updates\<versión>` y
+   **lo comprueba antes de ejecutar nada**: el tamaño y el **SHA-256** que indica `update.json`, y la **firma
+   Authenticode**, que debe ser válida (cadena de confianza, no revocada, fichero sin cambios) y emitida a **Europe SIP
+   Communications, S.L.** (el editor está fijado en la aplicación, nunca se toma del manifiesto). Cualquier diferencia
+   detiene la actualización y el aviso dice por qué.
+4. Después, en una copia instalada con el setup, ejecuta el nuevo setup en silencio encima (`/S /RELAUNCH`: misma
+   carpeta, misma entrada del menú Inicio) y la nueva versión arranca sola; en el `.exe` portable, sustituye el `.exe`
+   (el anterior queda como `.exe.old` hasta el siguiente arranque) y lo arranca.
+
+Tus datos se conservan: `%APPDATA%\dx-installer-wizard`, las respuestas de la página (mismo origen) y las herramientas
+de WSL. Con trabajos de la nube en marcha la actualización espera (lo indica) a que terminen. Una versión de desarrollo
+(con `-`) no comprueba nada; `DXI_UPDATE=off` desactiva la comprobación y `DXI_UPDATE_URL` lee otro manifiesto
+(pruebas o una réplica de las releases; la firma se sigue exigiendo). Fuera de Windows, el modo navegador solo muestra
+el aviso con el enlace a la release.
+
+El pipeline de releases escribe `update.json` (`desktop/scripts/update-manifest.sh`) **después de firmar**, para que
+sus resúmenes sean los de los ficheros firmados, y lo añade a la release del tag junto con el setup, el `.exe`
+portable y `SHA256SUMS`.
 
 ## Compilarla
 

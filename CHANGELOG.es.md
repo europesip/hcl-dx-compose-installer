@@ -28,8 +28,15 @@ Aplicación de escritorio para Windows: **DX Installer Wizard, by EUROPESIP** (#
   `test/desktop.e2e.mjs`, firma Authenticode con Azure Artifact Signing en los tags si existen los secretos `AZURE_*`,
   ficheros añadidos a la release del tag). Docker/Podman sigue siendo la alternativa.
 - README: **Formas de ejecutar el instalador** (aplicación de escritorio, Docker/Podman, Helm, headless) y
-  [Aplicación de escritorio para Windows](docs/desktop.es.md). Las actualizaciones desde la aplicación (`update.json`)
-  quedan para más adelante.
+  [Aplicación de escritorio para Windows](docs/desktop.es.md).
+- **Actualizaciones desde la aplicación** (#75), como en DX Transfer Studio: la aplicación lee el `update.json` de la
+  última release al arrancar y con *Help › Check for updates…*, muestra un aviso (**Instalar y reiniciar**, **Notas de
+  la versión**, **Más tarde**), descarga el fichero, comprueba su tamaño, su **SHA-256** y su **firma Authenticode de
+  Europe SIP Communications, S.L.** (WinVerifyTrust y el firmante de la firma) antes de ejecutar el nuevo setup en
+  silencio (`/S /RELAUNCH`, nueva opción de NSIS) o sustituir el `.exe` portable, y se reinicia. Los datos y las
+  respuestas se conservan; con trabajos de la nube en marcha, espera. CI: `desktop/scripts/update-manifest.sh` escribe
+  `update.json` después de firmar; en los tags el job crea la release si no existe (notas de este historial, marcada
+  como la última) y le añade el setup, el `.exe` portable, `update.json` y `SHA256SUMS`.
 
 - **Textos neutros para la nube de AWS.** *En la nube: AWS* y las preguntas frecuentes dicen ahora «Si prefieres la
   nube de AWS…» en lugar de hablar de gastar o pagar; la pregunta sobre AWS es ahora «¿Cómo elimino el entorno de AWS

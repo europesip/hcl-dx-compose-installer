@@ -28,8 +28,8 @@ run (`wsl --install`, as administrator, then restart Windows) and a **Check agai
 2. Run it. It installs for your user only, without administrator rights, into
    `%LOCALAPPDATA%\Programs\DX Installer Wizard`, with a Start menu shortcut and an entry in *Installed apps*.
 
-> Until the Authenticode signature is enabled in the release pipeline, Windows SmartScreen may warn that the publisher
-> is unknown (*More info › Run anyway*). The signed builds show **Europe SIP Communications, S.L.**
+> The release files are signed with Authenticode: Windows shows the publisher **Europe SIP Communications, S.L.**
+> (right click › *Properties › Digital signatures*). A file without that signature does not come from EUROPESIP.
 
 ## Generate the installation
 
@@ -90,8 +90,33 @@ Uninstalling keeps the data. To remove everything: uninstall, delete `%APPDATA%\
 ## Version and updates
 
 The version is in the window title, the page footer and *Help › About*. Each release of the installer has the same
-version for the image, the chart and the app. **Updates inside the app** (as in DX Transfer Studio, with an
-`update.json` release asset) are a follow-up: for now, install the new setup over the old one (your data is kept).
+version for the image, the chart and the app.
+
+**The app updates itself**, as DX Transfer Studio does:
+
+1. A few seconds after it starts, and with **Help › Check for updates…**, it reads `update.json` of the latest release
+   (`https://github.com/europesip/hcl-dx-compose-installer/releases/latest/download/update.json`). It sends nothing
+   but the request for that file.
+2. When there is a newer version, a banner at the top of the page says so: **Install and restart**, **Release notes**
+   or **Later** (until the next start). *Help › Check for updates…* answers in a dialog too.
+3. **Install and restart** downloads the file of your copy into `%APPDATA%\dx-installer-wizard\updates\<version>`
+   and **checks it before running anything**: the size and the **SHA-256** written in `update.json`, and the
+   **Authenticode signature**, which must be valid (trusted chain, not revoked, file unchanged) and issued to
+   **Europe SIP Communications, S.L.** (the publisher is fixed in the app, never taken from the manifest). Any
+   mismatch stops the update and the banner says why.
+4. Then, for a copy installed with the setup, it runs the new setup silently over it (`/S /RELAUNCH`: same folder,
+   same Start menu entry) and the new version starts by itself; for the portable `.exe`, it replaces the `.exe` (the
+   old one is kept as `.exe.old` until the next start) and starts it.
+
+Your data is kept: `%APPDATA%\dx-installer-wizard`, the answers of the page (same origin), and the tools in WSL. With
+cloud jobs running the update waits (it says so) until they end. A development build (a version with `-`) does not
+check; `DXI_UPDATE=off` turns the check off, and `DXI_UPDATE_URL` reads another manifest (tests or a mirror of the
+releases; the signature is still required). Outside Windows the browser mode only shows the banner with the link
+to the release.
+
+The release pipeline writes `update.json` (`desktop/scripts/update-manifest.sh`) **after signing**, so its digests
+are the ones of the signed files, and attaches it to the release of the tag with the setup, the portable `.exe` and
+`SHA256SUMS`.
 
 ## Build it
 
