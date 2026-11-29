@@ -15,12 +15,12 @@ spec:
       {{- with .Values.networkPolicy.from }}
       from: {{- toYaml . | nindent 8 }}
       {{- end }}
-  {{- if or .Values.aws.enabled .Values.azure.enabled .Values.ovh.enabled }}
+  {{- if or .Values.aws.enabled .Values.azure.enabled .Values.ovh.enabled (.Values.gcp).enabled }}
   egress:
     - ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
     - to: [{ipBlock: {cidr: 0.0.0.0/0}}]
       ports: [{port: 443, protocol: TCP}, {port: 22, protocol: TCP}, {port: 6443, protocol: TCP}, {port: 80, protocol: TCP}]
   {{- else }}
-  egress: []                   # without AWS, Azure and OVHcloud the pod never needs to connect anywhere
+  egress: []                   # without AWS, Azure, OVHcloud and Google Cloud the pod never needs to connect anywhere
   {{- end }}
 {{- end }}

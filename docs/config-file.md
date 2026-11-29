@@ -33,7 +33,8 @@ The file uses **the answers format of the [headless mode](headless.md)** (`schem
 - `cloud` keeps the settings of the cloud screens, never their credentials:
   - AWS: region and name;
   - Azure: resource group and name;
-  - OVHcloud: project id, region and name.
+  - OVHcloud: project id, region and name;
+  - Google Cloud: project id, region and name.
 - If no deployment was chosen yet, the file has no `preset`. The page imports it, but the command line asks for one.
 
 ## Without secrets by default
@@ -47,7 +48,7 @@ Tick **Include the secrets, encrypted with a passphrase** and type a passphrase 
 secrets go into `encryptedSecrets`, **never in plain text**:
 
 - HCL registry, AI provider keys, passwords, Oracle, the TLS private key;
-- the cloud credentials typed in this session (AWS, Azure, OVHcloud). They are kept only in memory, never in the
+- the cloud credentials typed in this session (AWS, Azure, OVHcloud, Google Cloud). They are kept only in memory, never in the
   browser storage.
 
 | | |

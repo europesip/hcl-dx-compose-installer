@@ -102,10 +102,10 @@ test("the envelope is checked: version, algorithms, iteration count", async () =
 test("import: validated with the answers schema", () => {
   assert.match(C.parseConfig("{not json").errors[0], /not a JSON file/);
   assert.match(C.parseConfig("[]").errors[0], /JSON object/);
-  const bad = C.parseConfig(JSON.stringify({schemaVersion: 1, preset: "everything", DX_HSOT: "x", lab3: "yes", cloud: {gcp: {}, aws: {region: "eu-west-1", accessKeyId: "AKIA"}}}));
+  const bad = C.parseConfig(JSON.stringify({schemaVersion: 1, preset: "everything", DX_HSOT: "x", lab3: "yes", cloud: {ibm: {}, aws: {region: "eu-west-1", accessKeyId: "AKIA"}}}));
   const all = bad.errors.join("\n");
   assert.match(all, /preset must be one of/); assert.match(all, /unknown answer: DX_HSOT/); assert.match(all, /lab3 must be true or false/);
-  assert.match(all, /cloud\.gcp is not known/); assert.match(all, /cloud\.aws\.accessKeyId is not a known setting/);
+  assert.match(all, /cloud\.ibm is not known/); assert.match(all, /cloud\.aws\.accessKeyId is not a known setting/);
   assert.match(C.parseConfig(JSON.stringify({schemaVersion: 2, preset: "all"})).errors.join(), /schemaVersion 2 is not supported/);
   assert.deepEqual(C.parseConfig(JSON.stringify({schemaVersion: 1, DX_HOST: "dx.example.com"})).errors, [], "no preset yet is fine in the page");
   // an answers file of the headless mode, written for --secrets include, imports too

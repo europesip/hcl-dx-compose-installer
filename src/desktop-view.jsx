@@ -10,7 +10,7 @@ import {desktopCall, saveFolder} from "./desktop.js";
 const TX = {
   en: {
     title: "Cloud functions (WSL 2)",
-    off: "Not started. Generating the installation needs nothing else; to create an environment in AWS, Azure or OVHcloud, start them.",
+    off: "Not started. Generating the installation needs nothing else; to create an environment in AWS, Azure, OVHcloud or Google Cloud, start them.",
     start: "Start the cloud functions", stop: "Stop", retry: "Try again", check: "Check again", details: "Details", hide: "Hide",
     preparing: "Preparing WSL (the first time it downloads the tools, a few minutes)…", starting: "Starting the server in WSL…",
     running: d => `Running in ${d}`, failed: "Could not start",
@@ -37,7 +37,7 @@ const TX = {
   },
   es: {
     title: "Funciones de la nube (WSL 2)",
-    off: "Sin iniciar. Para generar la instalación no hace falta nada más; para crear un entorno en AWS, Azure u OVHcloud, inícialas.",
+    off: "Sin iniciar. Para generar la instalación no hace falta nada más; para crear un entorno en AWS, Azure, OVHcloud o Google Cloud, inícialas.",
     start: "Iniciar las funciones de la nube", stop: "Detener", retry: "Reintentar", check: "Comprobar de nuevo", details: "Detalles", hide: "Ocultar",
     preparing: "Preparando WSL (la primera vez descarga las herramientas, unos minutos)…", starting: "Iniciando el servidor en WSL…",
     running: d => `En marcha en ${d}`, failed: "No se pudo iniciar",

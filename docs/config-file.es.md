@@ -33,7 +33,8 @@ que `dx-installer schema`). Por eso el mismo fichero sirve en tres sitios:
 - `cloud` guarda los ajustes de las pantallas de la nube, nunca sus credenciales:
   - AWS: región y nombre;
   - Azure: grupo de recursos y nombre;
-  - OVHcloud: id del proyecto, región y nombre.
+  - OVHcloud: id del proyecto, región y nombre;
+  - Google Cloud: id del proyecto, región y nombre.
 - Si aún no se eligió un despliegue, el fichero no tiene `preset`. La página lo importa, pero la línea de comandos
   pide uno.
 
@@ -49,7 +50,7 @@ Marca **Incluir los secretos, cifrados con una frase de paso** y escribe dos vec
 caracteres). Los secretos van en `encryptedSecrets`, **nunca en texto plano**:
 
 - registro de HCL, claves de los proveedores de IA, contraseñas, Oracle, la clave privada TLS;
-- las credenciales de la nube escritas en esta sesión (AWS, Azure, OVHcloud). Solo se guardan en memoria, nunca en
+- las credenciales de la nube escritas en esta sesión (AWS, Azure, OVHcloud, Google Cloud). Solo se guardan en memoria, nunca en
   el almacenamiento del navegador.
 
 | | |
