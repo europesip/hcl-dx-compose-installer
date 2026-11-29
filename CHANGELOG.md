@@ -7,6 +7,32 @@ To go back to an earlier release, run its image (`ghcr.io/europesip/hcl-dx-compo
 with `image.tag` set to that version if you pinned it). The new options are off by default: without them, the generated
 installation is the same as in 2.0.x.
 
+## 2.17.1 · 2026-11-29
+
+Desktop app: **the cloud functions (WSL) only when a step needs them** (#82). This release is also the first real test
+of the in-app updater from 2.17.0.
+
+- **No WSL panel at start.** The panel *Cloud functions (WSL 2)* with *Start the cloud functions* is gone from the top
+  of the page, and the app no longer checks WSL when it starts: generating the installation needs nothing else. Only
+  the banner of a new version and the save notes stay there. Help › About shows a one-line status of the cloud
+  functions.
+- **The cloud screens start them on Check.** In *In the cloud: AWS / Azure / OVHcloud / Google Cloud* the form is shown
+  right away; clicking **Check** starts the cloud functions first when they are not running (a short progress message,
+  *Details* with the log), then runs the check. No separate start button. A discreet *Cloud functions running in
+  <distro> (WSL 2)* with *Stop* replaces the old panel there.
+- **Without WSL, the step says what to do.** A cloud screen shows, as soon as it opens, the command (`wsl --install`…),
+  **Check again** and the alternatives (generate the installation and run it on a Linux machine, or the web installer
+  in Docker). **Run install.sh in WSL** checks WSL when clicked and offers the same, with copying `dx-install/` to a
+  Linux machine as the alternative. **Save as a folder…** and every download keep working with no WSL at all.
+- The Azure *python3-venv* card (#76) stays in the Azure screen and restarts the cloud functions the same way.
+
+Webinar · Hands-on labs:
+
+- **The video of each lab.** On the download page, *What it will run*, phase 2 (the demo) shows under each stage, 0 to
+  5, a link **▶ Watch the lab video** to its YouTube video (the default browser in the desktop app, a new tab on the
+  web). The webinar script (Word and PDF) has the same link in each stage. The URLs live next to the other webinar
+  links in `src/webinar.js`.
+
 ## 2.17.0 · 2026-11-29
 
 - **Generated files are yours:** additional permission (AGPL-3.0 section 7) in NOTICE: the files the installer generates (dx-install/, scripts, values, RUNBOOK, exports) can be used and shared under any terms.

@@ -763,6 +763,9 @@ export function Download({t, lang, form, back, restart, desktop}){
                     <span className="text-sm font-semibold text-slate-900 dark:text-white">{lab}</span>
                     <span className="flex items-center gap-2 text-xs text-slate-500">{t.stepsCount(list.length)} <span>{open[gi + lab] ? "▾" : "▸"}</span></span>
                   </button>
+                  {webinar && gi === 1 && WEBINAR.labVideos[list[0].stage] && (   // the demo: the video of each lab
+                    <a href={WEBINAR.labVideos[list[0].stage]} target="_blank" rel="noreferrer" className="-mt-1 mb-2.5 inline-block text-xs font-semibold text-brand-blue hover:underline dark:text-blue-300">{t.labVideo}</a>
+                  )}
                   {open[gi + lab] && (
                     <ol className="mb-3 space-y-1.5 pl-1 text-sm">
                       {list.map(st => <li key={st.id} className="flex gap-2"><span className="w-9 shrink-0 font-mono text-xs leading-5 text-brand-blue dark:text-blue-300">{st.id}</span><span className={cx("text-slate-700 dark:text-slate-300", st.opt && "text-slate-400 dark:text-slate-500")}>{st.title}</span></li>)}

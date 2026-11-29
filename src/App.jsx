@@ -16,7 +16,7 @@ import {EnvOvh} from "./ovh-view.jsx";
 import {EnvGcp} from "./gcp-view.jsx";
 import {ConfigButton} from "./config-view.jsx";
 import {desktopInfo} from "./desktop.js";
-import {DesktopPanel} from "./desktop-view.jsx";
+import {DesktopNotes} from "./desktop-view.jsx";
 
 const PHASE = {welcome: 0, env: 1, "env-own": 1, "env-create": 1, "env-wsl": 1, "env-linux": 1, "env-aws": 1, "env-azure": 1, "env-ovh": 1, "env-gcp": 1, deploy: 2, "deploy-custom": 2, details: 3, download: 4};
 const store = {
@@ -40,6 +40,8 @@ export default function App(){
   const [desktop, setDesktop] = useState(false);   // the desktop app (#61): its /api/desktop/info, or false in a browser
   const loadInfo = () => fetch("/api/info").then(r => r.ok ? r.json() : false).then(setInfo).catch(() => setInfo(false));
   useEffect(() => { loadInfo(); desktopInfo().then(setDesktop); }, []);
+  // the cloud functions of the app (#82) started or stopped: the cloud views read /api/info again
+  useEffect(() => { const on = () => loadInfo(); window.addEventListener("dxi-cloud", on); return () => window.removeEventListener("dxi-cloud", on); }, []);
   useEffect(() => { window.scrollTo({top: 0, behavior: "smooth"}); }, [view]);
   if (!(view in PHASE)) setView("welcome");
 
@@ -76,7 +78,7 @@ export default function App(){
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
-        {desktop && <DesktopPanel lang={lang} onChange={loadInfo} />}
+        {desktop && <DesktopNotes lang={lang} />}
         <View key={`${view}-${imported}`} {...ctx} view={view} />
       </main>
 

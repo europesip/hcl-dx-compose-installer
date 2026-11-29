@@ -91,7 +91,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case strings.HasPrefix(r.URL.Path, "/api/"):
 		target, token := s.bm.target()
 		if target == nil {
-			writeJSON(w, http.StatusServiceUnavailable, map[string]any{"error": "the cloud functions are not started: start them in the WSL panel at the top of the page"})
+			writeJSON(w, http.StatusServiceUnavailable, map[string]any{"error": "the cloud functions are not started: they start when you click Check in a cloud screen (AWS, Azure, OVHcloud, Google Cloud)"})
 			return
 		}
 		s.proxy(target, token).ServeHTTP(w, r)
@@ -157,7 +157,7 @@ func (s *server) desktopAPI(w http.ResponseWriter, r *http.Request) {
 	switch route {
 	case "GET /info":
 		writeJSON(w, 200, map[string]any{"desktop": true, "version": Version, "commit": Commit, "built": BuildDate,
-			"native": s.native != nil, "runtime": s.bm.rt.Name(), "backend": s.bm.snapshot()})
+			"native": s.native != nil, "runtime": s.bm.rt.Name(), "backend": s.bm.snap(false)})
 	case "GET /update":
 		if r.URL.Query().Get("check") == "1" {
 			writeJSON(w, 200, s.up.check(r.Context()))

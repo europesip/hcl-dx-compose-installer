@@ -12,7 +12,7 @@ import {JobPanel, Ready} from "./aws-view.jsx";
 import {FULL, fmt} from "./resources.js";
 import {SecurityNote} from "./security.jsx";
 import {setLiveCloudSecrets, takePendingCloudSecrets} from "./config-file.js";
-import {DesktopCloudCard, AzurePrereqCard} from "./desktop-view.jsx";
+import {CloudStatus, ensureCloud, AzurePrereqCard} from "./desktop-view.jsx";
 
 const load = () => { try { return JSON.parse(localStorage.getItem("dxi-azure") || "{}"); } catch { return {}; } };
 const save = v => { try { localStorage.setItem("dxi-azure", JSON.stringify(v)); } catch { /* */ } };
@@ -38,14 +38,17 @@ export function EnvAzure({t, lang, form, set, go, back, info}){
   const [showLog, setShowLog] = useState(false);
   const [manage, setManage] = useState(false), [delName, setDelName] = useState(""), [delKind, setDelKind] = useState("azure-vm");
   const es = useRef(null);
-  const noServer = info === false || (info && info.azure === false);
+  // in the desktop app the cloud functions start on demand, when Check is clicked (#82): the form is shown before
+  const lazy = !!(info && info.desktop && info.azure === false);
+  const noServer = !lazy && (info === false || (info && info.azure === false));
+  const live = !!(info && info.azure);
 
   useEffect(() => { if (cliAllowed) setCreds(c => c.mode === "sp" && !c.clientId ? {...c, mode: "cli"} : c); }, [cliAllowed]);
   useEffect(() => { setP(x => ({...AZURE_KINDS[kind].defaults, name: x.name, allowedCidr: x.allowedCidr})); setAccept(false); set({azureKind: kind === "aks" ? "aks" : "vm"}); }, [kind]);
-  useEffect(() => { if (!noServer) api("/api/myip").then(r => r.ip && setP(x => x.allowedCidr ? x : {...x, allowedCidr: r.ip + "/32"})).catch(() => {}); }, [noServer]);
+  useEffect(() => { if (live) api("/api/myip").then(r => r.ip && setP(x => x.allowedCidr ? x : {...x, allowedCidr: r.ip + "/32"})).catch(() => {}); }, [live]);
   useEffect(() => { save({resourceGroup: rg, name: p.name, env, jobId: job?.id}); }, [rg, p.name, env, job?.id]);
   useEffect(() => {   // after a reload, follow a job that is still running
-    if (saved.jobId && !noServer) api(`/api/jobs/${saved.jobId}`).then(j => { setJob(j); if (j.status === "running") follow(j.id); }).catch(() => {});
+    if (saved.jobId && live) api(`/api/jobs/${saved.jobId}`).then(j => { setJob(j); if (j.status === "running") follow(j.id); }).catch(() => {});
     return () => es.current?.close();
   }, []);
 
@@ -75,8 +78,8 @@ export function EnvAzure({t, lang, form, set, go, back, info}){
 
   async function check(){
     setChecking(true); setCheckErr(""); setWho(null);
-    try { setWho(await api("/api/azure/check", {method: "POST", body: {creds, resourceGroup: rg}})); }
-    catch (e) { setCheckErr(e.message); } finally { setChecking(false); }
+    try { if (info && info.desktop) await ensureCloud(); setWho(await api("/api/azure/check", {method: "POST", body: {creds, resourceGroup: rg}})); }
+    catch (e) { if (!e.cloud) setCheckErr(e.message); } finally { setChecking(false); }
   }
   async function start(action, k = kind, name = p.name){
     const params = action === "create" ? {...p, resourceGroup: rg, region: who?.location || ""} : {name, resourceGroup: env?.resourceGroup || rg};
@@ -142,9 +145,10 @@ export function EnvAzure({t, lang, form, set, go, back, info}){
         })}
       </div>
 
+      {info && info.desktop && <CloudStatus lang={lang} />}
       {info && info.desktop && <AzurePrereqCard lang={lang} />}
 
-      {noServer && info && info.desktop ? <DesktopCloudCard lang={lang} /> : noServer ? (
+      {noServer ? (
         <Card className="mt-5">
           <Callout tone="info">{t.azNoBackend}</Callout>
           <Code {...{copyLabel: t.copy, copiedLabel: t.copied}}>{`git clone https://github.com/europesip/hcl-dx-compose-installer.git && cd hcl-dx-compose-installer/server/azure\naz login\nNAME=${p.name} RESOURCE_GROUP=${rg || "rg-dx-poc"} ./${kind === "aks" ? "aks" : "vm"}-create.sh\nNAME=${p.name} RESOURCE_GROUP=${rg || "rg-dx-poc"} ./${kind === "aks" ? "aks" : "vm"}-destroy.sh   # ${lang === "es" ? "al terminar" : "when you finish"}`}</Code>

@@ -156,3 +156,52 @@ func TestAzurePrereq(t *testing.T) {
 		t.Fatal("unsafe characters in the commands")
 	}
 }
+
+// countingRuntime: the local runtime, counting the WSL detections.
+type countingRuntime struct {
+	localRuntime
+	n *int
+}
+
+func (c countingRuntime) Detect() wslStatus { *c.n++; return c.localRuntime.Detect() }
+
+// #82: the app does not check WSL when it starts (GET /api/desktop/info), only when a step asks (GET /backend);
+// Help › About shows a status line without a call to action.
+func TestWSLOnDemand(t *testing.T) {
+	n := 0
+	bm := newBackend(t.TempDir(), countingRuntime{n: &n})
+	s := newServer(bm, "secret-key")
+	get := func(path string) string {
+		r := httptest.NewRequest("GET", "http://127.0.0.1:47861"+path, nil)
+		r.AddCookie(&http.Cookie{Name: cookieName, Value: "secret-key"})
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		if w.Code != 200 {
+			t.Fatalf("%s: %d %s", path, w.Code, w.Body.String())
+		}
+		return w.Body.String()
+	}
+	if b := get("/api/desktop/info"); n != 0 || !strings.Contains(b, `"checked":false`) {
+		t.Fatalf("info ran the WSL detection (%d): %s", n, b)
+	}
+	if l := bm.aboutLine(); !strings.Contains(l, "not started") {
+		t.Fatalf("about: %q", l)
+	}
+	if b := get("/api/desktop/backend"); n != 1 || !strings.Contains(b, `"ready":true`) {
+		t.Fatalf("backend did not detect (%d): %s", n, b)
+	}
+	t.Setenv("DXI_TEST_WSL", "no-wsl")
+	if b := get("/api/desktop/info"); n != 1 {
+		t.Fatalf("info detected again: %s", b)
+	}
+	bm.detect()
+	if l := bm.aboutLine(); !strings.Contains(l, "not available") {
+		t.Fatalf("about without WSL: %q", l)
+	}
+	if b := get("/api/desktop/backend"); !strings.Contains(b, `"code":"no-wsl"`) {
+		t.Fatalf("fake no-wsl: %s", b)
+	}
+	if err := bm.openConsole(t.TempDir(), "install.sh"); err == nil || !strings.Contains(err.Error(), "WSL is not installed") {
+		t.Fatalf("run without WSL: %v", err)
+	}
+}

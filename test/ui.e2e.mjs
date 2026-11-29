@@ -41,6 +41,9 @@ await shot("4-details"); await next();
 await p.waitForSelector("text=PostgreSQL necesita un script de HCL"); await shot("4b-pg-dialog"); await p.click("button:has-text('Entendido')");
 await shot("5-download-webinar");
 if (!(await p.textContent("main")).includes("script de tablas de HCL")) throw new Error("the download page should remind the PostgreSQL script");
+// the demo (phase 2): a link to the video of each lab, stages 0 to 5
+const vids = await p.$$eval("main a:has-text('Ver el vídeo del lab')", as => as.map(a => a.href));
+if (vids.length !== 6 || !vids.every(u => u.startsWith("https://youtu.be/"))) throw new Error("lab videos: " + vids.join(" "));
 const files = [await save("a:has-text('Instalación (.zip)')"), await save("a:has-text('Guion del webinar (Word)')"), await save("a:has-text('Guion del webinar (PDF)')"), await save("a:has-text('Cada paso con su comando')")];
 
 // 1b. Export and import of the configuration (#66): without secrets, then with them encrypted; wrong passphrase

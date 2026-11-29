@@ -7,6 +7,35 @@ Para volver a una versión anterior, ejecuta su imagen (`ghcr.io/europesip/hcl-d
 con `image.tag` en esa versión si la fijaste). Las opciones nuevas vienen desactivadas: sin ellas, la instalación generada
 es la misma que en la 2.0.x.
 
+## 2.17.1 · 2026-11-29
+
+Aplicación de escritorio: **las funciones de la nube (WSL) solo cuando un paso las necesita** (#82). Esta versión es
+también la primera prueba real del actualizador integrado desde la 2.17.0.
+
+- **Sin panel de WSL al arrancar.** El panel *Funciones de la nube (WSL 2)* con *Iniciar las funciones de la nube*
+  desaparece de la parte de arriba de la página, y la aplicación ya no comprueba WSL al arrancar: para generar la
+  instalación no hace falta nada más. Arriba solo quedan el aviso de versión nueva y las notas de lo guardado. Ayuda ›
+  Acerca de muestra en una línea el estado de las funciones de la nube.
+- **Las pantallas de la nube las inician al pulsar Comprobar.** En *En la nube: AWS / Azure / OVHcloud / Google Cloud*
+  el formulario se muestra desde el principio; al pulsar **Comprobar**, si las funciones de la nube no están en marcha,
+  la aplicación las inicia primero (un breve mensaje de progreso, *Detalles* con el registro) y después hace la
+  comprobación. Sin botón aparte. Ahí, un discreto *Funciones de la nube en marcha en <distribución> (WSL 2)* con
+  *Detener* sustituye al antiguo panel.
+- **Sin WSL, el paso explica qué hacer.** Una pantalla de la nube muestra nada más abrirse el comando
+  (`wsl --install`…), **Comprobar de nuevo** y las alternativas (generar la instalación y ejecutarla en una máquina
+  Linux, o el instalador web en Docker). **Ejecutar install.sh en WSL** comprueba WSL al pulsarlo y ofrece lo mismo, con
+  la alternativa de copiar `dx-install/` a una máquina Linux. **Guardar como carpeta…** y todas las descargas siguen
+  funcionando sin WSL.
+- La tarjeta de *python3-venv* de Azure (#76) sigue en la pantalla de Azure y reinicia las funciones de la nube de la
+  misma forma.
+
+Webinar · Laboratorios prácticos:
+
+- **El vídeo de cada lab.** En la página de descarga, *Lo que va a ejecutar*, la fase 2 (la demo) muestra bajo cada
+  etapa, de la 0 a la 5, un enlace **▶ Ver el vídeo del lab** a su vídeo de YouTube (en el navegador predeterminado en la
+  aplicación de escritorio, en una pestaña nueva en la web). El guion del webinar (Word y PDF) lleva el mismo enlace en
+  cada etapa. Las URL están junto a los demás enlaces del webinar en `src/webinar.js`.
+
 ## 2.17.0 · 2026-11-29
 
 - **Los ficheros generados son tuyos:** permiso adicional (sección 7 de la AGPL-3.0) en NOTICE: los ficheros que genera el instalador (dx-install/, scripts, valores, RUNBOOK, exportaciones) se pueden usar y compartir en cualquier condición.

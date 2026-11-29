@@ -327,7 +327,7 @@ export const TEXTS = {
     maskCreds: "Hide the credentials in the Word and PDF script", prepFailed: "The files could not be prepared", building: "Preparing…",
     afterTitle: "Then", afterAll: "On a machine with kubectl, helm, openssl, curl and python3, pointing to your cluster:",
     afterWeb: "Phase 1 before the session, phase 2 on the day of the demo:",
-    preview: "What it will run", stepsCount: n => n === 1 ? "1 step" : `${n} steps`, optShort: "optional",
+    preview: "What it will run", labVideo: "▶ Watch the lab video", stepsCount: n => n === 1 ? "1 step" : `${n} steps`, optShort: "optional",
     envNames: {own: "Your cluster", wsl: "PoC on WSL2", linux: "PoC on Linux", aws: "AWS", azure: "Azure", ovh: "OVHcloud", gcp: "Google Cloud"},
     deployNames: {all: "Everything", custom: "Custom", webinar: "Webinar · Hands-on labs"},
     sec: {
@@ -668,7 +668,7 @@ export const TEXTS = {
     maskCreds: "Ocultar las credenciales en el guion de Word y PDF", prepFailed: "No se pudieron preparar los ficheros", building: "Preparando…",
     afterTitle: "Después", afterAll: "En una máquina con kubectl, helm, openssl, curl y python3, apuntando a tu clúster:",
     afterWeb: "La fase 1 antes de la sesión, la fase 2 el día de la demo:",
-    preview: "Lo que va a ejecutar", stepsCount: n => n === 1 ? "1 paso" : `${n} pasos`, optShort: "opcional",
+    preview: "Lo que va a ejecutar", labVideo: "▶ Ver el vídeo del lab", stepsCount: n => n === 1 ? "1 paso" : `${n} pasos`, optShort: "opcional",
     envNames: {own: "Tu clúster", wsl: "PoC en WSL2", linux: "PoC en Linux", aws: "AWS", azure: "Azure", ovh: "OVHcloud", gcp: "Google Cloud"},
     deployNames: {all: "Todo", custom: "Personalizado", webinar: "Webinar · Laboratorios prácticos"},
     sec: {

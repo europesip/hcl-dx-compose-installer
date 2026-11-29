@@ -7,7 +7,7 @@
 **DX Installer Wizard, by EUROPESIP** as a Windows app (issue #61): a double click instead of `docker run`. It is the
 same page and the same engine as the web installer, inside its own window.
 
-![The desktop app with the cloud functions running in WSL 2](images/desktop-cloud-running.png)
+![The desktop app at start: the same page as the web installer, nothing about WSL](images/desktop-start.png)
 
 ## What runs where
 
@@ -17,8 +17,11 @@ same page and the same engine as the web installer, inside its own window.
 | Creating an environment in AWS, Azure, OVHcloud or Google Cloud (the *In the cloud* screens) | The installer's own server and bash scripts, started on demand **inside the WSL 2 distribution** of Windows | WSL 2 with a Linux distribution (Ubuntu by default) |
 | Running the installation (`install.sh`) | A WSL terminal opened by the app in the folder you saved | WSL 2, and a cluster reachable from it |
 
-The app **installs nothing in Windows by itself**. When WSL is missing, the panel at the top shows the command to
-run (`wsl --install`, as administrator, then restart Windows) and a **Check again** button.
+**WSL is needed only for the last two rows**, and the app asks for it only there (#82): it does not check WSL when it
+starts, and nothing about WSL is shown while you generate the installation. The app **installs nothing in Windows by
+itself**. When a step needs WSL and it is missing, that step shows the command to run (`wsl --install`, as
+administrator, then restart Windows), a **Check again** button and the alternatives. Help › About shows a one-line
+status of the cloud functions.
 
 ## Install
 
@@ -39,12 +42,19 @@ Walk the page as in the web installer. On the **Download** page:
   dialog.
 - **Save as a folder…** unpacks `dx-install/` into the folder you choose (never over an existing `dx-install`).
 - **Run install.sh in WSL** (or `prepare.sh` for the webinar) opens a WSL terminal in that folder. Keep it open until
-  the installation ends.
+  the installation ends. WSL is checked when you click it: without WSL, the card shows how to install it and the
+  alternative, copying `dx-install/` to a Linux machine that reaches your cluster and running `./install.sh` there.
+  **Save as a folder…** and every download work without WSL.
+
+![Run install.sh in WSL on a Windows without WSL: the instructions and the alternative](images/desktop-run-no-wsl.png)
 
 ## The cloud functions (WSL 2)
 
-The panel **Cloud functions (WSL 2)** shows the distribution the app uses: the default one when it is WSL 2, otherwise
-the first WSL 2 one (never Docker Desktop's own). **Start the cloud functions**:
+The cloud functions start **on demand**: open an *In the cloud* screen (AWS, Azure, OVHcloud or Google Cloud), type
+the credentials and click **Check**. If they are not running yet, the app starts them first, with a short progress
+message (and *Details* with the log), and then runs the check. There is no separate start button. They run in the
+distribution the app uses: the default one when it is WSL 2, otherwise the first WSL 2 one (never Docker Desktop's
+own). Starting them:
 
 1. writes the server bundle (`server/`, its AWS, Azure, OVHcloud and Google Cloud scripts) and copies it into
    `~/.dx-installer-wizard/app/<version>` in the distribution;
@@ -64,13 +74,22 @@ app never uses. So, in the app, the **In the cloud: Azure** screen checks the di
   (it refreshes the package list only if the first try fails). Type your Linux password there (the one you chose when
   you created your WSL user): the app never sees it.
 - **Check again**: when `python3-venv` is there, the app (re)starts the cloud functions, which install the Azure CLI
-  into `~/.dx-installer-wizard/tools` (a few minutes, follow it in the panel at the top); the card goes away when `az`
+  into `~/.dx-installer-wizard/tools` (a few minutes, follow it in the status of the cloud functions, *Details*); the card goes away when `az`
   answers.
+
+When WSL is missing (not installed, no distribution, or WSL 1 only), the cloud screen says so as soon as it opens, with
+the command, **Check again**, and the alternatives: generate the installation here and run it on a Linux machine, or use
+the web installer in Docker on a machine with Docker (`docker run --rm -p 8080:8080
+ghcr.io/europesip/hcl-dx-compose-installer`), which has the cloud functions built in.
+
+![A cloud screen on a Windows without WSL](images/desktop-no-wsl.png)
 
 On a distribution without `apt-get`, the card asks you to install the Python venv module (or the Azure CLI) with its
 package manager. `python3`, `ssh`, `curl` and `tar` come with Ubuntu.
 
-The server stops when you click **Stop** or close the app (the app keeps a heartbeat file; without it the server
+![The AWS screen: the cloud functions started by Check](images/desktop-cloud-running.png)
+
+The server stops when you click **Stop** (next to *Cloud functions running* in a cloud screen) or close the app (the app keeps a heartbeat file; without it the server
 stops within 30 seconds, even if the app was killed). Closing the app while an environment is being created or
 deleted asks first: stopping half-way can leave resources in the cloud.
 
