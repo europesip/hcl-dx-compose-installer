@@ -45,6 +45,7 @@ spec:
             - {name: AWS_ENABLED, value: {{ .Values.aws.enabled | quote }}}
             - {name: AZURE_ENABLED, value: {{ .Values.azure.enabled | quote }}}
             - {name: OVH_ENABLED, value: {{ .Values.ovh.enabled | quote }}}
+            - {name: GCP_ENABLED, value: {{ (.Values.gcp).enabled | default false | quote }}}
             - {name: APP_VERSION, value: {{ .Chart.AppVersion | quote }}}
             {{- if .Values.auth.enabled }}
             - name: AUTH_USER

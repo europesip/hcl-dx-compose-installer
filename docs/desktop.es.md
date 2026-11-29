@@ -14,7 +14,7 @@ la misma página y el mismo motor que el instalador web, en una ventana propia.
 | Parte | Dónde se ejecuta | Necesita |
 |-------|------------------|----------|
 | La página y la generación de la instalación (la carpeta `dx-install`, el zip, RUNBOOK.md, el guion de Word) | Dentro de la aplicación | Nada más (WebView2, incluido en Windows 10 y 11) |
-| Crear un entorno en AWS, Azure u OVHcloud (las pantallas *En la nube*) | El propio servidor del instalador y sus scripts de bash, iniciados cuando hacen falta **dentro de la distribución de WSL 2** de Windows | WSL 2 con una distribución de Linux (Ubuntu por defecto) |
+| Crear un entorno en AWS, Azure, OVHcloud o Google Cloud (las pantallas *En la nube*) | El propio servidor del instalador y sus scripts de bash, iniciados cuando hacen falta **dentro de la distribución de WSL 2** de Windows | WSL 2 con una distribución de Linux (Ubuntu por defecto) |
 | Ejecutar la instalación (`install.sh`) | Un terminal de WSL que abre la aplicación en la carpeta que guardaste | WSL 2, y un clúster accesible desde él |
 
 La aplicación **no instala nada en Windows por su cuenta**. Si falta WSL, el panel de arriba muestra el comando
@@ -48,12 +48,12 @@ Recorre la página como en el instalador web. En la página **Descarga**:
 El panel **Funciones de la nube (WSL 2)** muestra la distribución que usa la aplicación: la predeterminada si es WSL 2;
 si no, la primera de WSL 2 (nunca la de Docker Desktop). **Iniciar las funciones de la nube**:
 
-1. escribe el paquete del servidor (`server/`, sus scripts de AWS, Azure y OVHcloud) y lo copia en
+1. escribe el paquete del servidor (`server/`, sus scripts de AWS, Azure, OVHcloud y Google Cloud) y lo copia en
    `~/.dx-installer-wizard/app/<versión>` dentro de la distribución;
 2. instala las herramientas que falten en `~/.dx-installer-wizard/tools` (sin `sudo`): Node.js, kubectl, helm, eksctl,
-   rosa, oc y el AWS CLI, en las versiones de la imagen de contenedor y comprobadas con el SHA-256 de
-   `desktop/wsl/tools.lock`. Una herramienta que ya esté en el PATH de la distribución se usa tal cual. La primera vez
-   descarga unos 400 MB (unos 0,9 GB en disco); después arranca en segundos;
+   rosa, oc, el AWS CLI y el Google Cloud CLI (con `gke-gcloud-auth-plugin`), en las versiones de la imagen de
+   contenedor y comprobadas con el SHA-256 de `desktop/wsl/tools.lock`. Una herramienta que ya esté en el PATH de la
+   distribución se usa tal cual. La primera vez descarga unos 500 MB (unos 1,8 GB en disco); después arranca en segundos;
 3. arranca el servidor en `127.0.0.1` con un puerto aleatorio y un token que solo conoce la aplicación, y las pantallas
    *En la nube* lo usan.
 

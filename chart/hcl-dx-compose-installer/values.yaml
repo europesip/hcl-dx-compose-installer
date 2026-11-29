@@ -64,6 +64,12 @@ azure:
 ovh:
   enabled: true
 
+# Create and delete Google Cloud environments from the page (a Compute Engine VM with k3s, GKE) in a project, with a
+# service account key pasted in the page. The pod then needs outbound access to the Google Cloud APIs (see
+# networkPolicy.egress). false hides the option and the API.
+gcp:
+  enabled: true
+
 # Space for the AWS jobs (SSH key, kubeconfig and logs of the environments created from the page).
 # An emptyDir: it is lost when the pod restarts (the AWS resources are found again by their tag).
 workDir:
@@ -97,7 +103,7 @@ affinity: {}
 priorityClassName: ""
 
 # Only lets in traffic to the pod port (from anywhere, or from the namespaces/pods you list).
-# Outbound: DNS and HTTPS/SSH to the Internet when aws.enabled, azure.enabled or ovh.enabled (the cloud APIs, the
+# Outbound: DNS and HTTPS/SSH to the Internet when aws.enabled, azure.enabled, ovh.enabled or gcp.enabled (the cloud APIs, the
 # new instance or VM, the Kubernetes API of the new cluster on 6443); nothing when all of them are disabled.
 networkPolicy:
   enabled: false

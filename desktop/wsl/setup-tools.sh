@@ -54,6 +54,11 @@ while read -r -u 3 name version kind url sum member; do
          ln -sfn "$dir/aws-cli/v2/current/bin/aws" "$bin/aws";;
     txz) tar -xJf "$f" -C "$dir.tmp" --strip-components=1
          for x in node npm npx; do ln -sfn "$dir/bin/$x" "$bin/$x"; done;;
+    gcloud) tar -xzf "$f" -C "$dir.tmp"   # the Google Cloud CLI with its own Python, plus gke-gcloud-auth-plugin (GKE)
+         CLOUDSDK_CONFIG="$tools/dl/gcloud-config" "$dir.tmp/google-cloud-sdk/bin/gcloud" components install gke-gcloud-auth-plugin --quiet >/dev/null 2>&1 \
+           || echo "WARNING: gke-gcloud-auth-plugin could not be installed; the GKE functions will not work"
+         rm -rf "$tools/dl/gcloud-config" "$dir.tmp/google-cloud-sdk/.install/.backup"
+         for x in gcloud gke-gcloud-auth-plugin; do ln -sfn "$dir/google-cloud-sdk/bin/$x" "$bin/$x"; done;;
     *) echo "unknown kind $kind" >&2; exit 1;;
   esac
   [ "$kind" = awscli ] || { rm -rf "$dir"; mv "$dir.tmp" "$dir"; }

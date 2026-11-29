@@ -17,10 +17,11 @@ import {ingressOn, traefikNs, TRAEFIK_CHART} from "./ingress.js";
 export const APP_VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "dev";
 export const BUILD_TIME = typeof __BUILD_TIME__ === "string" ? __BUILD_TIME__ : "";
 
-const ENV = {own: "own cluster", wsl: "local PC (WSL)", linux: "local PC (Linux)", aws: "AWS", azure: "Azure", ovh: "OVHcloud"};
+const ENV = {own: "own cluster", wsl: "local PC (WSL)", linux: "local PC (Linux)", aws: "AWS", azure: "Azure", ovh: "OVHcloud", gcp: "Google Cloud"};
 const AWS = {ec2: "EC2 + k3s", eks: "Amazon EKS", rosa: "Red Hat OpenShift on AWS (ROSA)"};
 const AZURE = {vm: "Azure VM + k3s", aks: "Azure Kubernetes Service (AKS)"};
 const OVH = {instance: "OVHcloud instance + k3s", mks: "OVHcloud Managed Kubernetes (MKS)"};
+const GCP = {vm: "Compute Engine VM + k3s", gke: "Google Kubernetes Engine (GKE)"};
 const PLATFORM = {kubernetes: "Kubernetes", openshift: "OpenShift", poc: "single-node PoC (k3s on WSL)"};
 const exposeFile = s => s.openshift ? "lab-base/route-dx-openshift.yaml"
   : s.INGRESS_CLASS === "traefik" ? "lab-base/ingressroute-dx-traefik.yaml" : "lab-base/ingress-dx.yaml";
@@ -34,7 +35,8 @@ export function buildInfo(form, s, steps, {webinar, vault, cicd, lang, now}){
   const yes = (v, txt) => v ? txt : null;
   const env = form.envSource === "aws" ? `AWS · ${AWS[form.awsKind] || form.awsKind}`
     : form.envSource === "azure" ? `Azure · ${AZURE[form.azureKind] || form.azureKind}`
-    : form.envSource === "ovh" ? `OVHcloud · ${OVH[form.ovhKind] || form.ovhKind}` : ENV[form.envSource] || "not stated";
+    : form.envSource === "ovh" ? `OVHcloud · ${OVH[form.ovhKind] || form.ovhKind}`
+    : form.envSource === "gcp" ? `Google Cloud · ${GCP[form.gcpKind] || form.gcpKind}` : ENV[form.envSource] || "not stated";
   const cmds = steps.map(x => x.cmd || "").join("\n");
   const hcl = [...new Set([...cmds.matchAll(/charts\/(hcl-dx-[a-z-]+?-\d[\w.-]*?)\.tgz/g)].map(m => m[1]))];
   const third = [...new Set([...cmds.matchAll(/upgrade --install (\S+) (\S+) (?:[^\n]*?)--version (\S+)/g)].map(m => `${m[2]} ${m[3]}`))];

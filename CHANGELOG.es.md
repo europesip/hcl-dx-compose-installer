@@ -65,6 +65,28 @@ Aplicación de escritorio para Windows: **DX Installer Wizard, by EUROPESIP** (#
   nunca la maneja) y **Comprobar de nuevo**, que (re)inicia las funciones de la nube para que instalen el Azure CLI.
   Mensaje más claro también en `desktop/wsl/setup-tools.sh`.
 
+Destinos en Google Cloud: una VM de Compute Engine con k3s y GKE (#65).
+
+- **En la nube: Google Cloud** (`env-gcp`), junto a AWS, Azure y OVHcloud: una **VM de Compute Engine**
+  (n2-standard-16, Ubuntu 24.04, disco balanceado de 200 GB) con k3s, Longhorn y las StorageClasses `dx-deploy-rwo` /
+  `dx-deploy-rwx`, o un clúster zonal de **GKE Standard** (2 × n2-standard-8) con Persistent Disk (RWO), un servidor
+  NFS dentro del clúster sobre un disco de 150 GB (RWX; Filestore empieza en 1 TiB) y Traefik detrás de un balanceador
+  público. Estimación del precio en EUR (europe-southwest1, Madrid), regiones europeas y la cuota de vCPU libre de la
+  región tras *Comprobar*.
+- Todo en **un proyecto que ya existe**, con el nombre `dx-installer-<nombre>` y la etiqueta `dx-installer=<nombre>`,
+  en una red VPC propia: SSH y la API de Kubernetes (regla de cortafuegos / master authorized networks) solo desde tu
+  IP y la del instalador; los scripts de borrado eliminan solo eso y comprueban que no queda nada.
+- **Acceso:** una clave de cuenta de servicio pegada o cargada en la página (se activa en una configuración de gcloud
+  propia del trabajo, nunca se guarda y se enmascara en el registro), o el login de gcloud del propio servidor con
+  `GCP_CLI_LOGIN=true`. Las organizaciones que bloquean la creación de claves
+  (`iam.managed.disableServiceAccountKeyCreation`) y las alternativas se explican en
+  [Entornos en Google Cloud](docs/gcp.es.md).
+- El kubeconfig de GKE lleva el token de una cuenta de servicio `cluster-admin`: funciona sin gcloud.
+- Servidor: tipos `gcp-vm` / `gke`, `POST /api/gcp/check`, `GET /api/gcp/scripts.zip`, `/api/info` → `gcp`, `gcpCli`,
+  `GCP_ENABLED=false`; valor del chart `gcp.enabled`. Imagen: el Google Cloud CLI 594.0.1 (reducido, Python del
+  sistema) con `gke-gcloud-auth-plugin`. Aplicación de escritorio: gcloud en las herramientas de WSL. Modo sin
+  interfaz: `envSource: "gcp"`, `gcpKind: "vm" | "gke"`.
+
 ## 2.16.0 · 2026-11-29
 
 Exportar e importar la configuración (#66).
