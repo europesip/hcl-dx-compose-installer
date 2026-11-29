@@ -7,6 +7,24 @@ To go back to an earlier release, run its image (`ghcr.io/europesip/hcl-dx-compo
 with `image.tag` set to that version if you pinned it). The new options are off by default: without them, the generated
 installation is the same as in 2.0.x.
 
+## 2.17.2 · 2026-11-29
+
+Desktop app: two fixes found testing 2.17.1 on Windows 11 (#85).
+
+- **The setup closes a running app.** Running the setup with the app open failed with *Error abriendo archivo para
+  escritura: ...\dx-installer-wizard.exe* (Abort / Retry / Ignore): its close step ran the 32-bit PowerShell, which
+  cannot see the path of the 64-bit app. Now the setup and the uninstaller detect the app of the installation folder
+  (its `.exe` is locked), ask to close it (**OK** closes it, **Cancel** stops), ask its window to close and end it after
+  a few seconds, and wait until the file is released; *Retry / Cancel* if it still runs. In silent mode (the in-app
+  update) they wait for the app and close it by themselves.
+- **The in-app update ends the app first.** After starting the new setup the app stops its WSL server and quits at once
+  (and exits anyway after 10 s); the setup waits until it has ended before it copies the files. If the setup cannot be
+  started, the app stays open with the error.
+- **The menu bar and the native dialogs follow the page language.** File / View / Help, *About*, every answer of
+  *Check for updates…*, the question when closing with cloud jobs and the titles of *Save as* and *Choose a folder* are
+  in English or Spanish as the **EN / ES** choice of the page (kept by the app in `settings.json`); until you choose,
+  the Windows display language. *Help › Documentation* opens the Spanish guide in Spanish.
+
 ## 2.17.1 · 2026-11-29
 
 Desktop app: **the cloud functions (WSL) only when a step needs them** (#82). This release is also the first real test

@@ -47,11 +47,12 @@ type server struct {
 	native           nativeUI
 	dataDir, logPath string
 	up               *updater // the in-app update (update.go)
+	lang             *uiLang  // the language of the menu bar and the native dialogs (i18n.go)
 }
 
 func newServer(bm *backend, token string) *server {
 	u := uiFS()
-	return &server{token: token, ui: u, static: http.FileServerFS(u), bm: bm}
+	return &server{token: token, ui: u, static: http.FileServerFS(u), bm: bm, lang: newUILang(bm.dir)}
 }
 
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -157,7 +158,21 @@ func (s *server) desktopAPI(w http.ResponseWriter, r *http.Request) {
 	switch route {
 	case "GET /info":
 		writeJSON(w, 200, map[string]any{"desktop": true, "version": Version, "commit": Commit, "built": BuildDate,
-			"native": s.native != nil, "runtime": s.bm.rt.Name(), "backend": s.bm.snap(false)})
+			"native": s.native != nil, "runtime": s.bm.rt.Name(), "backend": s.bm.snap(false), "lang": s.lang.get()})
+	case "GET /lang":
+		writeJSON(w, 200, map[string]any{"lang": s.lang.get()})
+	case "POST /lang":
+		// the EN/ES selection of the page: the menu bar and the native dialogs follow it (#85)
+		var in struct{ Lang string }
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<10)).Decode(&in); err != nil {
+			httpErr(w, errors.New("a language is required"))
+			return
+		}
+		if err := s.lang.set(in.Lang); err != nil {
+			httpErr(w, err)
+			return
+		}
+		writeJSON(w, 200, map[string]any{"lang": s.lang.get()})
 	case "GET /update":
 		if r.URL.Query().Get("check") == "1" {
 			writeJSON(w, 200, s.up.check(r.Context()))

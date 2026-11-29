@@ -15,6 +15,7 @@ import (
 	"os"
 	"runtime"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -182,5 +183,96 @@ func TestUpdateManifestValidation(t *testing.T) {
 	m := updateManifest{SchemaVersion: 1, Version: "2.17.0", Artifacts: []updateArtifact{ok}}
 	if err := m.validate(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// #85: the in-app update starts the new setup first and only then ends the app (stopping its WSL server); the setup
+// waits until the app has ended. When the setup cannot be started, the app is not ended.
+func TestUpdateSequence(t *testing.T) {
+	body := []byte("the new installer")
+	srv := releaseServer(t, "2.17.2", body, "")
+	u := testUpdater(t, srv.URL)
+	var mu sync.Mutex
+	var steps []string
+	step := func(s string) { mu.Lock(); steps = append(steps, s); mu.Unlock() }
+	u.verifySig = func(string) error { step("verify"); return nil }
+	u.apply = func(p, mode string) error {
+		if st := u.snapshot().State; st != "installing" {
+			t.Errorf("state while the setup starts: %q", st)
+		}
+		step("setup " + mode)
+		return nil
+	}
+	var quits atomic.Int32
+	u.quit = func() { quits.Add(1); step("quit") }
+	u.check(context.Background())
+	if err := u.install(); err != nil {
+		t.Fatal(err)
+	}
+	waitState(t, u, func(updateSnapshot) bool { return quits.Load() > 0 })
+	time.Sleep(50 * time.Millisecond)
+	mu.Lock()
+	got := strings.Join(steps, ",")
+	mu.Unlock()
+	if got != "verify,setup installer,quit" || quits.Load() != 1 {
+		t.Fatalf("steps %q (quit %d times)", got, quits.Load())
+	}
+	if err := u.install(); err == nil {
+		t.Fatal("a second install while the first one ends")
+	}
+
+	// the setup does not start: the app stays open with the error
+	u2 := testUpdater(t, srv.URL)
+	u2.verifySig = func(string) error { return nil }
+	u2.apply = func(string, string) error { return errors.New("cannot start the setup") }
+	var quit2 atomic.Bool
+	u2.quit = func() { quit2.Store(true) }
+	u2.check(context.Background())
+	if err := u2.install(); err != nil {
+		t.Fatal(err)
+	}
+	s := waitState(t, u2, func(s updateSnapshot) bool { return s.Error != "" })
+	time.Sleep(600 * time.Millisecond)
+	if quit2.Load() || s.State != "" || !strings.Contains(s.Error, "cannot start the setup") {
+		t.Fatalf("after a failed start: quit=%v %+v", quit2.Load(), s)
+	}
+}
+
+// endForUpdate: the WSL server is stopped before the window quits, and the process exits anyway after the grace time
+// (a window that does not end must not keep the .exe locked while the setup waits).
+func TestEndForUpdate(t *testing.T) {
+	var mu sync.Mutex
+	var steps []string
+	step := func(s string) { mu.Lock(); steps = append(steps, s); mu.Unlock() }
+	exited := make(chan int, 1)
+	endForUpdate(func() { step("stop") }, func() { step("quit") }, func(c int) { step("exit"); exited <- c }, 50*time.Millisecond)
+	select {
+	case c := <-exited:
+		if c != 0 {
+			t.Fatalf("exit code %d", c)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("no exit after the grace time")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if got := strings.Join(steps, ","); got != "stop,quit,exit" {
+		t.Fatalf("steps %q", got)
+	}
+}
+
+// the arguments of the setup must stay the ones installer.nsi reads (/S, /RELAUNCH)
+func TestSetupUpdateArgs(t *testing.T) {
+	if strings.Join(setupUpdateArgs, " ") != "/S /RELAUNCH" {
+		t.Fatalf("setup args %q", setupUpdateArgs)
+	}
+	nsi, err := os.ReadFile("build/windows/installer.nsi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []string{`"/RELAUNCH"`, "IfSilent", "CloseRunningApp"} {
+		if !strings.Contains(string(nsi), s) {
+			t.Errorf("installer.nsi lacks %s", s)
+		}
 	}
 }

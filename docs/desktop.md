@@ -30,6 +30,10 @@ status of the cloud functions.
    `dx-installer-wizard-windows-amd64.exe`).
 2. Run it. It installs for your user only, without administrator rights, into
    `%LOCALAPPDATA%\Programs\DX Installer Wizard`, with a Start menu shortcut and an entry in *Installed apps*.
+   If the app is open, the setup (and the uninstaller) asks to close it, closes it and goes on (#85).
+
+The menu bar and the native dialogs (*Save as*, *Help › Check for updates…*, *About*) follow the **EN / ES** choice of
+the page; until you choose, the app uses the Windows display language.
 
 > The release files are signed with Authenticode: Windows shows the publisher **Europe SIP Communications, S.L.**
 > (right click › *Properties › Digital signatures*). A file without that signature does not come from EUROPESIP.
@@ -135,7 +139,8 @@ version for the image, the chart and the app.
    **Europe SIP Communications, S.L.** (the publisher is fixed in the app, never taken from the manifest). Any
    mismatch stops the update and the banner says why.
 4. Then, for a copy installed with the setup, it runs the new setup silently over it (`/S /RELAUNCH`: same folder,
-   same Start menu entry) and the new version starts by itself; for the portable `.exe`, it replaces the `.exe` (the
+   same Start menu entry): the app ends right away (and stops its WSL server), the setup waits until it has ended,
+   closing it after a few seconds if needed, and the new version starts by itself; for the portable `.exe`, it replaces the `.exe` (the
    old one is kept as `.exe.old` until the next start) and starts it.
 
 Your data is kept: `%APPDATA%\dx-installer-wizard`, the answers of the page (same origin), and the tools in WSL. With

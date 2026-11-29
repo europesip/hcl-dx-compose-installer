@@ -70,7 +70,8 @@ type backend struct {
 	token   string
 	appDir  string // the bundle inside the Linux side (~/.dx-installer-wizard/app/<version>)
 	cmd     *exec.Cmd
-	hb      string // the heartbeat file: the app touches it every few seconds; start.sh stops the server without it
+	hb      string        // the heartbeat file: the app touches it every few seconds; start.sh stops the server without it
+	exited  chan struct{} // closed when the process of cmd has ended
 	started time.Time
 	// fakePrereq: the Azure prerequisites in the tests (DXI_TEST_AZURE_PREREQ)
 	fakePrereq string
@@ -246,7 +247,8 @@ func (b *backend) start() error {
 		return err
 	}
 	b.mu.Lock()
-	b.cmd, b.hb, b.started = srv, hb, time.Now()
+	exited := make(chan struct{})
+	b.cmd, b.hb, b.exited, b.started = srv, hb, exited, time.Now()
 	b.mu.Unlock()
 	go func() { // the heartbeat, while this server is the current one
 		for range time.Tick(5 * time.Second) {
@@ -264,6 +266,7 @@ func (b *backend) start() error {
 	done := make(chan error, 1)
 	go func() {
 		err := srv.Wait()
+		close(exited)
 		done <- err
 		b.mu.Lock()
 		if b.cmd == srv {
@@ -291,6 +294,27 @@ func (b *backend) start() error {
 	b.addLine("::step:: Ready")
 	log.Printf("cloud functions: running in %s on 127.0.0.1:%d", st.Distro, port)
 	return nil
+}
+
+// StopWait: Stop, then wait up to d for the process of the server (wsl.exe on Windows) to end, killed after d. The
+// in-app update ends the app with it, so that no process of this copy is left when the new setup copies its files.
+func (b *backend) StopWait(d time.Duration) {
+	b.mu.Lock()
+	cmd, exited := b.cmd, b.exited
+	b.mu.Unlock()
+	b.Stop()
+	if cmd == nil || cmd.Process == nil || exited == nil {
+		return
+	}
+	select {
+	case <-exited:
+	case <-time.After(d):
+		_ = cmd.Process.Kill()
+		select {
+		case <-exited:
+		case <-time.After(time.Second):
+		}
+	}
 }
 
 // Stop ends the server: without its heartbeat file, start.sh stops node and the jobs it runs within seconds.
