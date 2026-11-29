@@ -137,13 +137,33 @@ cluster with `kubectl get --raw /version` and its summary shows the context as `
 
 ## Command line
 
+The CLI is `bin/dx-installer.mjs`. It is **not published on npm**: never run it with `npx`, the npm name `dx-installer` is not
+ours and would download somebody else's code. Run it with the published image or from a clone.
+
+With the image (Docker; with rootless Podman add `--userns=keep-id`), in the folder of the answers file. `--user`
+makes the generated files yours:
+
 ```bash
-npx dx-installer generate --answers answers.json --out dx-install      # the folder (files with secrets are listed)
-npx dx-installer generate --answers answers.json --zip dx-install.zip  # the zip, as the page downloads it
-npx dx-installer generate --answers answers.json --lang es --secrets include --out dx-install
-npx dx-installer schema                                                # the JSON Schema of the answers
-npx dx-installer --version
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -w /work \
+  ghcr.io/europesip/hcl-dx-compose-installer:latest \
+  node /app/bin/dx-installer.mjs generate --answers answers.json --out dx-install
 ```
+
+From a clone, with Node 20.19 or later (the CLI only uses Node itself: no `npm install` needed):
+
+```bash
+git clone --depth 1 https://github.com/europesip/hcl-dx-compose-installer.git
+DXI=hcl-dx-compose-installer/bin/dx-installer.mjs
+node $DXI generate --answers answers.json --out dx-install      # the folder (files with secrets are listed)
+node $DXI generate --answers answers.json --zip dx-install.zip  # the zip, as the page downloads it
+node $DXI generate --answers answers.json --lang es --secrets include --out dx-install
+node $DXI schema                                                # the JSON Schema of the answers
+node $DXI --version
+```
+
+The same arguments work after `node /app/bin/dx-installer.mjs` in the image. To get exactly the same folder as the
+page that exported the file, use its version: the image tag (`:2.18.1`) or the tag of the clone (`--branch v2.18.1`).
+**Configuration → Export → Advanced: headless mode** in the page shows both commands with its version.
 
 Exit code: `0` done, `1` the answers or the folder have errors (printed on stderr), `2` wrong usage. With `--out`,
 the files with secrets are written with permissions `600`.

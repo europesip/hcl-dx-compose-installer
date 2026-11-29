@@ -61,7 +61,7 @@ The same page and the same engine, four ways. Pick the one that fits who uses it
 | **Desktop app (Windows)** · [details](docs/desktop.md) | A double click, its own window, native *Save as* and *Save as a folder*; generating the installation needs nothing else. Creating cloud environments and running `install.sh` use the WSL 2 of Windows, asked for only at those steps (the app shows how to enable it there; it installs nothing by itself) | **Windows users who just want to try it** |
 | **Docker / Podman** (`docker run`) | One command on any system with a container runtime; nothing installed; every cloud tool inside the image | **Linux and macOS users, and quick trials** |
 | **Kubernetes (Helm chart)** · [details](docs/deploy.md) | Always on, shared by a team, behind a login, with the cloud functions (AWS, Azure, OVHcloud, Google Cloud) on the server | **Companies and partners** |
-| **Headless (CLI / library)** · [details](docs/headless.md) | No page: `dx-installer generate --answers` or the Node library, for CI pipelines and Backstage templates | **Automation** |
+| **Headless (CLI / library)** · [details](docs/headless.md) | No page: `node bin/dx-installer.mjs generate --answers` (the image or a clone, not npm) or the Node library, for CI pipelines and Backstage templates | **Automation** |
 
 ## Get the installer running
 

@@ -17,6 +17,18 @@ import {schema, validateAnswers, SCHEMA_VERSION, FILE_KEYS} from "./answers.js";
 import {DEFAULT_KEYS, DEFAULT_SECRET_KEYS, CLOUD_DEFAULT_KEYS, CLOUD_DEFAULT_SECRET_KEYS, cleanDefaults, splitDefaults, joinDefaults, isSecretDefault} from "./defaults.js";
 
 export const CONFIG_FILE_NAME = "dx-installer-config.json";
+// The headless commands for an exported file (#89). Never with npx: the npm name dx-installer is not ours (the package
+// is private), so it would run somebody else's code. The image runs the CLI with "node /app/bin/dx-installer.mjs" (its
+// entrypoint is the Node one; --user so the files belong to you); from a clone no "npm install" is needed.
+export const IMAGE = "ghcr.io/europesip/hcl-dx-compose-installer";
+export function headlessCommands(version, file = CONFIG_FILE_NAME){
+  const v = /^\d+\.\d+\.\d+$/.test(String(version || "")) ? version : "";
+  const args = `generate --answers ${file} --out dx-install`;
+  return {
+    docker: `docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -w /work \\\n  ${IMAGE}:${v || "latest"} \\\n  node /app/bin/dx-installer.mjs ${args}`,
+    clone: `git clone --depth 1${v ? ` --branch v${v}` : ""} https://github.com/europesip/hcl-dx-compose-installer.git\nnode hcl-dx-compose-installer/bin/dx-installer.mjs ${args}`,
+  };
+}
 export const FORMAT_VERSION = 1;                 // version of encryptedSecrets
 export const PBKDF2_ITERATIONS = 600000;         // OWASP 2023 minimum for PBKDF2-HMAC-SHA256
 const MIN_ITERATIONS = 100000, MAX_ITERATIONS = 10000000;   // what an imported file may ask for

@@ -46,7 +46,9 @@ The file uses **the answers format of the [headless mode](headless.md)** (`schem
 `dx-installer schema`). The same file therefore works in three places:
 
 - in the page, with **Import**;
-- with the command line: `npx dx-installer generate --answers dx-installer-config.json --out dx-install`;
+- with the command line of the headless mode, only for automation without the page (CI, scripts): see
+  [Command line](headless.md#command-line). In the wizard you only need **Download dx-installer-config.json** and
+  **Import**;
 - in automation that uses the headless library, for example a Backstage template.
 
 ```json

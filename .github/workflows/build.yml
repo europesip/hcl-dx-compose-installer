@@ -77,6 +77,10 @@ jobs:
           curl -sf localhost:8080/api/info | grep -q '"gcp":true'
           curl -sf localhost:8080/api/gcp/scripts.zip -o g.zip && unzip -l g.zip | grep -q gke-create.sh && unzip -l g.zip | grep -q gcp/vm-userdata.sh
           curl -s -X POST localhost:8080/api/gcp/check -H 'Content-Type: application/json' -d '{"creds":{"key":"{}","projectId":"my-project-1"}}' | grep -q "not a JSON key"   # the key is checked before gcloud runs
+          # the headless command that Configuration -> Export shows (#89), with an answers file of the docs
+          mkdir -p /tmp/hl && cp docs/headless-examples/all.json /tmp/hl/dx-installer-config.json
+          (cd /tmp/hl && docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -w /work test:installer \
+            node /app/bin/dx-installer.mjs generate --answers dx-installer-config.json --out dx-install && test -x dx-install/install.sh)
           npm ci && npx playwright install --with-deps chromium
           node test/ui.e2e.mjs http://localhost:8080/ /tmp/e2e
           ls -la /tmp/e2e; test -s /tmp/e2e/dx-compose-webinar.zip; test -s /tmp/e2e/Guion-webinar-DX-Compose.docx; test -s /tmp/e2e/Guion-webinar-DX-Compose.pdf; test -s /tmp/e2e/dx-compose-install.zip
@@ -212,6 +216,30 @@ jobs:
           fi
           gh release upload "$GITHUB_REF_NAME" --clobber desktop/dist/dx-installer-wizard-setup-windows-amd64.exe \
             desktop/dist/dx-installer-wizard-windows-amd64.exe desktop/dist/update.json desktop/dist/SHA256SUMS
+      # The Microsoft Store needs a direct, versioned URL of the installer: the downloads of a GitHub release redirect
+      # (302 to objects.githubusercontent.com). The same signed files go to the generic package registry of the public
+      # GitLab project opensource/dx-installer-wizard (id 26). Without the secret (forks, PRs) the step only warns.
+      - name: Mirror the signed Windows files to the public GitLab package registry (Microsoft Store URL)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env: {GITLAB_MIRROR_TOKEN: "${{ secrets.GITLAB_MIRROR_TOKEN }}"}
+        run: |
+          if [ -z "$GITLAB_MIRROR_TOKEN" ]; then
+            echo "::warning::GITLAB_MIRROR_TOKEN is not set: the Windows files are not mirrored to GitLab (Microsoft Store URL)"
+            exit 0
+          fi
+          echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::not a release version: $V"; exit 1; }
+          api=https://gitlab.k3s.europesip.com/api/v4/projects
+          for f in dx-installer-wizard-setup-windows-amd64.exe dx-installer-wizard-windows-amd64.exe update.json SHA256SUMS; do
+            curl -sSf --retry 3 --retry-all-errors -H "PRIVATE-TOKEN: $GITLAB_MIRROR_TOKEN" --upload-file "desktop/dist/$f" \
+              "$api/26/packages/generic/dx-installer-wizard/$V/$f" >/dev/null
+            echo "uploaded $f"
+          done
+          # the public URL (no token): 200 straight away, no redirect
+          url="$api/opensource%2Fdx-installer-wizard/packages/generic/dx-installer-wizard/$V/dx-installer-wizard-setup-windows-amd64.exe"
+          code=$(curl -sI -o /dev/null -w '%{http_code}' --retry 3 "$url")
+          [ "$code" = 200 ] || { echo "::error::$url returned $code (expected 200, no redirect)"; exit 1; }
+          curl -sfI "$url" | tr -d '\r' | grep -iE '^(HTTP|content-length|content-type)'
+          echo "Microsoft Store package URL: $url"
 
   chart:
     needs: test

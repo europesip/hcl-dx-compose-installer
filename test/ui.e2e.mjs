@@ -50,6 +50,13 @@ const files = [await save("a:has-text('Instalación (.zip)')"), await save("a:ha
 const dlg = "[role=dialog]";
 const saveAs = async (selector, name) => { const [d] = await Promise.all([p.waitForEvent("download"), p.click(selector)]); await d.saveAs(out + "/" + name); return readFileSync(out + "/" + name, "utf8"); };
 await p.click("header button[title='Configuración']"); await p.click(`${dlg} button:has-text('Exportar')`);
+// #89: the button is all the wizard needs; the command line is collapsed, works (the image or a clone), never npx
+await p.waitForSelector(`${dlg} >> text=solo necesitas el botón de abajo`);
+if (await p.isVisible(`${dlg} >> text=node /app/bin/dx-installer.mjs`)) throw new Error("the headless command must be collapsed by default");
+if ((await p.textContent(dlg)).includes(["npx", "dx-installer"].join(" "))) throw new Error("the export tab must never show the npx command");
+await p.click(`${dlg} summary:has-text('modo headless')`);
+await p.waitForSelector(`${dlg} >> text=ghcr.io/europesip/hcl-dx-compose-installer`);
+await shot("5a-config-export-headless"); await p.click(`${dlg} summary:has-text('modo headless')`);
 const plain = await saveAs(`${dlg} button:has-text('Descargar dx-installer-config.json')`, "dx-installer-config.json");
 if (plain.includes("harbor-token-123") || !plain.includes("dx-demo.apps.example.com") || plain.includes("encryptedSecrets")) throw new Error("the export without secrets is wrong");
 await p.click(`${dlg} >> text=Incluir los secretos`);
