@@ -158,6 +158,13 @@ More questions: **[FAQ](docs/faq.md)**. Something fails: **[Frequent errors](doc
 
 Contributions are welcome: open an issue or a pull request.
 
+## Contributing
+
+Contributions are welcome: bug reports, ideas, documentation and pull requests. Start with an issue (the forms are
+short specs), then follow **[CONTRIBUTING.md](CONTRIBUTING.md)** for the setup, the tests and the pull request flow.
+Everyone follows the [Code of Conduct](CODE_OF_CONDUCT.md). Security problems are reported privately: see
+[SECURITY.md](SECURITY.md).
+
 ## Licence and contact
 
 Copyright (c) 2026 EUROPESIP (Europe SIP Communications, S.L.). Licensed under the

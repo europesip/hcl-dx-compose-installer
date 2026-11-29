@@ -7,6 +7,29 @@ Para volver a una versión anterior, ejecuta su imagen (`ghcr.io/europesip/hcl-d
 con `image.tag` en esa versión si la fijaste). Las opciones nuevas vienen desactivadas: sin ellas, la instalación generada
 es la misma que en la 2.0.x.
 
+## 2.18.2 · 2026-11-29
+
+### Añadido
+
+- **Preparado para contribuciones de la comunidad (#91).** Nuevo [CONTRIBUTING.es.md](CONTRIBUTING.es.md) (inglés:
+  [CONTRIBUTING.md](CONTRIBUTING.md)): preparación (Node 22 o posterior, Go para la aplicación de escritorio),
+  `npm test`, compilación, golden test, pruebas de extremo a extremo de la interfaz y del escritorio, el flujo issue →
+  especificación → pull request, commits, cabeceras SPDX, no subir nunca secretos, la regla del nombre de producto
+  ("DX Installer Wizard, by EUROPESIP") y el aviso de marcas de HCL. Las contribuciones se aceptan con
+  `AGPL-3.0-only` y el permiso de la sección 7 de NOTICE.
+- **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** (Contributor Covenant 2.1, contacto info@europesip.com) y
+  **[SECURITY.md](SECURITY.md)** (EN/ES): las vulnerabilidades se comunican en privado, con la comunicación privada
+  de vulnerabilidades de GitHub o en info@europesip.com, nunca en una issue pública.
+- README EN/ES: sección **Contribuir**. La plantilla de pull request, los formularios de issue y el selector de
+  issues enlazan CONTRIBUTING y SECURITY.
+
+### Licencia
+
+- `LICENSE` es el texto oficial de la GNU AGPL-3.0, byte a byte (comprobado con
+  https://www.gnu.org/licenses/agpl-3.0.txt), de modo que GitHub detecta la licencia como **AGPL-3.0**. La línea de
+  copyright y el permiso adicional de la sección 7 (ficheros generados) siguen en NOTICE. Las condiciones de la
+  licencia no cambian. El instalador en sí no cambia en esta versión.
+
 ## 2.18.1 · 2026-11-29
 
 ### Corregido

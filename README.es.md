@@ -161,6 +161,14 @@ Más preguntas: **[Preguntas frecuentes](docs/faq.es.md)**. Si algo falla: **[Er
 
 Las contribuciones son bienvenidas: abre un issue o un pull request.
 
+## Contribuir
+
+Las contribuciones son bienvenidas: avisos de errores, ideas, documentación y pull requests. Empieza por una issue
+(los formularios son especificaciones cortas) y sigue **[CONTRIBUTING.es.md](CONTRIBUTING.es.md)** para la
+preparación, las pruebas y el flujo de pull requests. Todas las personas siguen el
+[Código de conducta](CODE_OF_CONDUCT.md). Los problemas de seguridad se comunican en privado: consulta
+[SECURITY.md](SECURITY.md).
+
 ## Licencia y contacto
 
 Copyright (c) 2026 EUROPESIP (Europe SIP Communications, S.L.). Licencia

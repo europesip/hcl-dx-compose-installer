@@ -9,6 +9,7 @@ body:
       value: |
         Thanks for reporting it. **Never paste credentials, keys, tokens or licence data**: replace them with `***`.
         If DX itself fails, run `./install.sh --collect` in the generated folder; it gathers what HCL Support needs.
+        A security problem? Do not report it here: see [SECURITY.md](https://github.com/europesip/hcl-dx-compose-installer/blob/main/SECURITY.md). How to contribute: [CONTRIBUTING.md](https://github.com/europesip/hcl-dx-compose-installer/blob/main/CONTRIBUTING.md).
   - type: input
     id: version
     attributes:
