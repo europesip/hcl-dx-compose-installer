@@ -46,13 +46,14 @@ type server struct {
 	bm               *backend
 	native           nativeUI
 	dataDir, logPath string
-	up               *updater // the in-app update (update.go)
-	lang             *uiLang  // the language of the menu bar and the native dialogs (i18n.go)
+	up               *updater     // the in-app update (update.go)
+	lang             *uiLang      // the language of the menu bar and the native dialogs (i18n.go)
+	secrets          *secretStore // the secrets of the default values of the page (#83, secrets.go)
 }
 
 func newServer(bm *backend, token string) *server {
 	u := uiFS()
-	return &server{token: token, ui: u, static: http.FileServerFS(u), bm: bm, lang: newUILang(bm.dir)}
+	return &server{token: token, ui: u, static: http.FileServerFS(u), bm: bm, lang: newUILang(bm.dir), secrets: newSecretStore()}
 }
 
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -173,6 +174,24 @@ func (s *server) desktopAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, 200, map[string]any{"lang": s.lang.get()})
+	case "GET /secrets":
+		// the secrets of the default values (#83): only this page (the session key cookie, same origin) reads them
+		values, mode := s.secrets.All()
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, 200, map[string]any{"mode": mode, "values": values})
+	case "PUT /secrets":
+		var in struct {
+			Values map[string]string `json:"values"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&in); err != nil {
+			httpErr(w, errors.New("a JSON object {values} is required"))
+			return
+		}
+		if err := s.secrets.Replace(in.Values); err != nil {
+			httpErr(w, err)
+			return
+		}
+		writeJSON(w, 200, map[string]any{"mode": s.secrets.Mode(), "count": len(in.Values)})
 	case "GET /update":
 		if r.URL.Query().Get("check") == "1" {
 			writeJSON(w, 200, s.up.check(r.Context()))

@@ -62,6 +62,7 @@ func main() {
 	bm := newBackend(dir, newRuntime())
 	srv := newServer(bm, randomToken()) // also reads the language of the native parts (settings.json, i18n.go)
 	srv.dataDir, srv.logPath = dir, logPath
+	go func() { log.Printf("desktop app: secrets of the default values in %s", srv.secrets.Mode()) }() // probe the keyring now, not when the page asks (#83)
 	cleanupOldExe()
 	srv.up = newUpdater(dir)
 	srv.up.busyReason = func() string {

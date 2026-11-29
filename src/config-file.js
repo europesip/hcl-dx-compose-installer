@@ -6,6 +6,7 @@
 //
 //   {"schemaVersion": 1, "exported": {by, at}, "preset": "all", "DX_HOST": "...", ...   only the values that differ from the defaults
 //    "cloud": {"aws": {region, name}, "azure": {resourceGroup, name}, "ovh": {projectId, region, name}, "gcp": {projectId, region, name}},
+//    "defaults": {answers: {...}, cloud: {...}},                                         the default values (#83), without secrets
 //    "encryptedSecrets": {formatVersion: 1, kdf: {...}, cipher: {...}, data}}           only when asked for
 //
 // Without secrets by default: safe to share and to commit. The secrets (HCL registry, AI keys, passwords, TLS key,
@@ -13,6 +14,7 @@
 // derives an AES-256-GCM key (random IV); never in plain text.
 import {DEFAULTS, SECRET_KEYS, normalise} from "./state.js";
 import {schema, validateAnswers, SCHEMA_VERSION, FILE_KEYS} from "./answers.js";
+import {DEFAULT_KEYS, DEFAULT_SECRET_KEYS, CLOUD_DEFAULT_KEYS, CLOUD_DEFAULT_SECRET_KEYS, cleanDefaults, splitDefaults, joinDefaults, isSecretDefault} from "./defaults.js";
 
 export const CONFIG_FILE_NAME = "dx-installer-config.json";
 export const FORMAT_VERSION = 1;                 // version of encryptedSecrets
@@ -93,9 +95,11 @@ export async function decryptSecrets(env, passphrase){
  * @param {object} form          the answers of the page
  * @param {object} [o.cloud]     settings of the cloud views {aws, azure, ovh, gcp} (their localStorage); only CLOUD_KEYS go out
  * @param {object} [o.cloudSecrets] credentials typed in the cloud views {aws, azure, ovh, gcp}: only with includeSecrets
+ * @param {object} [o.defaults]  the default values of the Configuration dialog (#83): in clear without their secrets,
+ *                                their secrets only encrypted (with includeSecrets)
  * @param {boolean} [o.includeSecrets] add the secrets, encrypted with o.passphrase
  */
-export async function exportConfig(form, {cloud = {}, cloudSecrets = {}, includeSecrets = false, passphrase = "", version = "", now = new Date()} = {}){
+export async function exportConfig(form, {cloud = {}, cloudSecrets = {}, defaults = null, includeSecrets = false, passphrase = "", version = "", now = new Date()} = {}){
   const out = {schemaVersion: SCHEMA_VERSION, exported: {by: `DX Installer Wizard${version ? " " + version : ""}`, at: now.toISOString()}};
   for (const k of answerKeys()) {
     if (EXPORT_SECRET_KEYS.includes(k)) continue;
@@ -107,6 +111,11 @@ export async function exportConfig(form, {cloud = {}, cloudSecrets = {}, include
   const c = {};
   for (const [name, keys] of Object.entries(CLOUD_KEYS)) { const v = pick(cloud[name], keys); if (Object.keys(v).length) c[name] = v; }
   if (Object.keys(c).length) out.cloud = c;
+  const def = splitDefaults(defaults || {});
+  { const d = {}, cl = Object.fromEntries(Object.entries(def.plain.cloud).filter(([, v]) => Object.keys(v).length));
+    if (Object.keys(def.plain.answers).length) d.answers = def.plain.answers;
+    if (Object.keys(cl).length) d.cloud = cl;
+    if (Object.keys(d).length) out.defaults = d; }
   if (includeSecrets) {
     const answers = {};
     for (const k of EXPORT_SECRET_KEYS) if (typeof form[k] === "string" && form[k] !== "" && form[k] !== DEFAULTS[k]) answers[k] = form[k];
@@ -115,7 +124,9 @@ export async function exportConfig(form, {cloud = {}, cloudSecrets = {}, include
       const v = pick(cloudSecrets[name], keys);
       if (Object.keys(v).some(k => !CLOUD_MODE_KEYS.includes(k))) cs[name] = v;
     }
-    out.encryptedSecrets = await encryptSecrets({answers, cloud: cs}, passphrase);
+    const payload = {answers, cloud: cs};
+    if (Object.keys(def.secrets).length) payload.defaults = def.secrets;
+    out.encryptedSecrets = await encryptSecrets(payload, passphrase);
   }
   return out;
 }
@@ -133,6 +144,27 @@ export function parseConfig(text){
     else if (!v || typeof v !== "object") errors.push(`cloud.${name} must be an object`);
     else for (const [k, x] of Object.entries(v)) if (!CLOUD_KEYS[name].includes(k) || typeof x !== "string") errors.push(`cloud.${name}.${k} is not a known setting`);
   }
+  if (file.defaults && typeof file.defaults === "object" && !Array.isArray(file.defaults)) {
+    const {answers = {}, cloud = {}, ...rest} = file.defaults;
+    for (const k of Object.keys(rest)) errors.push(`defaults.${k} is not known (answers or cloud)`);
+    if (!answers || typeof answers !== "object" || Array.isArray(answers)) errors.push("defaults.answers must be an object");
+    else {
+      for (const k of Object.keys(answers)) {
+        if (!DEFAULT_KEYS.includes(k)) errors.push(`defaults.answers.${k} is not a default value`);
+        else if (DEFAULT_SECRET_KEYS.includes(k)) errors.push(`defaults.answers.${k} is a secret: only inside encryptedSecrets`);
+      }
+      for (const e of validateAnswers({preset: "custom", ...Object.fromEntries(Object.entries(answers).filter(([k]) => DEFAULT_KEYS.includes(k)))}, {secrets: "include"})) errors.push(`defaults.answers: ${e}`);
+    }
+    if (!cloud || typeof cloud !== "object" || Array.isArray(cloud)) errors.push("defaults.cloud must be an object");
+    else for (const [name, v] of Object.entries(cloud)) {
+      if (!CLOUD_DEFAULT_KEYS[name]) errors.push(`defaults.cloud.${name} is not known (aws, azure, ovh or gcp)`);
+      else if (!v || typeof v !== "object") errors.push(`defaults.cloud.${name} must be an object`);
+      else for (const [k, x] of Object.entries(v)) {
+        if (CLOUD_DEFAULT_SECRET_KEYS[name].includes(k)) errors.push(`defaults.cloud.${name}.${k} is a secret: only inside encryptedSecrets`);
+        else if (!CLOUD_DEFAULT_KEYS[name].includes(k) || typeof x !== "string") errors.push(`defaults.cloud.${name}.${k} is not a known setting`);
+      }
+    }
+  }
   return {file, needsPassphrase: !!file.encryptedSecrets, errors};
 }
 
@@ -140,13 +172,15 @@ export function parseConfig(text){
  * The result of importing a parsed file: the new form (the file over the defaults, as the CLI reads it), the cloud
  * settings and credentials, and the list of changes. Decrypts encryptedSecrets with the passphrase when there is one.
  */
-export async function importConfig(file, {passphrase, current = DEFAULTS, currentCloud = {}} = {}){
+export async function importConfig(file, {passphrase, current = DEFAULTS, currentCloud = {}, currentDefaults = null} = {}){
   let secrets = {answers: {}, cloud: {}};
   if (file.encryptedSecrets) {
     if (!passphrase) throw new ConfigError("need-passphrase", "this file has encrypted secrets: type its passphrase");
     secrets = await decryptSecrets(file.encryptedSecrets, passphrase);
     const bad = Object.keys(secrets.answers || {}).filter(k => !EXPORT_SECRET_KEYS.includes(k));
     if (bad.length) throw new ConfigError("bad-envelope", `encryptedSecrets holds unknown keys: ${bad.join(", ")}`);
+    const badDef = Object.keys(secrets.defaults || {}).filter(k => !isSecretDefault(k));
+    if (badDef.length) throw new ConfigError("bad-envelope", `encryptedSecrets holds unknown default values: ${badDef.join(", ")}`);
   }
   const given = Object.fromEntries(Object.entries(file).filter(([k]) => k !== "schemaVersion" && !FILE_KEYS.includes(k)));
   // secrets already typed in this page stay unless the file brings them (a file without secrets does not erase them)
@@ -157,7 +191,20 @@ export async function importConfig(file, {passphrase, current = DEFAULTS, curren
     if (file.cloud && file.cloud[name]) cloud[name] = pick(file.cloud[name], CLOUD_KEYS[name]);
     if (secrets.cloud && secrets.cloud[name]) cloudSecrets[name] = pick(secrets.cloud[name], CLOUD_SECRET_KEYS[name]);
   }
-  return {form, cloud, cloudSecrets, changes: diffConfig(current, form, currentCloud, cloud, cloudSecrets)};
+  // the default values (#83): those of the file (and their secrets, when decrypted); null = the file has none
+  const defaults = file.defaults || secrets.defaults ? joinDefaults(file.defaults || {}, secrets.defaults || {}) : null;
+  const changes = diffConfig(current, form, currentCloud, cloud, cloudSecrets);
+  if (defaults) changes.push(...diffDefaults(currentDefaults || {}, defaults));
+  return {form, cloud, cloudSecrets, defaults, changes};
+}
+
+/** What the default values of a file change in the saved ones (the keys it brings): [{key, from, to, secret}]. */
+export function diffDefaults(before, incoming){
+  const b = cleanDefaults(before), n = cleanDefaults(incoming), out = [];
+  const one = (path, was = "", to, secret) => { if (was !== to) out.push({key: `defaults.${path}`, from: secret ? (was ? "••••" : "") : was, to: secret ? "••••" : to, secret}); };
+  for (const [k, v] of Object.entries(n.answers)) one(`answers.${k}`, b.answers[k], v, DEFAULT_SECRET_KEYS.includes(k));
+  for (const [c, v] of Object.entries(n.cloud)) for (const [k, x] of Object.entries(v)) one(`cloud.${c}.${k}`, b.cloud[c][k], x, CLOUD_DEFAULT_SECRET_KEYS[c].includes(k));
+  return out;
 }
 
 /** What changes: [{key, from, to, secret}]; secret values are never shown, only that they are set. */

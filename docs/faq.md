@@ -18,6 +18,15 @@ account to download its images and charts from hclcr.io.
 An HCL account with access to hclcr.io, a Kubernetes cluster (or a few minutes to create one) and, for the AI
 assistant, an OpenRouter API key. To run the installer itself: Docker, or a Kubernetes cluster.
 
+**How do I go back to the start? Do I lose my answers?**
+**Home** is on every screen (the button and the logo in the header, the breadcrumb above the screen, and *View › Home*
+in the desktop app). Your answers are kept: Home shows the *Unfinished process* card to continue it, and when the page
+or the app opens again it asks whether to continue where you left off. Only **Discard** (it asks first) starts again.
+
+**Can I avoid typing the same values every time?**
+Yes: **Configuration › Default values / Cloud** (HCL registry, DX host, wpsadmin password, AI key, cloud credentials)
+fill step 4 and the cloud screens. See [Default values](config-file.md#default-values).
+
 **I don't have Kubernetes. Which environment should I choose?**
 - **Your Windows PC with WSL2** (recommended): a single-node k3s that makes the most of your machine. At least 24 GB of
   RAM and 8 cores; modern laptops are usually enough. No cloud account needed.

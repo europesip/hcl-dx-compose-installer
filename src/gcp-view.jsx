@@ -12,27 +12,28 @@ import {JobPanel, Ready} from "./aws-view.jsx";
 import {FULL, fmt} from "./resources.js";
 import {SecurityNote} from "./security.jsx";
 import {setLiveCloudSecrets, takePendingCloudSecrets} from "./config-file.js";
+import {cloudStart, cloudPatch, NAME_RE, GCP_PROJECT_RE, keyEmail} from "./defaults.js";
+import {SaveAsDefault} from "./config-view.jsx";
 import {CloudStatus, ensureCloud} from "./desktop-view.jsx";
 
 const load = () => { try { return JSON.parse(localStorage.getItem("dxi-gcp") || "{}"); } catch { return {}; } };
 const save = v => { try { localStorage.setItem("dxi-gcp", JSON.stringify(v)); } catch { /* */ } };
-const NAME_RE = /^[a-z][a-z0-9-]{1,30}[a-z0-9]$/, PROJECT_RE = /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/;
+const PROJECT_RE = GCP_PROJECT_RE;   // the checks are shared with the defaults (#83, src/defaults.js)
 const KIND = {vm: "gcp-vm", gke: "gke"};
 const EUR = (v, lang) => money(v, lang, "EUR");
 // a project number is not a secret, but it is not shown in full either (screenshots, screen sharing)
 const short = id => id ? `${String(id).slice(0, 2)}…${String(id).slice(-2)}` : "";
 // the service account of a pasted key, or "" when it is not one
-const keyEmail = text => { try { const k = JSON.parse(text); return k.type === "service_account" && k.private_key ? String(k.client_email || "") : ""; } catch { return ""; } };
 
-export function EnvGcp({t, lang, form, set, go, back, info}){
-  const saved = load();
+export function EnvGcp({t, lang, form, set, go, back, info, defaults, saveAsDefault}){
+  const saved = load(), init = cloudStart("gcp", saved, defaults);   // the defaults of the Configuration dialog (#83)
   const [kind, setKind] = useState(KIND[form.gcpKind] || "gcp-vm");
   const cliAllowed = !!info?.gcpCli;
   // credentials: only in memory; an imported configuration (#66) may hand some in, and the export may read them
-  const [creds, setCreds] = useState(() => { const c = {mode: cliAllowed ? "cli" : "key", key: "", projectId: saved.projectId || "", ...takePendingCloudSecrets("gcp")}; return c.mode === "cli" && !cliAllowed ? {...c, mode: "key"} : c; });
+  const [creds, setCreds] = useState(() => { const c = {mode: cliAllowed ? "cli" : "key", key: init.key, projectId: init.projectId, ...takePendingCloudSecrets("gcp")}; return c.mode === "cli" && !cliAllowed ? {...c, mode: "key"} : c; });
   useEffect(() => { setLiveCloudSecrets("gcp", creds); }, [creds]);
   const [who, setWho] = useState(null), [checking, setChecking] = useState(false), [checkErr, setCheckErr] = useState("");
-  const [p, setP] = useState(() => ({name: saved.name || "dx-compose-poc", ...GCP_KINDS[kind].defaults, region: saved.region || "europe-southwest1", allowedCidr: ""}));
+  const [p, setP] = useState(() => ({name: init.name, ...GCP_KINDS[kind].defaults, region: init.region, allowedCidr: ""}));
   const [accept, setAccept] = useState(false);
   const [job, setJob] = useState(null);
   const [env, setEnv] = useState(saved.env || null);
@@ -131,6 +132,7 @@ export function EnvGcp({t, lang, form, set, go, back, info}){
         {quota && <span className="text-xs">{t.gcpQuota(who.region, quota[1] - quota[0])}<br /></span>}
         {!who.gke && <span className="text-xs">{t.gcpNoGke}<br /></span>}
         <span className="break-all text-xs">{who.account}</span></Callout>}
+      <SaveAsDefault t={t} defaults={defaults} onSave={saveAsDefault} patch={cloudPatch("gcp", {region: p.region, name: p.name, ...(creds.mode === "cli" ? {projectId: creds.projectId} : creds)})} />
     </Card>
   );
 

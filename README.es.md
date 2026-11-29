@@ -152,7 +152,7 @@ Más preguntas: **[Preguntas frecuentes](docs/faq.es.md)**. Si algo falla: **[Er
 | [Seguridad](docs/security.es.md) | Adónde va cada credencial, salida a Internet limitada, la imagen original, buenas prácticas |
 | [Cómo funciona](docs/how-it-works.es.md) | Tus datos, el código, desarrollo y CI |
 | [Aplicación de escritorio para Windows](docs/desktop.es.md) | La aplicación de Windows: la página y la generación de la carpeta dentro de la aplicación, las funciones de la nube en WSL 2, datos, desinstalación, firma |
-| [Exportar e importar la configuración](docs/config-file.es.md) | Tus respuestas en `dx-installer-config.json`: a otro PC o a un compañero, o con la línea de comandos; los secretos solo si los pides, cifrados con una frase de paso |
+| [Exportar e importar la configuración](docs/config-file.es.md) | Valores por defecto que rellenan el paso 4 y las pantallas de la nube (secretos en el Administrador de credenciales de Windows en la aplicación de escritorio); tus respuestas en `dx-installer-config.json`: a otro PC o a un compañero, o con la línea de comandos; los secretos solo si los pides, cifrados con una frase de paso |
 | [Modo headless](docs/headless.es.md) | El motor como librería de Node y herramienta de línea de comandos, sin la página web: para una plantilla de Backstage, un job de CI o un script |
 | [Cómo trabajamos](docs/workflow.es.md) | Issues, el tablero del proyecto, pull requests y especificaciones |
 | [Laboratorios de HCL DX Compose](https://github.com/europesip/hcl-dx-compose-labs) | Las guías para aprender cada paso a mano |

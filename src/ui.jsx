@@ -177,6 +177,7 @@ export const IconDownload = p => <I {...p} d="M12 4v11M7 10l5 5 5-5M5 20h14" />;
 export const IconDoc = p => <I {...p}><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></I>;
 export const IconZip = p => <I {...p}><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z" /><path d="M11 5h1M11 8h1M11 11h1M10.5 14h2v3h-2z" /></I>;
 export const IconTrash = p => <I {...p} d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />;
+export const IconHome = p => <I {...p} d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10" />;
 export const IconSpark = p => <I {...p} d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />;
 export const IconWarn = p => <I {...p}><path d="M12 3l10 18H2L12 3z" /><path d="M12 10v4M12 17.5h.01" /></I>;
 export const Spinner = ({className = "h-4 w-4"}) => <svg className={cx("animate-spin", className)} viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity=".25" strokeWidth="3" /><path d="M21 12a9 9 0 00-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>;
@@ -194,12 +195,12 @@ export function Nav({t, back, next, nextLabel, nextDisabled, hideBack, extra}){
 }
 
 // A modal dialog (Escape or the backdrop close it as "cancel")
-export function Modal({open, title, children, actions, onClose}){
+export function Modal({open, title, children, actions, onClose, wide}){
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-navy-950/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={title}
       onClick={e => e.target === e.currentTarget && onClose && onClose()} onKeyDown={e => e.key === "Escape" && onClose && onClose()}>
-      <div className="max-h-[90vh] w-full max-w-xl overflow-auto rounded-2xl bg-white p-6 shadow-2xl dark:bg-navy-900 rise">
+      <div className={cx("max-h-[90vh] w-full overflow-auto rounded-2xl bg-white p-6 shadow-2xl dark:bg-navy-900 rise", wide ? "max-w-3xl" : "max-w-xl")}>
         <h2 className="mb-3 text-lg font-bold text-slate-900 dark:text-white">{title}</h2>
         <div className="space-y-3 text-sm text-slate-700 dark:text-slate-300">{children}</div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">{actions}</div>

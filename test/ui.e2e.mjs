@@ -49,7 +49,7 @@ const files = [await save("a:has-text('Instalación (.zip)')"), await save("a:ha
 // 1b. Export and import of the configuration (#66): without secrets, then with them encrypted; wrong passphrase
 const dlg = "[role=dialog]";
 const saveAs = async (selector, name) => { const [d] = await Promise.all([p.waitForEvent("download"), p.click(selector)]); await d.saveAs(out + "/" + name); return readFileSync(out + "/" + name, "utf8"); };
-await p.click("header button[title='Exportar o importar la configuración']");
+await p.click("header button[title='Configuración']"); await p.click(`${dlg} button:has-text('Exportar')`);
 const plain = await saveAs(`${dlg} button:has-text('Descargar dx-installer-config.json')`, "dx-installer-config.json");
 if (plain.includes("harbor-token-123") || !plain.includes("dx-demo.apps.example.com") || plain.includes("encryptedSecrets")) throw new Error("the export without secrets is wrong");
 await p.click(`${dlg} >> text=Incluir los secretos`);
@@ -58,7 +58,7 @@ const enc = await saveAs(`${dlg} button:has-text('Descargar dx-installer-config.
 if (enc.includes("harbor-token-123") || !enc.includes("encryptedSecrets")) throw new Error("the secrets must be encrypted");
 await shot("5b-config-export");
 await p.evaluate(() => localStorage.clear()); await p.reload();
-await p.click("header button[title='Exportar o importar la configuración']");
+await p.click("header button[title='Configuración']");
 await p.click(`${dlg} button:has-text('Importar')`);
 await p.setInputFiles("[data-testid=config-file]", out + "/dx-installer-config-secrets.json");
 await p.fill(`${dlg} input[type=password]`, "otra frase de paso"); await p.click(`${dlg} button:has-text('Descifrar')`);
@@ -67,6 +67,96 @@ await p.fill(`${dlg} input[type=password]`, "una frase de paso larga"); await p.
 await p.waitForSelector("[data-testid=config-changes] >> text=HCL_HARBOR_TOKEN"); await shot("5c-config-import");
 await p.click(`${dlg} button:has-text('Aplicar')`);
 if (!(await p.evaluate(() => localStorage.getItem("dxi-form") || "")).includes("dx-demo.apps.example.com")) throw new Error("the import was not applied");
+
+// 1c. Default values (#83): set in the Configuration dialog, step 4 and the AWS screen start with them; the secrets only
+// for the session unless "Remember on this device"; "Save as default" from step 4; the export carries them
+await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await p.reload();
+await p.click("header button[title='Configuración']");
+await p.waitForSelector(`${dlg} >> text=Los valores que usas siempre`);
+const lab = l => `${dlg} [aria-label='${l}']`;
+await p.fill(lab("Usuario (el e-mail de tu cuenta de HCL)"), "defaults@example.com");
+await p.fill(lab("CLI secret (hclcr.io › User Profile › CLI secret)"), "default-cli-secret");
+await p.fill(lab("Nombre de host de DX"), "dx.defaults.example.com");
+await p.fill(lab("Contraseña de wpsadmin (administrador de DX)"), "Default-Pass-123");
+await p.fill(lab("Clave de API de OpenRouter"), "sk-or-v1-default");
+await p.fill(lab("Usuario (el e-mail de tu cuenta de HCL)"), "defaults@example.com");
+await p.click(`${dlg} button:has-text('Nube')`);
+await p.selectOption(lab("Región"), "eu-central-1");
+await p.fill(lab("Access key ID"), "AKIADEFAULTEXAMPLE00");
+await p.fill(lab("Nombre"), "Bad Name");
+await p.waitForSelector(`${dlg} [data-testid=default-error]`);
+if (await p.isEnabled("[data-testid=defaults-save]")) throw new Error("defaults with an error must not be saved");
+await p.fill(lab("Nombre"), "dx-defaults");
+await shot("5d-defaults-cloud");
+await p.click("[data-testid=defaults-save]"); await p.waitForSelector(`${dlg} >> text=Guardado: el paso 4`);
+{ const st = await p.evaluate(() => ({ls: localStorage.getItem("dxi-defaults") || "", lsSecrets: localStorage.getItem("dxi-defaults-secrets"), ss: sessionStorage.getItem("dxi-defaults-secrets") || ""}));
+  if (st.ls.includes("default-cli-secret") || st.ls.includes("AKIADEFAULT") || !st.ls.includes("dx.defaults.example.com") || st.lsSecrets !== null || !st.ss.includes("default-cli-secret"))
+    throw new Error("defaults storage: " + JSON.stringify(st)); }
+await p.click(`${dlg} button:has-text('Valores por defecto')`); await shot("5e-defaults");
+await p.click(`${dlg} button:has-text('Cerrar')`);
+await p.click("text=Empezar"); await disclaimer();
+await p.click("text=Sí, tengo un clúster"); await next();
+if (await p.inputValue("input[placeholder='dx-demo.example.com']") !== "dx.defaults.example.com") throw new Error("the DX host default was not applied");
+await p.click("text=He comprobado"); await next();
+await p.click("text=Webinar · Laboratorios prácticos"); await next();
+if (await p.inputValue("input[placeholder='name@company.com']") !== "defaults@example.com") throw new Error("step 4 does not start with the defaults");
+if (await p.inputValue("input[placeholder='sk-or-v1-…']") !== "sk-or-v1-default") throw new Error("the AI key default was not applied");
+if (await p.$("[data-testid=save-as-default] button")) throw new Error("Save as default with the same values");
+await p.fill("input[placeholder='name@company.com']", "changed@example.com");
+await p.click("[data-testid=save-as-default] button:has-text('Guardar como valor por defecto')");
+await p.waitForSelector("[data-testid=save-as-default] >> text=Guardado como valor por defecto"); await shot("5f-details-save-default");
+if (!(await p.evaluate(() => localStorage.getItem("dxi-defaults"))).includes("changed@example.com")) throw new Error("Save as default did not save");
+// Remember on this device: the secrets move to localStorage (with the warning)
+await p.click("header button[title='Configuración']");
+await p.click(`${dlg} >> text=Recordar los secretos en este dispositivo`);
+await p.waitForSelector(`${dlg} >> text=en texto plano`);
+await p.click("[data-testid=defaults-save]"); await p.waitForSelector(`${dlg} >> text=Guardado: el paso 4`);
+if (!(await p.evaluate(() => localStorage.getItem("dxi-defaults-secrets") || "")).includes("default-cli-secret") || await p.evaluate(() => sessionStorage.getItem("dxi-defaults-secrets")))
+  throw new Error("Remember on this device did not move the secrets");
+// the export carries the defaults without their secrets
+await p.click(`${dlg} button:has-text('Exportar')`);
+const withDefs = JSON.parse(await saveAs(`${dlg} button:has-text('Descargar dx-installer-config.json')`, "dx-installer-config-defaults.json"));
+if (!withDefs.defaults || withDefs.defaults.answers.HCL_HARBOR_USER !== "changed@example.com" || withDefs.defaults.cloud.aws.region !== "eu-central-1" || JSON.stringify(withDefs).includes("default-cli-secret") || JSON.stringify(withDefs).includes("AKIADEFAULT"))
+  throw new Error("export of the defaults: " + JSON.stringify(withDefs.defaults));
+await p.click(`${dlg} button:has-text('Cerrar')`);
+// the AWS screen starts with the cloud defaults (through Home and the resume card, #87)
+await p.evaluate(() => { localStorage.setItem("dxi-view", JSON.stringify("env-aws")); }); await p.reload();
+await p.click("[role=dialog] button:has-text('Continuar donde lo dejé')");
+if (await p.inputValue("input[placeholder='AKIA…']") !== "AKIADEFAULTEXAMPLE00" || await p.inputValue("main select") !== "eu-central-1") throw new Error("the AWS screen does not start with the defaults");
+await shot("5g-aws-defaults");
+// a new browser storage: importing the file brings the defaults back
+await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await p.reload();
+await p.click("header button[title='Configuración']"); await p.click(`${dlg} button:has-text('Importar')`);
+await p.setInputFiles("[data-testid=config-file]", out + "/dx-installer-config-defaults.json");
+await p.waitForSelector("[data-testid=config-changes] >> text=defaults.answers.HCL_HARBOR_USER");
+await p.click(`${dlg} button:has-text('Aplicar')`);
+if (!(await p.evaluate(() => localStorage.getItem("dxi-defaults") || "")).includes("changed@example.com")) throw new Error("the import did not save the defaults");
+
+// 1d. Home and resume (#87): Home on every screen keeps the process; on start, continue or go Home; discard asks first
+await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await p.reload();
+if (await p.$("[role=dialog]") || await p.$("[data-testid=resume-card]")) throw new Error("nothing to resume on a clean start");
+await p.click("text=Empezar"); await disclaimer();
+await p.click("text=No, ayúdame a crear uno"); await next(); await p.click("text=En la nube: AWS"); await next();
+await p.waitForSelector("[data-testid=breadcrumb] >> text=AWS");
+await p.click("[data-testid=breadcrumb] button:has-text('Inicio')");
+await p.waitForSelector("[data-testid=resume-card] >> text=Proceso sin terminar"); await shot("10-home-resume-card");
+await p.click("[data-testid=resume-card] button:has-text('Continuar donde lo dejé')");
+await p.waitForSelector("[data-testid=breadcrumb] >> text=AWS");
+await p.reload();
+await p.waitForSelector("[role=dialog] >> text=¿Continuar donde lo dejaste?");
+await p.waitForSelector("[data-testid=resume-facts] >> text=AWS"); await shot("11-resume-dialog");
+await p.click("[role=dialog] button:has-text('Ir al inicio')");
+await p.waitForSelector("[data-testid=resume-card]");
+await p.click("[data-testid=resume-card] button:has-text('Continuar donde lo dejé')");
+await p.evaluate(() => window.dispatchEvent(new CustomEvent("dxi-home")));   // what View → Home of the desktop app runs
+await p.waitForSelector("[data-testid=resume-card]");
+await p.click("[data-testid=home]"); await p.click("[data-testid=resume-card] button:has-text('Descartar')");
+await p.waitForSelector("[role=dialog] >> text=¿Descartar este proceso?"); await p.click("[role=dialog] button:has-text('Cancelar')");
+if (!(await p.$("[data-testid=resume-card]"))) throw new Error("Cancel must keep the process");
+await p.click("[data-testid=resume-card] button:has-text('Descartar')"); await p.click("[role=dialog] button:has-text('Descartar y empezar de nuevo')");
+if (await p.$("[data-testid=resume-card]")) throw new Error("discard did not remove the process");
+await p.reload();
+if (await p.$("[role=dialog]")) throw new Error("a discarded process is offered again");
 
 // 2. WSL PoC, everything
 await p.evaluate(() => localStorage.clear()); await p.reload();
@@ -81,7 +171,7 @@ if (await p.$("text=Guion del webinar (Word)")) throw new Error("only the webina
 files.push(await save("a:has-text('Instalación (.zip)')"));
 
 // 2b. Custom: switch LDAP off and on again, and the MCP dialog
-await p.evaluate(() => localStorage.setItem("dxi-view", JSON.stringify("deploy"))); await p.reload();
+await p.evaluate(() => localStorage.setItem("dxi-view", JSON.stringify("deploy"))); await p.reload(); await p.click("[role=dialog] button:has-text('Continuar donde lo dejé')");
 await p.click("text=Personalizado"); await next();
 await p.click("button:has-text('Sin directorio')"); await p.click("button:has-text('OpenLDAP con usuarios de demo')");
 const mcpBox = "label:has-text('Servidor MCP de EUROPESIP') input";
@@ -91,7 +181,7 @@ await p.click("button:has-text('Incluirlo')");
 if (!(await p.isChecked(mcpBox))) throw new Error("the MCP extra should be included after the dialog");
 
 // 3. AWS view and the API
-await p.evaluate(() => { localStorage.setItem("dxi-view", JSON.stringify("env-aws")); }); await p.reload(); await shot("8-aws");
+await p.evaluate(() => { localStorage.setItem("dxi-view", JSON.stringify("env-aws")); }); await p.reload(); await p.click("[role=dialog] button:has-text('Continuar donde lo dejé')"); await shot("8-aws");
 const info = await (await p.request.get(url + "api/info")).json();
 const check = await p.request.post(url + "api/aws/check", {data: {creds: {accessKeyId: "AKIAAAAAAAAAAAAAAAAA", secretAccessKey: "x".repeat(40)}, region: "eu-west-1"}});
 const r = await p.request.get(url); const csp = r.headers()["content-security-policy"] || "";

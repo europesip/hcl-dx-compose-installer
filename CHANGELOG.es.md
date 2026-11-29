@@ -7,6 +7,30 @@ Para volver a una versión anterior, ejecuta su imagen (`ghcr.io/europesip/hcl-d
 con `image.tag` en esa versión si la fijaste). Las opciones nuevas vienen desactivadas: sin ellas, la instalación generada
 es la misma que en la 2.0.x.
 
+## 2.18.0 · 2026-11-29
+
+**Valores por defecto** en el diálogo Configuración (#83) y **el Inicio siempre a mano, con retomar al arrancar** (#87).
+
+- **Valores por defecto.** El botón **Configuración** de la cabecera tiene ahora las pestañas *Valores por defecto*,
+  *Nube*, *Exportar* e *Importar*. *Valores por defecto* guarda lo que pide el paso 4 (usuario y CLI secret del registro
+  de HCL o tu propio repositorio, host de DX, contraseña de wpsadmin y usuarios de demo, proveedor y clave de IA, SOPS);
+  *Nube*, los ajustes y credenciales de las pantallas de AWS, Azure, OVHcloud y Google Cloud. El paso 4 y las pantallas
+  de la nube empiezan ya rellenos; un valor por defecto solo rellena lo que no has escrito. Las mismas comprobaciones
+  que en las pantallas. Cuando una pantalla es distinta de tus valores por defecto ofrece **Guardar como valor por
+  defecto** (nunca se sobrescriben sin avisar).
+- **Dónde van los secretos.** Aplicación de escritorio: el **Administrador de credenciales de Windows** de tu usuario
+  (`dx-installer-wizard:defaults…`, a través de la API local de la aplicación), nunca un fichero. Página web: solo la
+  pestaña del navegador, salvo que marques **Recordar los secretos en este dispositivo** (almacenamiento del navegador
+  en claro, con un aviso).
+- **Exportar / importar** lleva los valores por defecto: en claro sin secretos (`defaults`), sus secretos solo dentro de
+  `encryptedSecrets`. Al importar se añaden a tus valores por defecto. La línea de comandos ignora `defaults`.
+- **Inicio en todas las pantallas.** Un botón Inicio en la cabecera (también el logotipo), una ruta encima de cada
+  pantalla y *Ver › Inicio* (Alt+Inicio) en la barra de menús de la aplicación de escritorio. Ir al inicio conserva tus
+  respuestas.
+- **Retomar al arrancar.** La aplicación y la página abren en el Inicio; un proceso sin terminar se ofrece:
+  **Continuar donde lo dejé** (proceso, paso y fecha) o **Ir al inicio**, y sigue pudiéndose retomar desde una tarjeta
+  *Proceso sin terminar*. **Descartar** y *Empezar de nuevo* preguntan antes.
+
 ## 2.17.2 · 2026-11-29
 
 Aplicación de escritorio: dos correcciones encontradas probando la 2.17.1 en Windows 11 (#85).

@@ -144,6 +144,44 @@ if (process.env.AZURE_PREREQ_TEST === "1") {
   await p.click("[data-testid=azure-prereq] button:has-text('Check again')");
   await p.waitForSelector("[data-testid=azure-prereq]", {state: "detached"});
 }
+// Home (#87): the Home button and the breadcrumb keep the process; View → Home of the menu sends dxi-home
+await p.goto(url); await p.evaluate(() => localStorage.setItem("dxi-view", JSON.stringify("download"))); await p.reload();
+await p.click("[role=dialog] button:has-text('Continue where I left off')");
+await p.waitForSelector("[data-testid=breadcrumb] >> text=Download");
+await p.click("[data-testid=home]");
+await p.waitForSelector("[data-testid=resume-card] >> text=Unfinished process");
+await p.click("[data-testid=resume-card] button:has-text('Continue where I left off')");
+await p.waitForSelector("[data-testid=breadcrumb] >> text=Download");
+await p.evaluate(() => window.dispatchEvent(new CustomEvent("dxi-home")));
+await p.waitForSelector("[data-testid=resume-card]");
+await p.reload();
+await p.waitForSelector("[role=dialog] >> text=Continue where you left off?"); await p.waitForTimeout(1500);
+await p.screenshot({path: `${out}/7-resume.png`});
+await p.click("[role=dialog] button:has-text('Go to Home')");
+
+// Default values (#83): the secrets go to the keyring of the app (or its memory), never to the browser storage
+{
+  await p.click("header button[title='Configuration']");
+  const dlg = "[role=dialog]", lab = l => `${dlg} [aria-label='${l}']`;
+  await p.waitForSelector(`${dlg} [data-testid=defaults-store] >> text=/Windows Credential Manager|no keyring/`);
+  if (await p.$(`${dlg} >> text=Remember the secrets on this device`)) fail("the desktop app offers browser storage for the secrets");
+  await p.fill(lab("CLI secret (hclcr.io › User Profile › CLI secret)"), "desktop-default-secret");
+  await p.fill(lab("DX host name"), "dx.desktop.example.com");
+  await p.click(`${dlg} button:has-text('Cloud')`);
+  await p.fill(lab("Access key ID"), "AKIADESKTOPDEFAULT00");
+  await p.click("[data-testid=defaults-save]"); await p.waitForSelector(`${dlg} >> text=Saved: step 4`);
+  await p.screenshot({path: `${out}/8-defaults.png`});
+  const kept = await p.evaluate(() => fetch("/api/desktop/secrets").then(r => r.json()));
+  if (kept.values["answers.HCL_HARBOR_TOKEN"] !== "desktop-default-secret" || kept.values["cloud.aws.accessKeyId"] !== "AKIADESKTOPDEFAULT00") fail("secrets not in the app: " + JSON.stringify(Object.keys(kept.values)));
+  const st = await p.evaluate(() => JSON.stringify({...localStorage}) + JSON.stringify({...sessionStorage}));
+  if (st.includes("desktop-default-secret") || st.includes("AKIADESKTOP") || !st.includes("dx.desktop.example.com")) fail("browser storage: " + st.slice(0, 300));
+  await p.click(`${dlg} button:has-text('Close')`);
+  // a new browser storage: the secrets are still in the app, and the AWS screen starts with them
+  await toCloud("In the cloud: AWS");
+  if (await p.inputValue("input[placeholder='AKIA…']") !== "AKIADESKTOPDEFAULT00") fail("the AWS screen does not start with the default from the app");
+  await p.evaluate(() => fetch("/api/desktop/secrets", {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify({values: {}})}));
+}
+
 if (errs.length) fail("page errors: " + errs.join(" | "));
 console.log("desktop e2e OK");
 await b.close();

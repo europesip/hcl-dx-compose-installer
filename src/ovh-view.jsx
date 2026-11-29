@@ -12,25 +12,27 @@ import {JobPanel, Ready} from "./aws-view.jsx";
 import {FULL, fmt} from "./resources.js";
 import {SecurityNote} from "./security.jsx";
 import {setLiveCloudSecrets, takePendingCloudSecrets} from "./config-file.js";
+import {cloudStart, cloudPatch, NAME_RE, OVH_KEY_RE, OVH_PROJECT_RE} from "./defaults.js";
+import {SaveAsDefault} from "./config-view.jsx";
 import {CloudStatus, ensureCloud} from "./desktop-view.jsx";
 
 const load = () => { try { return JSON.parse(localStorage.getItem("dxi-ovh") || "{}"); } catch { return {}; } };
 const save = v => { try { localStorage.setItem("dxi-ovh", JSON.stringify(v)); } catch { /* */ } };
-const NAME_RE = /^[a-z][a-z0-9-]{1,30}[a-z0-9]$/, KEY_RE = /^[A-Za-z0-9]{8,64}$/, PROJECT_RE = /^[0-9a-f]{32}$/;
+const KEY_RE = OVH_KEY_RE, PROJECT_RE = OVH_PROJECT_RE;   // the checks are shared with the defaults (#83, src/defaults.js)
 const KIND = {instance: "ovh-instance", mks: "mks"};
 const EUR = (v, lang) => money(v, lang, "EUR");
 // a project id is not a secret, but it is not shown in full either (screenshots, screen sharing)
 const short = id => id ? `${id.slice(0, 4)}…${id.slice(-4)}` : "";
 
-export function EnvOvh({t, lang, form, set, go, back, info}){
-  const saved = load();
+export function EnvOvh({t, lang, form, set, go, back, info, defaults, saveAsDefault}){
+  const saved = load(), init = cloudStart("ovh", saved, defaults);   // the defaults of the Configuration dialog (#83)
   const [kind, setKind] = useState(KIND[form.ovhKind] || "ovh-instance");
   const confAllowed = !!info?.ovhConf;
   // credentials: only in memory; an imported configuration (#66) may hand some in, and the export may read them
-  const [creds, setCreds] = useState(() => { const c = {mode: confAllowed ? "conf" : "keys", endpoint: "ovh-eu", applicationKey: "", applicationSecret: "", consumerKey: "", projectId: saved.projectId || "", ...takePendingCloudSecrets("ovh")}; return c.mode === "conf" && !confAllowed ? {...c, mode: "keys"} : c; });
+  const [creds, setCreds] = useState(() => { const c = {mode: confAllowed ? "conf" : "keys", endpoint: init.endpoint, applicationKey: init.applicationKey, applicationSecret: init.applicationSecret, consumerKey: init.consumerKey, projectId: init.projectId, ...takePendingCloudSecrets("ovh")}; return c.mode === "conf" && !confAllowed ? {...c, mode: "keys"} : c; });
   useEffect(() => { setLiveCloudSecrets("ovh", creds); }, [creds]);
   const [who, setWho] = useState(null), [checking, setChecking] = useState(false), [checkErr, setCheckErr] = useState("");
-  const [p, setP] = useState(() => ({name: saved.name || "dx-compose-poc", ...OVH_KINDS[kind].defaults, region: saved.region || "DE1", allowedCidr: ""}));
+  const [p, setP] = useState(() => ({name: init.name, ...OVH_KINDS[kind].defaults, region: init.region, allowedCidr: ""}));
   const [accept, setAccept] = useState(false);
   const [job, setJob] = useState(null);
   const [env, setEnv] = useState(saved.env || null);
@@ -123,6 +125,7 @@ export function EnvOvh({t, lang, form, set, go, back, info}){
       {checkErr && <Callout tone="error">{checkErr}</Callout>}
       {who && <Callout tone="ok"><b>{t.ovhProjectName}:</b> {who.project || "—"} <span className="font-mono text-xs">({short(who.projectId)})</span><br />
         <span className="text-xs">{t.ovhRegionsOk(regions.length)}</span></Callout>}
+      <SaveAsDefault t={t} defaults={defaults} onSave={saveAsDefault} patch={cloudPatch("ovh", {region: p.region, name: p.name, ...(creds.mode === "conf" ? {projectId: creds.projectId} : creds)})} />
     </Card>
   );
 

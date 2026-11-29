@@ -7,7 +7,7 @@ import {tzError} from "./dxconfig.js";
 
 export const SCHEMA_VERSION = 1;
 // Keys of an exported configuration file (#66) that are not answers: generate ignores them
-export const FILE_KEYS = ["exported", "cloud", "encryptedSecrets"];
+export const FILE_KEYS = ["exported", "cloud", "encryptedSecrets", "defaults"];
 
 const UI_ONLY = ["envConfirmed"];   // state of the pages, not an answer
 const ENUMS = {
@@ -79,6 +79,7 @@ export function schema(){
   // An exported configuration (#66, docs/config-file.md) may carry these too: they are not answers and generate ignores them
   properties.exported = {type: "object", description: "Exported configuration: which installer wrote the file and when ({by, at})"};
   properties.cloud = {type: "object", description: "Exported configuration: the settings of the page's cloud views, without credentials ({aws: {region, name}, azure: {resourceGroup, name}, ovh: {projectId, region, name}, gcp: {projectId, region, name}})"};
+  properties.defaults = {type: "object", description: "Exported configuration (#83): the default values of the page's Configuration dialog, without secrets ({answers: {HCL_HARBOR_USER, DX_HOST, LLM_PROVIDER, ...}, cloud: {aws: {region, name}, ...}}); the secret defaults only inside encryptedSecrets"};
   properties.encryptedSecrets = {type: "object", description: "Exported configuration: the secrets, encrypted with a passphrase (AES-GCM, key from PBKDF2-SHA256); only the web page decrypts them"};
   return {$schema: "https://json-schema.org/draft/2020-12/schema", $id: `https://github.com/europesip/hcl-dx-compose-installer/headless/answers-v${SCHEMA_VERSION}.json`,
     title: "DX Installer Wizard answers", type: "object", additionalProperties: false, required: ["preset"], properties};

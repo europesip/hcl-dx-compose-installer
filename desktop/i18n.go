@@ -76,6 +76,9 @@ func (l *uiLang) set(v string) error {
 	return nil
 }
 
+// homeJS: what View → Home runs in the page (#87): src/App.jsx listens to the dxi-home event.
+const homeJS = `window.dispatchEvent(new CustomEvent("dxi-home"))`
+
 // nativeTexts: the strings of the menu bar and the native dialogs. Every key exists in both languages
 // (TestNativeTexts).
 var nativeTexts = map[string]map[string]string{
@@ -83,6 +86,7 @@ var nativeTexts = map[string]map[string]string{
 		"menu.file":           "File",
 		"menu.quit":           "Quit",
 		"menu.view":           "View",
+		"menu.home":           "Home",
 		"menu.reload":         "Reload",
 		"menu.help":           "Help",
 		"menu.docs":           "Documentation",
@@ -108,6 +112,7 @@ var nativeTexts = map[string]map[string]string{
 		"menu.file":           "Archivo",
 		"menu.quit":           "Salir",
 		"menu.view":           "Ver",
+		"menu.home":           "Inicio",
 		"menu.reload":         "Recargar",
 		"menu.help":           "Ayuda",
 		"menu.docs":           "Documentación",

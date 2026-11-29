@@ -38,6 +38,19 @@ the page; until you choose, the app uses the Windows display language.
 > The release files are signed with Authenticode: Windows shows the publisher **Europe SIP Communications, S.L.**
 > (right click › *Properties › Digital signatures*). A file without that signature does not come from EUROPESIP.
 
+## Home, resume and default values
+
+- The app always opens on **Home**. If a process was not finished, it asks: **Continue where I left off** (with the
+  process, the step and the date) or **Go to Home**. Either way your answers are kept: Home shows an *Unfinished
+  process* card to resume it later, and **Discard** (it asks first) starts a new one.
+- **Home** is on every screen: the button in the header (and the logo), the breadcrumb above each screen, and
+  *View › Home* (Alt+Home) in the menu bar. Going Home never loses your answers.
+- **Configuration › Default values / Cloud**: the values you use every time (HCL registry, DX host, wpsadmin password,
+  AI key, cloud credentials) fill step 4 and the cloud screens. The secrets are kept in the **Windows Credential
+  Manager** of your user, never in a file (see [Default values](config-file.md#default-values)).
+
+![On start: continue where you left off, or go to Home](images/resume-home.png)
+
 ## Generate the installation
 
 Walk the page as in the web installer. On the **Download** page:
@@ -116,7 +129,8 @@ The container image (Docker or Podman) stays the alternative for whoever prefers
 | The app | `%LOCALAPPDATA%\Programs\DX Installer Wizard` (uninstall from *Installed apps*) |
 | Its log and the server bundle | `%APPDATA%\dx-installer-wizard` (*Help › Show the log file*) |
 | Tools, server copy and job files (kubeconfig, keys of the environments you created) | `~/.dx-installer-wizard` in the WSL distribution |
-| Your answers in the page | The app's WebView2 storage (the page origin `http://127.0.0.1:47861`) |
+| Your answers in the page and the default values that are not secrets | The app's WebView2 storage (the page origin `http://127.0.0.1:47861`) |
+| The secret default values (CLI secret, passwords, AI keys, cloud credentials) | Windows Credential Manager, *Windows Credentials* `dx-installer-wizard:defaults…` (**Configuration › Clear all** removes them) |
 
 Uninstalling keeps the data. To remove everything: uninstall, delete `%APPDATA%\dx-installer-wizard` and, in WSL,
 `rm -rf ~/.dx-installer-wizard` (first delete the cloud environments you created: their files are there).

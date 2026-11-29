@@ -7,6 +7,27 @@ To go back to an earlier release, run its image (`ghcr.io/europesip/hcl-dx-compo
 with `image.tag` set to that version if you pinned it). The new options are off by default: without them, the generated
 installation is the same as in 2.0.x.
 
+## 2.18.0 · 2026-11-29
+
+**Default values** in the Configuration dialog (#83) and **Home always reachable, with resume on start** (#87).
+
+- **Default values.** The **Configuration** button of the header now has the tabs *Default values*, *Cloud*, *Export*
+  and *Import*. *Default values* holds what step 4 asks (HCL registry user and CLI secret or your own registry, DX host,
+  wpsadmin password and demo users, AI provider and key, SOPS); *Cloud* the settings and credentials of the AWS, Azure,
+  OVHcloud and Google Cloud screens. Step 4 and the cloud screens start already filled in; a default only fills a value
+  you have not typed. Same checks as on the screens. When a screen differs from your defaults it offers **Save as
+  default** (never a silent overwrite).
+- **Where the secrets go.** Desktop app: the **Windows Credential Manager** of your user (`dx-installer-wizard:defaults…`,
+  through the local API of the app), never a file. Web page: only the browser tab, unless you tick **Remember the
+  secrets on this device** (plain browser storage, with a warning).
+- **Export / import** carries the defaults: in clear without secrets (`defaults`), their secrets only inside
+  `encryptedSecrets`. Importing adds them to your defaults. The command line ignores `defaults`.
+- **Home on every screen.** A Home button in the header (the logo too), a breadcrumb above each screen and
+  *View › Home* (Alt+Home) in the menu bar of the desktop app. Going Home keeps your answers.
+- **Resume on start.** The app and the page open on Home; an unfinished process is offered: **Continue where I left
+  off** (process, step and date) or **Go to Home**, and stays resumable from an *Unfinished process* card. **Discard**
+  and *Start again* now ask first.
+
 ## 2.17.2 · 2026-11-29
 
 Desktop app: two fixes found testing 2.17.1 on Windows 11 (#85).

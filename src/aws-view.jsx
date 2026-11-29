@@ -9,21 +9,23 @@ import {AWS_KINDS, EC2_TYPES, REGIONS, estimate, money, api} from "./aws.js";
 import {FULL, fmt} from "./resources.js";
 import {SecurityNote} from "./security.jsx";
 import {setLiveCloudSecrets, takePendingCloudSecrets} from "./config-file.js";
+import {cloudStart, cloudPatch} from "./defaults.js";
+import {SaveAsDefault} from "./config-view.jsx";
 import {CloudStatus, ensureCloud} from "./desktop-view.jsx";
 
 const STEPS = {create: {ec2: 7, eks: 8, rosa: 9, "azure-vm": 7, aks: 7, "ovh-instance": 7, mks: 8, "gcp-vm": 7, gke: 7}, destroy: {ec2: 4, eks: 5, rosa: 4, "azure-vm": 4, aks: 3, "ovh-instance": 4, mks: 5, "gcp-vm": 4, gke: 5}};
 const load = () => { try { return JSON.parse(localStorage.getItem("dxi-aws") || "{}"); } catch { return {}; } };
 const save = v => { try { localStorage.setItem("dxi-aws", JSON.stringify(v)); } catch { /* */ } };
 
-export function EnvAws({t, lang, form, set, go, back, info}){
-  const saved = load();
+export function EnvAws({t, lang, form, set, go, back, info, defaults, saveAsDefault}){
+  const saved = load(), init = cloudStart("aws", saved, defaults);   // the defaults of the Configuration dialog (#83)
   const [kind, setKind] = useState(form.awsKind || "ec2");
   // credentials: only in memory; an imported configuration (#66) may hand some in, and the export may read them
-  const [creds, setCreds] = useState(() => ({accessKeyId: "", secretAccessKey: "", sessionToken: "", rhAuth: "sa", rhClientId: "", rhClientSecret: "", rhcsToken: "", ...takePendingCloudSecrets("aws")}));
+  const [creds, setCreds] = useState(() => ({accessKeyId: "", secretAccessKey: "", sessionToken: "", rhAuth: "sa", rhClientId: "", rhClientSecret: "", rhcsToken: "", accessKeyId: init.accessKeyId, secretAccessKey: init.secretAccessKey, sessionToken: init.sessionToken, ...takePendingCloudSecrets("aws")}));
   useEffect(() => { setLiveCloudSecrets("aws", creds); }, [creds]);
-  const [region, setRegion] = useState(saved.region || "eu-west-1");
+  const [region, setRegion] = useState(init.region);
   const [who, setWho] = useState(null), [checking, setChecking] = useState(false), [checkErr, setCheckErr] = useState("");
-  const [p, setP] = useState(() => ({name: saved.name || "dx-compose-poc", ...AWS_KINDS[kind].defaults, allowedCidr: ""}));
+  const [p, setP] = useState(() => ({name: init.name, ...AWS_KINDS[kind].defaults, allowedCidr: ""}));
   const [accept, setAccept] = useState(false);
   const [job, setJob] = useState(null);      // {id, action, status, steps, lines, result, error, files}
   const [env, setEnv] = useState(saved.env || null);   // the created environment (result of a create job)
@@ -104,6 +106,7 @@ export function EnvAws({t, lang, form, set, go, back, info}){
             {checkErr && <Callout tone="error">{checkErr}</Callout>}
             {who && <Callout tone="ok"><b>{t.account}:</b> {who.account}<br /><span className="break-all text-xs">{who.arn}</span></Callout>}
             {who && kind === "ec2" && p.vpcMode === "default" && !who.defaultVpc && <Callout tone="warn">{t.noDefaultVpc}</Callout>}
+            <SaveAsDefault t={t} defaults={defaults} onSave={saveAsDefault} patch={cloudPatch("aws", {region, name: p.name, accessKeyId: creds.accessKeyId, secretAccessKey: creds.secretAccessKey, sessionToken: creds.sessionToken})} />
           </Card>
   );
 

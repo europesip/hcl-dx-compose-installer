@@ -5,12 +5,46 @@
 La página solo recuerda tus respuestas en tu navegador. Para llevarlas a otro PC o navegador, compartirlas con un
 compañero o reutilizarlas en automatización, usa el botón **Configuración** de la parte superior de la página:
 
+- **Valores por defecto** y **Nube** guardan los valores que usas siempre, para que las pantallas empiecen ya rellenas
+  (ver [Valores por defecto](#valores-por-defecto)).
 - **Exportar** guarda `dx-installer-config.json`.
 - **Importar** lo vuelve a abrir: suéltalo sobre el diálogo o elígelo. Antes de aplicar nada, ves qué cambia.
 
+## Valores por defecto
+
+La pestaña **Valores por defecto** guarda los valores que se piden en el paso 4 (*Datos*): el usuario y el CLI secret
+del registro de HCL (o tu propio repositorio de imágenes, su usuario y contraseña), el nombre de host de DX, la
+contraseña de wpsadmin y los usuarios de demo, el proveedor de IA y su clave, y SOPS (claves públicas de age). La
+pestaña **Nube** guarda los ajustes y credenciales de las pantallas de entorno: AWS (región, nombre, claves de acceso),
+Azure (grupo de recursos, nombre, tenant, cliente, secreto, suscripción), OVHcloud (proyecto, región, nombre, endpoint
+y claves) y Google Cloud (proyecto, región, nombre y la clave de la cuenta de servicio). Cada campo tiene las mismas
+comprobaciones que en su pantalla; déjalo vacío para no tener valor por defecto.
+
+- Cuando llegas al paso 4 o a una pantalla de la nube, empieza con tus valores por defecto. Un valor por defecto solo
+  rellena lo que aún tiene su valor de fábrica: **lo que escribiste nunca se sustituye**.
+- Cuando una pantalla tiene valores distintos de tus valores por defecto, ofrece **Guardar como valor por defecto**.
+  Nada cambia tus valores por defecto sin ese clic.
+- Las claves son las de las respuestas del [modo headless](headless.es.md#respuestas) y las de los ajustes de la nube de abajo:
+  los valores por defecto son respuestas.
+
+![El diálogo Configuración: los valores por defecto del paso 4](images/config-defaults.png)
+
+Dónde se guardan:
+
+| | Valores que no son secretos | Secretos (CLI secret, contraseñas, claves de IA, credenciales de la nube) |
+|---|---|---|
+| Aplicación de escritorio | El almacenamiento de la aplicación en este PC | **Administrador de credenciales de Windows** de tu usuario (*Panel de control › Administrador de credenciales › Credenciales de Windows*, `dx-installer-wizard:defaults…`), nunca en un fichero |
+| Página web (contenedor, chart de Helm) | Este navegador (localStorage) | **Solo esta pestaña**, hasta que la cierres (sessionStorage), salvo que marques **Recordar los secretos en este dispositivo**: entonces en este navegador, en texto plano, con un aviso. Solo en tu propio ordenador |
+
+**Borrar todo** elimina todos los valores por defecto (en la aplicación de escritorio, también del Administrador de
+credenciales).
+
+La exportación de abajo lleva los valores por defecto: los que no son secretos en claro (`defaults`), sus secretos solo
+dentro de `encryptedSecrets`. Al importar el fichero se añaden a tus valores por defecto y rellenan las pantallas.
+
 ## Un fichero para la página y la línea de comandos
 
-El fichero usa **el formato de respuestas del [modo headless](headless.es.md)** (`schemaVersion` 1, las mismas claves
+El fichero usa **el formato de respuestas del [modo headless](headless.es.md#respuestas)** (`schemaVersion` 1, las mismas claves
 que `dx-installer schema`). Por eso el mismo fichero sirve en tres sitios:
 
 - en la página, con **Importar**;
@@ -81,4 +115,5 @@ página.
 5. **Aplicar.** Los secretos que escribiste en esta sesión se mantienen, salvo que el fichero traiga otros.
 
 Los ajustes de la nube van a las pantallas de la nube. Las credenciales importadas rellenan el formulario de la
-pantalla de la nube la próxima vez que la abras.
+pantalla de la nube la próxima vez que la abras. Los valores por defecto del fichero (`defaults.…` en la lista de
+cambios) se añaden a tus valores por defecto.
