@@ -12,7 +12,7 @@ import {JobPanel, Ready} from "./aws-view.jsx";
 import {FULL, fmt} from "./resources.js";
 import {SecurityNote} from "./security.jsx";
 import {setLiveCloudSecrets, takePendingCloudSecrets} from "./config-file.js";
-import {DesktopCloudCard} from "./desktop-view.jsx";
+import {CloudStatus, ensureCloud} from "./desktop-view.jsx";
 
 const load = () => { try { return JSON.parse(localStorage.getItem("dxi-gcp") || "{}"); } catch { return {}; } };
 const save = v => { try { localStorage.setItem("dxi-gcp", JSON.stringify(v)); } catch { /* */ } };
@@ -39,14 +39,17 @@ export function EnvGcp({t, lang, form, set, go, back, info}){
   const [showLog, setShowLog] = useState(false);
   const [manage, setManage] = useState(false), [delName, setDelName] = useState(""), [delKind, setDelKind] = useState("gcp-vm");
   const es = useRef(null);
-  const noServer = info === false || (info && info.gcp === false);
+  // in the desktop app the cloud functions start on demand, when Check is clicked (#82): the form is shown before
+  const lazy = !!(info && info.desktop && info.gcp === false);
+  const noServer = !lazy && (info === false || (info && info.gcp === false));
+  const live = !!(info && info.gcp);
 
   useEffect(() => { if (cliAllowed) setCreds(c => c.mode === "key" && !c.key ? {...c, mode: "cli"} : c); }, [cliAllowed]);
   useEffect(() => { setP(x => ({...GCP_KINDS[kind].defaults, name: x.name, region: x.region, allowedCidr: x.allowedCidr})); setAccept(false); set({gcpKind: kind === "gke" ? "gke" : "vm"}); }, [kind]);
-  useEffect(() => { if (!noServer) api("/api/myip").then(r => r.ip && setP(x => x.allowedCidr ? x : {...x, allowedCidr: r.ip + "/32"})).catch(() => {}); }, [noServer]);
+  useEffect(() => { if (live) api("/api/myip").then(r => r.ip && setP(x => x.allowedCidr ? x : {...x, allowedCidr: r.ip + "/32"})).catch(() => {}); }, [live]);
   useEffect(() => { save({projectId: creds.projectId, region: p.region, name: p.name, env, jobId: job?.id}); }, [creds.projectId, p.region, p.name, env, job?.id]);
   useEffect(() => {   // after a reload, follow a job that is still running
-    if (saved.jobId && !noServer) api(`/api/jobs/${saved.jobId}`).then(j => { setJob(j); if (j.status === "running") follow(j.id); }).catch(() => {});
+    if (saved.jobId && live) api(`/api/jobs/${saved.jobId}`).then(j => { setJob(j); if (j.status === "running") follow(j.id); }).catch(() => {});
     return () => es.current?.close();
   }, []);
 
@@ -74,8 +77,8 @@ export function EnvGcp({t, lang, form, set, go, back, info}){
 
   async function check(){
     setChecking(true); setCheckErr(""); setWho(null);
-    try { setWho(await api("/api/gcp/check", {method: "POST", body: {creds, region: p.region}})); }
-    catch (e) { setCheckErr(e.message); } finally { setChecking(false); }
+    try { if (info && info.desktop) await ensureCloud(); setWho(await api("/api/gcp/check", {method: "POST", body: {creds, region: p.region}})); }
+    catch (e) { if (!e.cloud) setCheckErr(e.message); } finally { setChecking(false); }
   }
   async function start(action, k = kind, name = p.name){
     const params = action === "create" ? p : {name, region: action === "destroy" && env?.name === name ? env.region : p.region};
@@ -152,7 +155,8 @@ export function EnvGcp({t, lang, form, set, go, back, info}){
         })}
       </div>
 
-      {noServer && info && info.desktop ? <DesktopCloudCard lang={lang} /> : noServer ? (
+      {info && info.desktop && <CloudStatus lang={lang} />}
+      {noServer ? (
         <Card className="mt-5">
           <Callout tone="info">{t.gcpNoBackend}</Callout>
           <Code {...{copyLabel: t.copy, copiedLabel: t.copied}}>{`git clone https://github.com/europesip/hcl-dx-compose-installer.git && cd hcl-dx-compose-installer/server/gcp\ngcloud auth login\nNAME=${p.name} GCP_PROJECT=${creds.projectId || "<project id>"} REGION=${p.region} ./${kind === "gke" ? "gke" : "vm"}-create.sh\nNAME=${p.name} GCP_PROJECT=${creds.projectId || "<project id>"} REGION=${p.region} ./${kind === "gke" ? "gke" : "vm"}-destroy.sh   # ${lang === "es" ? "al terminar" : "when you finish"}`}</Code>

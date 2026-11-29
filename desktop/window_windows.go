@@ -113,8 +113,8 @@ func runWindow(startURL string, srv *server, bm *backend) error {
 	help.AddSeparator()
 	help.Add("About DX Installer Wizard").OnClick(func(*application.Context) {
 		app.Dialog.Info().SetTitle("DX Installer Wizard").SetMessage(fmt.Sprintf(
-			"DX Installer Wizard %s, by EUROPESIP\nCommit %s, built %s\nLicence: AGPL-3.0-only\n\nHCL, HCL DX and HCL Digital Experience are trademarks of HCL Technologies. This is not an HCL product.",
-			Version, Commit, BuildDate)).Show()
+			"DX Installer Wizard %s, by EUROPESIP\nCommit %s, built %s\nLicence: AGPL-3.0-only\n%s\n\nHCL, HCL DX and HCL Digital Experience are trademarks of HCL Technologies. This is not an HCL product.",
+			Version, Commit, BuildDate, bm.aboutLine())).Show()
 	})
 	app.Menu.Set(m)
 

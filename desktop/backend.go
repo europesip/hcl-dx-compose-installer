@@ -90,9 +90,14 @@ type backendSnapshot struct {
 	Jobs    int       `json:"runningJobs"`
 }
 
-func (b *backend) snapshot() backendSnapshot {
+// snapshot: the state of the cloud functions; it detects WSL the first time (a cloud screen or Run install.sh asks).
+func (b *backend) snapshot() backendSnapshot { return b.snap(true) }
+
+// snap: with detect=false it never runs wsl.exe (GET /api/desktop/info, at start: WSL is checked only when a step
+// needs it, #82).
+func (b *backend) snap(detect bool) backendSnapshot {
 	b.mu.Lock()
-	if !b.wsl.Checked {
+	if detect && !b.wsl.Checked {
 		b.mu.Unlock()
 		b.detect()
 		b.mu.Lock()
@@ -107,11 +112,30 @@ func (b *backend) snapshot() backendSnapshot {
 
 func (b *backend) detect() {
 	st := b.rt.Detect()
+	if os.Getenv("DXI_TEST_WSL") == "no-wsl" { // the tests: a Windows without WSL
+		st = wslStatus{Code: "no-wsl", Problem: "WSL is not installed: run wsl --install as administrator and restart Windows"}
+	}
 	st.Checked = true
 	b.mu.Lock()
 	b.wsl = st
 	b.mu.Unlock()
 	log.Printf("WSL: ready=%v distro=%q code=%q distros=%d", st.Ready, st.Distro, st.Code, len(st.Distros))
+}
+
+// aboutLine: the status of the cloud functions for Help › About (no detection, no call to action).
+func (b *backend) aboutLine() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	switch {
+	case b.state == "running":
+		return fmt.Sprintf("Cloud functions: running in %s (WSL 2)", b.wsl.Distro)
+	case b.state == "preparing" || b.state == "starting":
+		return "Cloud functions: starting in WSL 2"
+	case b.wsl.Checked && !b.wsl.Ready:
+		return "Cloud functions: WSL 2 not available (" + b.wsl.Problem + ")"
+	default:
+		return "Cloud functions: not started (they start in WSL 2 when a cloud screen needs them)"
+	}
 }
 
 // target: the URL and token of the running server, or nil.
@@ -191,7 +215,7 @@ func (b *backend) start() error {
 			appDir = strings.TrimSpace(strings.TrimPrefix(l, "::app-dir:: "))
 		}
 	}); err != nil {
-		return fmt.Errorf("preparing WSL failed (%w): see the log in the panel", err)
+		return fmt.Errorf("preparing WSL failed (%w): see Details in the cloud screen", err)
 	}
 	if appDir == "" {
 		return errors.New("preparing WSL did not report the app folder")

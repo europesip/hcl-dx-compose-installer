@@ -20,7 +20,8 @@ chart; the headless CLI (`bin/dx-installer.mjs`) has no page. On Windows the use
 - `/api/desktop/*`: info, WSL check, start/stop of the cloud functions, native *Save as* (`/save`), *Save as a folder*
   (`/save-folder`: unzip into the chosen folder, refuse an existing top folder and paths that leave it), open a link
   in the default browser, show a file in the Explorer, open a WSL terminal running `install.sh`/`prepare.sh`/`demo.sh`.
-- In the page (only when `/api/desktop/info` answers): the WSL panel under the header (status, *Start the cloud
+- In the page (only when `/api/desktop/info` answers; since 2.17.1 the WSL panel is gone and the cloud functions start
+  on demand, see [#82](82-cloud-functions-on-demand.md)): the WSL panel under the header (status, *Start the cloud
   functions*, *Stop*, log, `wsl --install` instructions when WSL or a WSL 2 distribution is missing), downloads and
   external links handled by the app, *Save as a folder* and *Run install.sh in WSL* on the download page, and in the
   cloud screens a card to start the cloud functions instead of the "download the scripts" note.

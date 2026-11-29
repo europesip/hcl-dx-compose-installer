@@ -7,7 +7,7 @@
 **DX Installer Wizard, by EUROPESIP** como aplicación de Windows (issue #61): un doble clic en lugar de `docker run`. Es
 la misma página y el mismo motor que el instalador web, en una ventana propia.
 
-![La aplicación de escritorio con las funciones de la nube en marcha en WSL 2](images/desktop-cloud-running.png)
+![La aplicación de escritorio al arrancar: la misma página que el instalador web, nada de WSL](images/desktop-start.png)
 
 ## Qué se ejecuta dónde
 
@@ -17,8 +17,11 @@ la misma página y el mismo motor que el instalador web, en una ventana propia.
 | Crear un entorno en AWS, Azure, OVHcloud o Google Cloud (las pantallas *En la nube*) | El propio servidor del instalador y sus scripts de bash, iniciados cuando hacen falta **dentro de la distribución de WSL 2** de Windows | WSL 2 con una distribución de Linux (Ubuntu por defecto) |
 | Ejecutar la instalación (`install.sh`) | Un terminal de WSL que abre la aplicación en la carpeta que guardaste | WSL 2, y un clúster accesible desde él |
 
-La aplicación **no instala nada en Windows por su cuenta**. Si falta WSL, el panel de arriba muestra el comando
-(`wsl --install`, como administrador, y reiniciar Windows) y un botón **Comprobar de nuevo**.
+**WSL solo hace falta para las dos últimas filas**, y la aplicación lo pide solo ahí (#82): no comprueba WSL al
+arrancar y no muestra nada de WSL mientras generas la instalación. La aplicación **no instala nada en Windows por su
+cuenta**. Cuando un paso necesita WSL y falta, ese paso muestra el comando (`wsl --install`, como administrador, y
+reiniciar Windows), un botón **Comprobar de nuevo** y las alternativas. Ayuda › Acerca de muestra en una línea el estado
+de las funciones de la nube.
 
 ## Instalar
 
@@ -41,12 +44,19 @@ Recorre la página como en el instalador web. En la página **Descarga**:
 - **Guardar como carpeta…** descomprime `dx-install/` en la carpeta que elijas (nunca encima de un `dx-install` que ya
   exista).
 - **Ejecutar install.sh en WSL** (o `prepare.sh` en el webinar) abre un terminal de WSL en esa carpeta. Déjalo abierto
-  hasta que termine la instalación.
+  hasta que termine la instalación. WSL se comprueba al pulsarlo: sin WSL, la tarjeta explica cómo instalarlo y la
+  alternativa, copiar `dx-install/` a una máquina Linux que llegue a tu clúster y ejecutar allí `./install.sh`.
+  **Guardar como carpeta…** y todas las descargas funcionan sin WSL.
+
+![Ejecutar install.sh en WSL en un Windows sin WSL: las instrucciones y la alternativa](images/desktop-run-no-wsl.png)
 
 ## Las funciones de la nube (WSL 2)
 
-El panel **Funciones de la nube (WSL 2)** muestra la distribución que usa la aplicación: la predeterminada si es WSL 2;
-si no, la primera de WSL 2 (nunca la de Docker Desktop). **Iniciar las funciones de la nube**:
+Las funciones de la nube se inician **cuando hacen falta**: abre una pantalla *En la nube* (AWS, Azure, OVHcloud o
+Google Cloud), escribe las credenciales y pulsa **Comprobar**. Si aún no están en marcha, la aplicación las inicia
+primero, con un breve mensaje de progreso (y *Detalles* con el registro), y después hace la comprobación. No hay un
+botón aparte para iniciarlas. Se ejecutan en la distribución que usa la aplicación: la predeterminada si es WSL 2; si
+no, la primera de WSL 2 (nunca la de Docker Desktop). Al iniciarlas:
 
 1. escribe el paquete del servidor (`server/`, sus scripts de AWS, Azure, OVHcloud y Google Cloud) y lo copia en
    `~/.dx-installer-wizard/app/<versión>` dentro de la distribución;
@@ -66,13 +76,23 @@ están ni `az` ni `python3-venv`, muestra **Falta el Azure CLI en WSL** con:
   ejecuta ese comando fijo (solo actualiza la lista de paquetes si el primer intento falla). Escribe allí tu contraseña
   de Linux (la que elegiste al crear tu usuario de WSL): la aplicación nunca la ve.
 - **Comprobar de nuevo**: si ya está `python3-venv`, la aplicación (re)inicia las funciones de la nube, que instalan el
-  Azure CLI en `~/.dx-installer-wizard/tools` (unos minutos, síguelo en el panel de arriba); la tarjeta desaparece
+  Azure CLI en `~/.dx-installer-wizard/tools` (unos minutos, síguelo en el estado de las funciones de la nube, *Detalles*); la tarjeta desaparece
   cuando `az` responde.
+
+Si falta WSL (no instalado, sin distribución o solo WSL 1), la pantalla de la nube lo dice nada más abrirse, con el
+comando, **Comprobar de nuevo** y las alternativas: generar la instalación aquí y ejecutarla en una máquina Linux, o usar
+el instalador web en Docker en una máquina con Docker (`docker run --rm -p 8080:8080
+ghcr.io/europesip/hcl-dx-compose-installer`), que ya trae las funciones de la nube.
+
+![Una pantalla de la nube en un Windows sin WSL](images/desktop-no-wsl.png)
 
 En una distribución sin `apt-get`, la tarjeta pide instalar el módulo venv de Python (o el Azure CLI) con su gestor de
 paquetes. `python3`, `ssh`, `curl` y `tar` vienen con Ubuntu.
 
-El servidor se detiene al pulsar **Detener** o al cerrar la aplicación (la aplicación mantiene un fichero de latido;
+![La pantalla de AWS: las funciones de la nube iniciadas por Comprobar](images/desktop-cloud-running.png)
+
+El servidor se detiene al pulsar **Detener** (junto a *Funciones de la nube en marcha* en una pantalla de la nube) o al
+cerrar la aplicación (la aplicación mantiene un fichero de latido;
 sin él el servidor se para en 30 segundos, aunque la aplicación se haya matado). Si cierras la aplicación mientras se
 crea o se borra un entorno, pregunta antes: pararlo a medias puede dejar recursos en la nube.
 

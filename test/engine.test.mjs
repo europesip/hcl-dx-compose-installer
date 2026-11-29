@@ -324,3 +324,16 @@ test("webinar: basic LDAP layer first, then overrides + LDAPS (2-3) and plain LD
   assert.match(g.files["lab-ldap/example-active-directory.yaml"].text, /sAMAccountName[\s\S]*memberOf:member/);   // advanced AD example, shown not applied
   assert.ok(!g.steps.some(s => /example-active-directory/.test(s.cmd)));
 });
+
+test("webinar: the video of each lab (stages 0 to 5) in the demo steps and in the script, in both languages", async () => {
+  const {buildScript} = await import("../src/script.js");
+  const {WEBINAR} = await import("../src/webinar.js");
+  assert.equal(WEBINAR.labVideos.length, 6);
+  for (const u of WEBINAR.labVideos) assert.match(u, /^https:\/\/youtu\.be\/[\w-]{11}$/);
+  for (const [lang, label] of [["en", "▶ Watch the lab video"], ["es", "▶ Ver el vídeo del lab"]]) {
+    const g = make("webinar", {}, lang);
+    assert.deepEqual([...new Set(g.demo.map(s => s.stage))], [0, 1, 2, 3, 4, 5]);   // the page links each stage to its video
+    const links = buildScript(g, lang, []).blocks.filter(b => b.t === "links" && !b.title && b.items[0][0] === label);
+    assert.deepEqual(links.map(b => b.items[0][1]), WEBINAR.labVideos, lang);
+  }
+});

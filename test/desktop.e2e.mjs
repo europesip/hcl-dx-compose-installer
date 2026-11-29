@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
-// Desktop app test (#61), in browser mode with the test dialogs: the WSL panel, the download through the app ("Save
-// as"), "Save as a folder" (the dx-install folder unpacked by the app) and, with START_CLOUD=1, the cloud functions
-// (the server in WSL, or the local bash outside Windows) with a check that fails cleanly without real credentials and,
-// with UPDATE_TEST=1 (the app started with DXI_UPDATE_URL pointing to a manifest of version 99.0.0), the update banner.
+// Desktop app test (#61), in browser mode with the test dialogs: nothing about WSL at start (#82), the download through
+// the app ("Save as"), "Save as a folder" (the dx-install folder unpacked by the app) and, with START_CLOUD=1, the cloud
+// functions started on demand by Check in the AWS screen (the server in WSL, or the local bash outside Windows) with a
+// check that fails cleanly without real credentials; with UPDATE_TEST=1 (the app started with DXI_UPDATE_URL pointing
+// to a manifest of version 99.0.0), the update banner; with NO_WSL_TEST=1 (the app started with DXI_TEST_WSL=no-wsl),
+// the WSL instructions in the AWS screen and on "Run install.sh in WSL", while the folder is still saved.
 //   DXI_TEST_SAVE_DIR=/tmp/save desktop/dist/dx-installer-wizard-linux-amd64 --no-browser --port 47990   (prints the URL)
 //   node test/desktop.e2e.mjs '<URL with ?k=...>' /tmp/save /tmp/shots
 import {chromium} from "playwright";
@@ -16,10 +18,24 @@ const next = () => p.click("main button:has-text('Next')");
 const fail = m => { throw new Error(m); };
 
 await p.goto(url); await p.evaluate(() => localStorage.clear()); await p.reload();
-await p.waitForSelector("[data-testid=desktop-panel] >> text=Cloud functions (WSL 2)");
-await p.screenshot({path: `${out}/1-panel.png`});
+await p.waitForSelector("text=Get started");
 const info = await p.evaluate(() => fetch("/api/desktop/info").then(r => r.json()));
 if (!info.desktop || !info.native) fail("expected the desktop app with (test) dialogs: " + JSON.stringify(info));
+// #82: no cloud-functions panel at start, and WSL is not checked until a step needs it
+if (await p.$("[data-testid=cloud-functions]") || await p.$("text=Cloud functions (WSL 2)") || await p.$("text=Start the cloud functions")) fail("a WSL panel at start");
+if (info.backend.wsl.checked) fail("/api/desktop/info checked WSL at start");
+await p.waitForTimeout(1500);   // the welcome animation
+await p.screenshot({path: `${out}/1-start.png`});
+const toCloud = async label => {
+  await p.goto(url); await p.evaluate(() => localStorage.clear()); await p.reload();
+  await p.click("text=Get started"); await p.check("#dxi-disclaimer-accept"); await p.click("[role=dialog] button:has-text('Continue')");
+  await p.click("text=No, help me create one"); await next();
+  await p.click(`text=${label}`); await next();
+};
+const awsCreds = async () => {
+  await p.fill("input[placeholder='AKIA…']", "AKIAEXAMPLEFAKEKEY00");
+  await (await p.$$("input[type=password]"))[0].fill("notARealSecretJustATestForTheDocs0000000");
+};
 
 // in-app update: the banner of the newer version (outside Windows only the link to the release, no in-app install)
 if (process.env.UPDATE_TEST === "1") {
@@ -62,16 +78,39 @@ for (const f of ["install.sh", "uninstall.sh", "RUNBOOK.md"]) if (!existsSync(`$
 await p.click("button:has-text('Save as a folder')");
 await p.waitForSelector("[data-testid=desktop-folder] >> text=already exists");
 
+// without WSL (faked): the folder is saved (above), and Run install.sh in WSL explains what to do and the alternative
+if (process.env.NO_WSL_TEST === "1") {
+  await p.click("[data-testid=desktop-folder] button:has-text('Run install.sh in WSL')");
+  await p.waitForSelector("[data-testid=desktop-folder] [data-testid=wsl-missing] >> text=wsl --install");
+  await p.waitForSelector("[data-testid=desktop-folder] >> text=copy the dx-install folder to a Linux machine");
+  await p.screenshot({path: `${out}/4-run-no-wsl.png`});
+  await toCloud("In the cloud: AWS");
+  await p.waitForSelector("[data-testid=cloud-functions] [data-testid=wsl-missing] >> text=This step needs WSL 2");
+  await p.waitForSelector("[data-testid=cloud-functions] >> text=use the web installer in Docker");
+  await awsCreds();
+  await p.click("main button:text-is('Check')");
+  await p.waitForTimeout(800);
+  if ((await p.evaluate(() => fetch("/api/desktop/backend").then(r => r.json()))).state !== "stopped") fail("started without WSL");
+  await p.locator("[data-testid=cloud-functions]").scrollIntoViewIfNeeded();
+  await p.evaluate(() => window.scrollBy(0, -160));
+  await p.screenshot({path: `${out}/5-aws-no-wsl.png`});
+}
+
+// the cloud functions start when Check is clicked in a cloud screen (no start button)
 if (process.env.START_CLOUD === "1") {
-  await p.click("[data-testid=desktop-panel] button:has-text('Start the cloud functions')");
-  await p.waitForSelector("text=Running in", {timeout: 900000});
-  const r = await p.evaluate(async () => {
-    const post = (u, body) => fetch(u, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}).then(async x => [x.status, await x.json()]);
-    return {info: await fetch("/api/info").then(x => x.json()),
-      aws: await post("/api/aws/check", {region: "eu-west-1", creds: {accessKeyId: "AKIAEXAMPLEFAKEKEY00", secretAccessKey: "notARealSecretJustATestForTheDocs0000000"}})};
-  });
+  await toCloud("In the cloud: AWS");
+  await p.waitForSelector("[data-testid=cloud-functions] >> text=When you click Check, the app starts the cloud functions");
+  await awsCreds();
+  await p.click("main button:text-is('Check')");
+  await p.waitForSelector("[data-testid=cloud-functions] >> text=Cloud functions running", {timeout: 900000});
+  await p.waitForSelector("main button:text-is('Check')", {timeout: 120000});
+  const r = await p.evaluate(() => fetch("/api/info").then(x => x.json()));
   console.log(JSON.stringify(r));
-  if (!r.info.aws || r.aws[0] !== 400 || !r.aws[1].error) fail("the AWS check should answer a clean error without real credentials");
+  if (!r.aws) fail("the cloud functions did not turn the AWS screen on");
+  if (await p.$("text=Account:")) fail("the AWS check should fail without real credentials");
+  await p.locator("[data-testid=cloud-functions]").scrollIntoViewIfNeeded();
+  await p.evaluate(() => window.scrollBy(0, -160));
+  await p.screenshot({path: `${out}/6-aws-started.png`});
 }
 // Azure screen without the Azure CLI nor python3-venv in WSL (#76): with AZURE_PREREQ_TEST=1 and the app started with
 // DXI_TEST_AZURE_PREREQ=no-venv (a faked check), the card, the terminal button and Check again

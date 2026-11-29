@@ -142,7 +142,7 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ]; then v=${GITHUB_REF_NAME#v}; fi
           VERSION=$v scripts/build.sh
           echo "V=$v" >> "$GITHUB_ENV"
-      - name: Browser-mode test (WSL panel, update banner, Save as, Save as a folder)
+      - name: Browser-mode test (no WSL panel at start, update banner, Save as, Save as a folder)
         run: |
           npx playwright install --with-deps chromium
           mkdir -p /tmp/desk-save /tmp/desk-shots /tmp/desk-update
@@ -165,6 +165,12 @@ jobs:
           DXI_HOME=/tmp/desk-home2 DXI_TEST_SAVE_DIR=/tmp/desk-save2 DXI_TEST_AZURE_PREREQ=no-venv desktop/dist/dx-installer-wizard-linux-amd64 --no-browser --port 47992 > /tmp/desk2.log 2>&1 &
           for i in $(seq 1 20); do grep -q '?k=' /tmp/desk2.log && break; sleep 0.5; done
           AZURE_PREREQ_TEST=1 node test/desktop.e2e.mjs "$(grep -o 'http://127.0.0.1:47992/?k=[0-9a-f]*' /tmp/desk2.log)" /tmp/desk-save2 /tmp/desk-shots
+      - name: Browser-mode test without WSL (faked, #82)
+        run: |
+          mkdir -p /tmp/desk-save3
+          DXI_HOME=/tmp/desk-home3 DXI_TEST_SAVE_DIR=/tmp/desk-save3 DXI_TEST_WSL=no-wsl desktop/dist/dx-installer-wizard-linux-amd64 --no-browser --port 47993 > /tmp/desk3.log 2>&1 &
+          for i in $(seq 1 20); do grep -q '?k=' /tmp/desk3.log && break; sleep 0.5; done
+          NO_WSL_TEST=1 node test/desktop.e2e.mjs "$(grep -o 'http://127.0.0.1:47993/?k=[0-9a-f]*' /tmp/desk3.log)" /tmp/desk-save3 /tmp/desk-shots
       - name: Windows installer (per user, NSIS)
         run: |
           makensis -V2 -DVERSION="${V%%-*}" -DEXE="$PWD/desktop/dist/dx-installer-wizard-windows-amd64.exe" \

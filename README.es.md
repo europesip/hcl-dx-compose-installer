@@ -58,7 +58,7 @@ La misma página y el mismo motor, de cuatro formas. Elige la que encaje con qui
 
 | Forma | Ventajas | Recomendada para |
 |-------|----------|------------------|
-| **Aplicación de escritorio (Windows)** · [detalles](docs/desktop.es.md) | Un doble clic, ventana propia, *Guardar como* y *Guardar como carpeta* nativos; para generar la instalación no hace falta nada más. Crear entornos en la nube y ejecutar `install.sh` usan el WSL 2 de Windows (la aplicación explica cómo activarlo; no instala nada por su cuenta) | **Usuarios de Windows que solo quieren probarlo** |
+| **Aplicación de escritorio (Windows)** · [detalles](docs/desktop.es.md) | Un doble clic, ventana propia, *Guardar como* y *Guardar como carpeta* nativos; para generar la instalación no hace falta nada más. Crear entornos en la nube y ejecutar `install.sh` usan el WSL 2 de Windows, que se pide solo en esos pasos (la aplicación explica ahí cómo activarlo; no instala nada por su cuenta) | **Usuarios de Windows que solo quieren probarlo** |
 | **Docker / Podman** (`docker run`) | Un comando en cualquier sistema con un motor de contenedores; no se instala nada; todas las herramientas de la nube dentro de la imagen | **Usuarios de Linux y macOS, y pruebas rápidas** |
 | **Kubernetes (chart de Helm)** · [detalles](docs/deploy.es.md) | Siempre en marcha, compartido por un equipo, con inicio de sesión, con las funciones de la nube (AWS, Azure, OVHcloud, Google Cloud) en el servidor | **Empresas y partners** |
 | **Headless (CLI / librería)** · [detalles](docs/headless.es.md) | Sin página: `dx-installer generate --answers` o la librería de Node, para pipelines de CI y plantillas de Backstage | **Automatización** |

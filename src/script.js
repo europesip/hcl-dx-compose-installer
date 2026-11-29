@@ -89,7 +89,7 @@ const T = {
     cAd: "Active Directory bind password", cAdF: "The bind of DX against your AD", cOra: "Oracle DX user password", cOraF: "The DX schema in your Oracle",
     cSql: "Table script setup-postgres-dx.sql", cSqlIn: "Included in the zip (lab-bbdd/)", cSqlOut: "Not included: remember to request it from HCL if you want to use the PostgreSQL option, as you chose in the installer",
     cSqlF: "Creates the dx_core database for the transfer of stage 3",
-    docs: "HCL documentation",
+    docs: "HCL documentation", labVideo: "▶ Watch the lab video",
     coverLinksT: "Watch the webinar and practise its labs",
     coverLinks: [["The official HCL webinar: “Deploy HCL DX Compose in Minutes”", "video"],
                  ["EUROPESIP playlist, every lab as a separate video: “Deploy HCL DX Compose in Minutes: Hands-On Labs by EUROPESIP”", "labs"]],
@@ -188,7 +188,7 @@ const T = {
     cAd: "Contraseña de bind del Active Directory", cAdF: "El bind de DX contra tu AD", cOra: "Contraseña del usuario de DX en Oracle", cOraF: "El esquema de DX en tu Oracle",
     cSql: "Script de tablas setup-postgres-dx.sql", cSqlIn: "Incluido en el ZIP (lab-bbdd/)", cSqlOut: "No incluido: recuerda que debes solicitarlo a HCL si quieres utilizar la opción de PostgreSQL, tal y como has marcado en el instalador",
     cSqlF: "Crea la base de datos dx_core para la transferencia de la etapa 3",
-    docs: "Documentación oficial de HCL",
+    docs: "Documentación oficial de HCL", labVideo: "▶ Ver el vídeo del lab",
     coverLinksT: "Mira el webinar y practica sus laboratorios",
     coverLinks: [["El webinar oficial de HCL: «Deploy HCL DX Compose in Minutes»", "video"],
                  ["Lista de reproducción de EUROPESIP, cada laboratorio en un vídeo: «Deploy HCL DX Compose in Minutes: Hands-On Labs by EUROPESIP»", "labs"]],
@@ -457,6 +457,7 @@ export function buildScript(gen, lang, summaryRows, {mask = true} = {}){
     B.push({t: "h1", text: `${n} · ${names[n]}`});
     B.push({t: "slide", text: `${t.slide(st[n].slides)} · ⏱ ${st[n].time} · ${t.expect}: ${st[n].show}`});
     if (STAGE_DOCS[n].length) B.push({t: "links", title: t.docs, items: STAGE_DOCS[n]});
+    if (WEBINAR.labVideos[n]) B.push({t: "links", items: [[t.labVideo, WEBINAR.labVideos[n]]]});
     B.push({t: "h2", text: t.why}); B.push({t: "p", text: st[n].why});
     B.push({t: "h2", text: t.tell}); B.push({t: "bullets", items: st[n].points});
     if (n === 1) { const c = dxConfigScript(gen.form || {}, lang); B.push({t: "bullets", items: c.points}); B.push({t: "callout", tone: "warn", text: c.warn}); }   // time zone and checker (#3)

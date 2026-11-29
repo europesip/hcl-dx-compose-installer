@@ -9,7 +9,7 @@ import {AWS_KINDS, EC2_TYPES, REGIONS, estimate, money, api} from "./aws.js";
 import {FULL, fmt} from "./resources.js";
 import {SecurityNote} from "./security.jsx";
 import {setLiveCloudSecrets, takePendingCloudSecrets} from "./config-file.js";
-import {DesktopCloudCard} from "./desktop-view.jsx";
+import {CloudStatus, ensureCloud} from "./desktop-view.jsx";
 
 const STEPS = {create: {ec2: 7, eks: 8, rosa: 9, "azure-vm": 7, aks: 7, "ovh-instance": 7, mks: 8, "gcp-vm": 7, gke: 7}, destroy: {ec2: 4, eks: 5, rosa: 4, "azure-vm": 4, aks: 3, "ovh-instance": 4, mks: 5, "gcp-vm": 4, gke: 5}};
 const load = () => { try { return JSON.parse(localStorage.getItem("dxi-aws") || "{}"); } catch { return {}; } };
@@ -30,13 +30,16 @@ export function EnvAws({t, lang, form, set, go, back, info}){
   const [showLog, setShowLog] = useState(false);
   const [manage, setManage] = useState(false), [delName, setDelName] = useState(""), [delKind, setDelKind] = useState("ec2");
   const es = useRef(null);
-  const noServer = info === false || (info && info.aws === false);
+  // in the desktop app the cloud functions start on demand, when Check is clicked (#82): the form is shown before
+  const lazy = !!(info && info.desktop && info.aws === false);
+  const noServer = !lazy && (info === false || (info && info.aws === false));
+  const live = !!(info && info.aws);
 
   useEffect(() => { setP(x => ({...AWS_KINDS[kind].defaults, name: x.name, allowedCidr: x.allowedCidr})); setAccept(false); set({awsKind: kind}); }, [kind]);
-  useEffect(() => { if (!noServer) api("/api/myip").then(r => r.ip && setP(x => x.allowedCidr ? x : {...x, allowedCidr: r.ip + "/32"})).catch(() => {}); }, [noServer]);
+  useEffect(() => { if (live) api("/api/myip").then(r => r.ip && setP(x => x.allowedCidr ? x : {...x, allowedCidr: r.ip + "/32"})).catch(() => {}); }, [live]);
   useEffect(() => { save({region, name: p.name, env, jobId: job?.id}); }, [region, p.name, env, job?.id]);
   useEffect(() => {   // after a reload, follow a job that is still running
-    if (saved.jobId && !noServer) api(`/api/jobs/${saved.jobId}`).then(j => { setJob(j); if (j.status === "running") follow(j.id); }).catch(() => {});
+    if (saved.jobId && live) api(`/api/jobs/${saved.jobId}`).then(j => { setJob(j); if (j.status === "running") follow(j.id); }).catch(() => {});
     return () => es.current?.close();
   }, []);
 
@@ -65,8 +68,8 @@ export function EnvAws({t, lang, form, set, go, back, info}){
 
   async function check(){
     setChecking(true); setCheckErr(""); setWho(null);
-    try { setWho(await api("/api/aws/check", {method: "POST", body: {creds, region}})); }
-    catch (e) { setCheckErr(e.message); } finally { setChecking(false); }
+    try { if (info && info.desktop) await ensureCloud(); setWho(await api("/api/aws/check", {method: "POST", body: {creds, region}})); }
+    catch (e) { if (!e.cloud) setCheckErr(e.message); } finally { setChecking(false); }
   }
   async function start(action, k = kind, name = p.name){
     const params = action === "create" ? {...p, vpcName: p.vpcName || p.name, region} : {name, region};
@@ -126,7 +129,8 @@ export function EnvAws({t, lang, form, set, go, back, info}){
         })}
       </div>
 
-      {noServer && info && info.desktop ? <DesktopCloudCard lang={lang} /> : noServer ? (
+      {info && info.desktop && <CloudStatus lang={lang} />}
+      {noServer ? (
         <Card className="mt-5">
           <Callout tone="info">{t.noBackend}</Callout>
           <Code {...{copyLabel: t.copy, copiedLabel: t.copied}}>{`git clone https://github.com/europesip/hcl-dx-compose-installer.git && cd hcl-dx-compose-installer/server/aws\nNAME=${p.name} REGION=${region} ./${kind}-create.sh\nNAME=${p.name} REGION=${region} ./${kind}-destroy.sh   # ${lang === "es" ? "al terminar" : "when you finish"}`}</Code>
