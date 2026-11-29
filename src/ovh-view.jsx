@@ -157,7 +157,7 @@ export function EnvOvh({t, lang, form, set, go, back, info}){
           <Card className="space-y-4">
             <H2>{t.params}</H2>
             <Field label={t.envName} hint={t.ovhNameHint}><Input mono value={p.name} onChange={e => setP({...p, name: e.target.value.toLowerCase()})} /></Field>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className={kind === "mks" ? "grid gap-4 sm:grid-cols-3" : "grid gap-4 sm:grid-cols-2"}>
               <Field label={t.region}>
                 <Select value={p.region} onChange={e => setP({...p, region: e.target.value})}>
                   {regions.map(r => <option key={r} value={r}>{r} · {OVH_REGIONS[r]}</option>)}

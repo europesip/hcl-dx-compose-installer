@@ -17,7 +17,7 @@ const FIP = 0.0027;             // floating IP of the load balancer
 const GATEWAY_S = 0.0028;       // Public Cloud Gateway, size S
 
 export const OVH_KINDS = {
-  "ovh-instance": {defaults: {instanceType: "b3-64", region: "DE1"}, minutes: 8, tested: true},
+  "ovh-instance": {defaults: {instanceType: "b3-64", region: "DE1"}, minutes: 7, tested: true},
   mks: {defaults: {instanceType: "b3-32", nodes: 2, region: "DE1"}, minutes: 12, tested: true},
 };
 

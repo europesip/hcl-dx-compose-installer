@@ -24,7 +24,7 @@ revisa las ofertas y los contratos de OVHcloud que necesite tu organización.
 | Script | Qué crea | Precio aprox. (EUR, sin IVA) |
 |---|---|---|
 | `instance-create.sh` | una instancia b3-64 (16 vCPU, 64 GB, disco NVMe de 400 GB, IPv4 pública, Ubuntu 24.04) con k3s, Helm, Longhorn y las StorageClasses `dx-deploy-rwo` / `dx-deploy-rwx`, Traefik; una clave SSH y un grupo de seguridad; DX en `dx-demo.<IP>.nip.io` | ~0,41 EUR/hora · ~9,8 EUR/día · ~299 EUR/mes |
-| `mks-create.sh` | MKS (plan gratuito) con 2 nodos b3-32, Cinder CSI (`dx-deploy-rwo`), un servidor NFS sobre un volumen Cinder de 200 GB (`dx-deploy-rwx`), Traefik detrás de un Public Cloud Load Balancer, una red privada con gateway, un kubeconfig propio | ~0,45 EUR/hora · ~10,8 EUR/día · ~329 EUR/mes |
+| `mks-create.sh` | MKS (plan gratuito) con 2 nodos b3-32, Cinder CSI (`dx-deploy-rwo`), un servidor NFS sobre un volumen Cinder de 200 GB (`dx-deploy-rwx`), Traefik detrás de un Public Cloud Load Balancer, una red privada con gateway, un kubeconfig propio | ~0,45 EUR/hora · ~10,9 EUR/día · ~331 EUR/mes |
 
 Cuestan dinero mientras existen: bórralos al terminar. Un mes son 24×7; la página muestra el coste por hora, por día y
 por mes del modelo elegido. Los precios son los precios por hora del catálogo público de OVHcloud (noviembre de 2026,
@@ -100,7 +100,10 @@ necesita `POST` y `DELETE` sobre `/cloud/project/<id>/*` (los usuarios están en
 | `dx-deploy-rwx` | Longhorn RWX (NFS dentro del nodo) | Un servidor NFS dentro del clúster ([nfs-ganesha server provisioner](https://github.com/kubernetes-sigs/nfs-ganesha-server-and-external-provisioner) 1.8.0, NFSv4.1) cuyos datos están en un volumen Cinder de 200 GB (`NFS_GB`); cada volumen RWX es una carpeta suya |
 
 OVHcloud File Storage (NFS gestionado) necesita una red del vRack y un driver CSI propio; el servidor NFS dentro del
-clúster es más sencillo y funciona en cualquier clúster MKS. Los dos scripts de creación prueban las clases antes de
+clúster es más sencillo y funciona en cualquier clúster MKS. Un servidor NFS nuevo mantiene un periodo de gracia de unos 90
+segundos tras arrancar, en el que las primeras escrituras esperan; el script de creación lo espera en su prueba. El
+servidor NFS es un único pod: si su nodo cae, los volúmenes RWX esperan a que vuelva (válido para una prueba de
+concepto, no para producción). Los dos scripts de creación prueban las clases antes de
 terminar: dos pods comparten un volumen RWX (y uno RWO en MKS).
 
 ## Desde tu propia máquina
@@ -133,17 +136,19 @@ creación y termina el resto.
 Desde la página (*Borrar todo ahora*, o *¿Creaste un entorno antes y quieres borrarlo?*) o con `instance-destroy.sh` /
 `mks-destroy.sh`. El borrado de la instancia elimina la instancia (su disco va con ella), el grupo de seguridad y la
 clave SSH, y comprueba que no queda nada llamado `dx-installer-<nombre>`. El borrado de MKS elimina primero, dentro del
-clúster, los Services de tipo LoadBalancer y todos los persistent volume claims (así el cloud controller y Cinder
-borran el balanceador, su IP flotante y los volúmenes, que no llevan el nombre), después el clúster (con su grupo de
-nodos y sus nodos), el gateway y la red privada, y vuelve a comprobar.
+clúster, los Services de tipo LoadBalancer, los namespaces de las cargas de trabajo y todos los persistent volume
+claims (así el cloud controller y Cinder borran el balanceador, su IP flotante y los volúmenes), después el clúster
+(con su grupo de nodos y sus nodos), cualquier balanceador o volumen de ese clúster que quede (por el id del clúster),
+el gateway y la red privada, y vuelve a comprobar. Si se interrumpe cuando el clúster ya no existe, vuelve a
+ejecutarlo con la misma carpeta `OUT`: guarda el id del clúster en `OUT/.cluster-id` para eso.
 
 ## Probado
 
 DE1 (Fráncfort), noviembre de 2026: la instancia (b3-64, k3s 1.35, prueba RWX de Longhorn, kubeconfig desde fuera,
-~6 min) y MKS 1.35 (2 × b3-32, volúmenes Cinder y NFS, IP pública del balanceador, ~__MKS_MIN__ min), creados y borrados
+~6 min) y MKS 1.35 (2 × b3-32, volúmenes Cinder y NFS, IP pública del balanceador, ~11 min), creados y borrados
 con sus scripts y desde la página; después, el listado de la API del proyecto no mostraba nada llamado
 `dx-installer-*` (instancias, volúmenes, clústeres, redes privadas, gateways, balanceadores, grupos de seguridad,
 usuarios, claves SSH). La etapa 0 de una carpeta generada (detección de Traefik, comprobación del clúster y de las
 StorageClasses, namespaces, OpenLDAP en un volumen persistente) funcionó en los dos. Borrar la instancia lleva un
-minuto, MKS unos __MKS_DEL__ minutos. La evidencia está en el pull request de
+minuto, MKS unos 4 minutos. La evidencia está en el pull request de
 [#64](https://github.com/europesip/hcl-dx-compose-installer/issues/64).

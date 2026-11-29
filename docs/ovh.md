@@ -23,7 +23,7 @@ The installer makes no certification claim: check the OVHcloud offers and contra
 | Script | What it creates | Approx. price (EUR, without VAT) |
 |---|---|---|
 | `instance-create.sh` | one b3-64 instance (16 vCPU, 64 GB, 400 GB NVMe disk, public IPv4, Ubuntu 24.04) with k3s, Helm, Longhorn and the StorageClasses `dx-deploy-rwo` / `dx-deploy-rwx`, Traefik; an SSH key and a security group; DX at `dx-demo.<IP>.nip.io` | ~0.41 EUR/hour · ~9.8 EUR/day · ~299 EUR/month |
-| `mks-create.sh` | MKS (free plan) with 2 × b3-32 nodes, Cinder CSI (`dx-deploy-rwo`), an NFS server on a 200 GB Cinder volume (`dx-deploy-rwx`), Traefik behind a Public Cloud Load Balancer, a private network with a gateway, a kubeconfig of its own | ~0.45 EUR/hour · ~10.8 EUR/day · ~329 EUR/month |
+| `mks-create.sh` | MKS (free plan) with 2 × b3-32 nodes, Cinder CSI (`dx-deploy-rwo`), an NFS server on a 200 GB Cinder volume (`dx-deploy-rwx`), Traefik behind a Public Cloud Load Balancer, a private network with a gateway, a kubeconfig of its own | ~0.45 EUR/hour · ~10.9 EUR/day · ~331 EUR/month |
 
 They cost money while they exist: delete them when you finish. A month means 24×7; the page shows the cost per hour,
 per day and per month of the chosen flavor. The prices are the hourly prices of the OVHcloud public catalogue
@@ -98,7 +98,9 @@ the script ends**, also after an error or a cancel. That is why the consumer key
 | `dx-deploy-rwx` | Longhorn RWX (NFS inside the node) | An NFS server inside the cluster ([nfs-ganesha server provisioner](https://github.com/kubernetes-sigs/nfs-ganesha-server-and-external-provisioner) 1.8.0, NFSv4.1) whose data is a 200 GB Cinder volume (`NFS_GB`); every RWX volume is a folder of it |
 
 OVHcloud File Storage (managed NFS) needs a vRack network and a CSI driver of its own; the in-cluster NFS server is
-simpler and works on any MKS cluster. Both create scripts test the classes before they finish: two pods share an RWX
+simpler and works on any MKS cluster. A new NFS server keeps a grace period of about 90 seconds after it starts, in
+which the first writes wait; the create script waits for it in its test. The NFS server is a single pod: if its node
+goes down, the RWX volumes wait until it is back (fine for a proof of concept, not for production). Both create scripts test the classes before they finish: two pods share an RWX
 volume (and an RWO one on MKS).
 
 ## From your own machine
@@ -131,16 +133,18 @@ finishes the rest.
 From the page (*Delete everything now*, or *Created an environment before and want to delete it?*) or with
 `instance-destroy.sh` / `mks-destroy.sh`. The instance destroy deletes the instance (its disk goes with it), the
 security group and the SSH key, and checks that nothing named `dx-installer-<name>` is left. The MKS destroy first
-deletes, inside the cluster, the LoadBalancer services and every persistent volume claim (so the cloud controller and
-Cinder delete the load balancer, its floating IP and the volumes, which do not carry the name), then the cluster (with
-its node pool and nodes), the gateway and the private network, and checks again.
+deletes, inside the cluster, the LoadBalancer services, the namespaces of the workloads and every persistent volume
+claim (so the cloud controller and Cinder delete the load balancer, its floating IP and the volumes), then the cluster
+(with its node pool and nodes), any load balancer or volume of that cluster still left (found by the cluster's id), the
+gateway and the private network, and checks again. If it is interrupted after the cluster is gone, run it again with the
+same `OUT` folder: it keeps the cluster's id in `OUT/.cluster-id` for that.
 
 ## Tested
 
 DE1 (Frankfurt), November 2026: the instance (b3-64, k3s 1.35, Longhorn RWX test, kubeconfig from outside, ~6 min)
-and MKS 1.35 (2 × b3-32, Cinder and NFS volumes, public load balancer IP, ~__MKS_MIN__ min), created and deleted with
+and MKS 1.35 (2 × b3-32, Cinder and NFS volumes, public load balancer IP, ~11 min), created and deleted with
 their scripts and from the page; afterwards the API listing of the project showed nothing named `dx-installer-*`
 (instances, volumes, clusters, private networks, gateways, load balancers, security groups, users, SSH keys). Stage 0
 of a generated folder (Traefik detection, cluster and StorageClass check, namespaces, OpenLDAP on a persistent volume)
-ran on both. Deleting the instance takes about a minute, MKS about __MKS_DEL__ minutes. See the pull request of
+ran on both. Deleting the instance takes about a minute, MKS about 4 minutes. See the pull request of
 [#64](https://github.com/europesip/hcl-dx-compose-installer/issues/64) for the evidence.

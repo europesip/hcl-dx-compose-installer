@@ -108,6 +108,7 @@ log "cluster $RES ready"
 
 step "kubeconfig"
 KUBE_HOST=$(o -q 'x["url"]' GET "\$P/kube/$KUBE")
+echo "${KUBE_HOST%%.*}" > "$OUT/.cluster-id"   # for mks-destroy.sh, should it run again after the cluster is gone
 KC="$OUT/kubeconfig"
 rm -f "$KC"
 ( umask 077; o -q 'x["content"]' POST "\$P/kube/$KUBE/kubeconfig" > "$KC" )

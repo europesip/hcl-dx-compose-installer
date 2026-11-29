@@ -18,10 +18,13 @@ R="\$P/region/$REGION"
 KUBE=$(kube_named)
 CID=""   # the id MKS puts in the names of what the cluster creates: the first label of the API host name
 [ -n "$KUBE" ] && CID=$(o -q 'x["url"].split(".")[0]' GET "\$P/kube/$KUBE")
+# a run interrupted after the cluster was deleted: the id mks-create.sh (or an earlier run) wrote in OUT
+[ -z "$CID" ] && [ -s "$OUT/.cluster-id" ] && CID=$(head -c 16 "$OUT/.cluster-id")
 [[ -z "$CID" || "$CID" =~ ^[a-z0-9]{4,12}$ ]] || die "unexpected API host name of the cluster $RES"
 lb_named(){ [ -n "$CID" ] || return 0; o -q "[l['id'] for l in x if l['name'].startswith('kube_service_${CID}_')]" GET "$R/loadbalancing/loadbalancer"; }
 volumes_left(){ [ -n "$CID" ] || return 0; o -q "[v['id'] for v in x if v['region'] == '$REGION' and v['name'].startswith('ovh-managed-kubernetes-${CID}-')]" GET '$P/volume'; }
 
+[ -n "$CID" ] && echo "$CID" > "$OUT/.cluster-id"
 if [ -n "$KUBE" ]; then
   step "Load balancer and volumes of the cluster $RES"
   FIPS=""; for l in $(lb_named); do FIPS="$FIPS $(o -q 'x["floatingIp"]["id"] if x.get("floatingIp") else None' GET "$R/loadbalancing/loadbalancer/$l")"; done
@@ -105,5 +108,6 @@ left=""
 [ -z "$(o -q "[n['id'] for n in x if n['name'] == '$RES']" GET "$R/network")" ] || left="$left private-network"
 [ -z "$(o -q "[i['id'] for i in x if i['name'].startswith('$RES-')]" GET "\$P/instance?region=$REGION")" ] || left="$left nodes"
 [ -z "$left" ] || die "still in the project, named $RES:$left (run this script again)"
+rm -f "$OUT/.cluster-id"
 log "done: nothing named $RES is left in the project"
 echo "::result:: {\"type\":\"mks\",\"name\":\"$NAME\",\"deleted\":true}"
