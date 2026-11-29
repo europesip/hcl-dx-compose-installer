@@ -14,7 +14,7 @@ desktop app). Please check that the problem still happens with the latest releas
 **Do not open a public issue, discussion or pull request for a security problem.** Report it privately, by one of:
 
 - **GitHub private vulnerability reporting:** the **Security** tab of the repository → **Report a vulnerability**
-  (when it is enabled), or
+ , or
 - **e-mail to info@europesip.com**, with "Security" in the subject.
 
 Please include what is affected (version, image tag or desktop app, how it runs), the steps to reproduce it, the
@@ -48,7 +48,7 @@ antes de comunicarlo.
 privado, de una de estas formas:
 
 - **Comunicación privada de vulnerabilidades de GitHub:** pestaña **Security** del repositorio → **Report a
-  vulnerability** (cuando esté activada), o
+  vulnerability**, o
 - **correo a info@europesip.com**, con "Security" en el asunto.
 
 Indica qué está afectado (versión, etiqueta de la imagen o aplicación de escritorio, cómo se ejecuta), los pasos para
