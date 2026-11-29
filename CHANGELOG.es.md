@@ -7,7 +7,10 @@ Para volver a una versión anterior, ejecuta su imagen (`ghcr.io/europesip/hcl-d
 con `image.tag` en esa versión si la fijaste). Las opciones nuevas vienen desactivadas: sin ellas, la instalación generada
 es la misma que en la 2.0.x.
 
-## Sin publicar
+## 2.17.0 · 2026-11-29
+
+- **Los ficheros generados son tuyos:** permiso adicional (sección 7 de la AGPL-3.0) en NOTICE: los ficheros que genera el instalador (dx-install/, scripts, valores, RUNBOOK, exportaciones) se pueden usar y compartir en cualquier condición.
+
 
 **Licencia: de MIT a AGPL-3.0-only** (#74). Desde esta versión todo el repositorio (página, motor, servidor, chart,
 imagen, aplicación de escritorio, documentación) tiene licencia GNU Affero General Public License v3.0 only: `LICENSE`

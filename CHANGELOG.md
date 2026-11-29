@@ -7,7 +7,10 @@ To go back to an earlier release, run its image (`ghcr.io/europesip/hcl-dx-compo
 with `image.tag` set to that version if you pinned it). The new options are off by default: without them, the generated
 installation is the same as in 2.0.x.
 
-## Unreleased
+## 2.17.0 · 2026-11-29
+
+- **Generated files are yours:** additional permission (AGPL-3.0 section 7) in NOTICE: the files the installer generates (dx-install/, scripts, values, RUNBOOK, exports) can be used and shared under any terms.
+
 
 **Licence: from MIT to AGPL-3.0-only** (#74). From this release the whole repository (page, engine, server, chart,
 image, desktop app, docs) is licensed under the GNU Affero General Public License v3.0 only: `LICENSE` has the official
