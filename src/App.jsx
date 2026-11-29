@@ -13,11 +13,12 @@ import {Welcome, EnvQuestion, EnvOwn, EnvCreate, EnvLocal, Deploy, DeployCustom,
 import {EnvAws} from "./aws-view.jsx";
 import {EnvAzure} from "./azure-view.jsx";
 import {EnvOvh} from "./ovh-view.jsx";
+import {EnvGcp} from "./gcp-view.jsx";
 import {ConfigButton} from "./config-view.jsx";
 import {desktopInfo} from "./desktop.js";
 import {DesktopPanel} from "./desktop-view.jsx";
 
-const PHASE = {welcome: 0, env: 1, "env-own": 1, "env-create": 1, "env-wsl": 1, "env-linux": 1, "env-aws": 1, "env-azure": 1, "env-ovh": 1, deploy: 2, "deploy-custom": 2, details: 3, download: 4};
+const PHASE = {welcome: 0, env: 1, "env-own": 1, "env-create": 1, "env-wsl": 1, "env-linux": 1, "env-aws": 1, "env-azure": 1, "env-ovh": 1, "env-gcp": 1, deploy: 2, "deploy-custom": 2, details: 3, download: 4};
 const store = {
   get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* no storage */ } },
@@ -51,7 +52,7 @@ export default function App(){
   const phase = PHASE[view] ?? 0;
 
   const View = useMemo(() => ({welcome: Welcome, env: EnvQuestion, "env-own": EnvOwn, "env-create": EnvCreate, "env-wsl": EnvLocal, "env-linux": EnvLocal,
-    "env-aws": EnvAws, "env-azure": EnvAzure, "env-ovh": EnvOvh, deploy: Deploy, "deploy-custom": DeployCustom, details: Details, download: Download})[view] || Welcome, [view]);
+    "env-aws": EnvAws, "env-azure": EnvAzure, "env-ovh": EnvOvh, "env-gcp": EnvGcp, deploy: Deploy, "deploy-custom": DeployCustom, details: Details, download: Download})[view] || Welcome, [view]);
 
   return (
     <div className="flex min-h-screen flex-col">

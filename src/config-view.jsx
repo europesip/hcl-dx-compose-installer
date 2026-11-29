@@ -7,7 +7,7 @@ import {Modal, Button, Field, Secret, Check, Callout, Segmented, Code, cx} from 
 import {download} from "./bundle.js";
 import {CONFIG_FILE_NAME, ConfigError, canEncrypt, exportConfig, parseConfig, importConfig, liveCloudSecrets, setPendingCloudSecrets} from "./config-file.js";
 
-const CLOUD_STORE = {aws: "dxi-aws", azure: "dxi-azure", ovh: "dxi-ovh"};   // the settings the cloud views keep
+const CLOUD_STORE = {aws: "dxi-aws", azure: "dxi-azure", ovh: "dxi-ovh", gcp: "dxi-gcp"};   // the settings the cloud views keep
 const readCloud = () => Object.fromEntries(Object.entries(CLOUD_STORE).map(([k, key]) => {
   try { return [k, JSON.parse(localStorage.getItem(key) || "{}")]; } catch { return [k, {}]; }
 }));

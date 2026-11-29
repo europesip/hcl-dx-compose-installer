@@ -14,7 +14,7 @@ same page and the same engine as the web installer, inside its own window.
 | Part | Where it runs | Needs |
 |------|---------------|-------|
 | The page and the generation of the installation (the `dx-install` folder, the zip, RUNBOOK.md, the Word script) | Inside the app | Nothing else (WebView2, part of Windows 10 and 11) |
-| Creating an environment in AWS, Azure or OVHcloud (the *In the cloud* screens) | The installer's own server and bash scripts, started on demand **inside the WSL 2 distribution** of Windows | WSL 2 with a Linux distribution (Ubuntu by default) |
+| Creating an environment in AWS, Azure, OVHcloud or Google Cloud (the *In the cloud* screens) | The installer's own server and bash scripts, started on demand **inside the WSL 2 distribution** of Windows | WSL 2 with a Linux distribution (Ubuntu by default) |
 | Running the installation (`install.sh`) | A WSL terminal opened by the app in the folder you saved | WSL 2, and a cluster reachable from it |
 
 The app **installs nothing in Windows by itself**. When WSL is missing, the panel at the top shows the command to
@@ -46,12 +46,12 @@ Walk the page as in the web installer. On the **Download** page:
 The panel **Cloud functions (WSL 2)** shows the distribution the app uses: the default one when it is WSL 2, otherwise
 the first WSL 2 one (never Docker Desktop's own). **Start the cloud functions**:
 
-1. writes the server bundle (`server/`, its AWS, Azure and OVHcloud scripts) and copies it into
+1. writes the server bundle (`server/`, its AWS, Azure, OVHcloud and Google Cloud scripts) and copies it into
    `~/.dx-installer-wizard/app/<version>` in the distribution;
 2. installs the tools that are missing into `~/.dx-installer-wizard/tools` (no `sudo`): Node.js, kubectl, helm,
-   eksctl, rosa, oc and the AWS CLI, at the versions of the container image and checked against the SHA-256 in
-   `desktop/wsl/tools.lock`. A tool already in the distribution's PATH is used as it is. The first time it downloads
-   about 400 MB (about 0.9 GB on disk); then it starts in seconds;
+   eksctl, rosa, oc, the AWS CLI and the Google Cloud CLI (with `gke-gcloud-auth-plugin`), at the versions of the
+   container image and checked against the SHA-256 in `desktop/wsl/tools.lock`. A tool already in the distribution's
+   PATH is used as it is. The first time it downloads about 500 MB (about 1.8 GB on disk); then it starts in seconds;
 3. starts the server on `127.0.0.1` with a random port and a token that only the app knows, and the *In the cloud*
    screens use it.
 

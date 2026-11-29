@@ -7,7 +7,7 @@
 <p align="center"><b>From zero to a working HCL DX Compose, step by step.</b><br>
 A guided web installer for proofs of concept and test environments, by <a href="https://www.europesip.com">EUROPESIP</a>.</p>
 
-<p align="center"><b>English</b> · <a href="README.es.md">Español</a> · <a href="docs/faq.md">FAQ</a> · <a href="docs/troubleshooting.md">Frequent errors</a> · <a href="docs/deploy.md">Docker and Helm</a> · <a href="docs/aws.md">AWS</a> · <a href="docs/azure.md">Azure</a> · <a href="docs/ovh.md">OVHcloud</a> · <a href="docs/how-it-works.md">How it works</a> · <a href="CHANGELOG.md">Releases</a></p>
+<p align="center"><b>English</b> · <a href="README.es.md">Español</a> · <a href="docs/faq.md">FAQ</a> · <a href="docs/troubleshooting.md">Frequent errors</a> · <a href="docs/deploy.md">Docker and Helm</a> · <a href="docs/aws.md">AWS</a> · <a href="docs/azure.md">Azure</a> · <a href="docs/ovh.md">OVHcloud</a> · <a href="docs/gcp.md">Google Cloud</a> · <a href="docs/how-it-works.md">How it works</a> · <a href="CHANGELOG.md">Releases</a></p>
 
 <p align="center"><img src="docs/images/welcome.en.jpg" alt="The welcome page of the installer" width="860"></p>
 
@@ -15,7 +15,7 @@ A guided web installer for proofs of concept and test environments, by <a href="
 
 - 🧭 **Guides you, one screen at a time**, in English or Spanish (it starts in your browser's language).
 - ☸️ **Gets your environment ready.** It checks your cluster, or creates one for you: on your PC (WSL2), on a Linux
-  machine, on AWS (EC2 + k3s, EKS, ROSA), on Azure (VM + k3s, AKS) or on OVHcloud (instance + k3s, MKS), with a cost estimate and one-click deletion.
+  machine, on AWS (EC2 + k3s, EKS, ROSA), on Azure (VM + k3s, AKS), on OVHcloud (instance + k3s, MKS) or on Google Cloud (VM + k3s, GKE), with a cost estimate and one-click deletion.
 - 🚀 **Installs what you choose:** Everything, Custom, or the **Webinar · Hands-on labs** preset, in clear stages:
   0 Prerequisites · 1 Base DX · 2 LDAP · 3 External database · 4 AI Assistant · 5 Search.
 - 📦 **Hands you a ready-to-run installation:** scripts filled in with your values, a RUNBOOK and, for the webinar,
@@ -45,7 +45,9 @@ It costs money while it exists.
 |---|---|---|---|
 | **AWS** | EC2 + k3s (one machine), EKS, ROSA (OpenShift) | An access key, used only for that operation | [AWS environments](docs/aws.md) |
 | **Azure** | VM + k3s (one machine, like EC2), AKS | A service principal with Contributor on **one existing resource group**; everything is created inside it and tagged, and deleting it leaves the group empty | [Azure environments](docs/azure.md) |
-| **OVHcloud** 🇪🇺 *European sovereign cloud* | Public Cloud instance + k3s (one machine, like EC2), Managed Kubernetes (MKS) | API keys (application key, secret and a consumer key restricted to **one Public Cloud project**); everything is named `dx-installer-<name>` and deleting it removes only those resources | [OVHcloud environments](docs/ovh.md) |
+| **OVHcloud** 🇪🇺 *European sovereign cloud* | Public Cloud instance + k3s (one machine, like EC2), Managed Kubernetes (MKS) | API keys (application key, secret and a consumer key restricted to **one Public Cloud project**); everything is named `dx-installer-<name>` and deleting it removes only those resources | [Google Cloud environments](docs/gcp.md) | The Compute Engine VM with k3s and GKE: what they create in your project (named `dx-installer-<name>`, labelled), the service account key or the gcloud login (and keys blocked by the organisation), price, deletion |
+| [OVHcloud environments](docs/ovh.md) |
+| **Google Cloud** | Compute Engine VM + k3s (one machine, like EC2), GKE Standard | A service account key with roles on **one project**, or the installer's own gcloud login when the organisation blocks keys; everything is named `dx-installer-<name>` (and labelled), and deleting it removes only those resources | [Google Cloud environments](docs/gcp.md) |
 
 All of them give you a kubeconfig, the StorageClasses DX needs (`dx-deploy-rwo` / `dx-deploy-rwx`) and access limited to your IP.
 Then you install DX on it with the generated folder, exactly as on any other cluster.
@@ -58,7 +60,7 @@ The same page and the same engine, four ways. Pick the one that fits who uses it
 |-----|------------|-----------------|
 | **Desktop app (Windows)** · [details](docs/desktop.md) | A double click, its own window, native *Save as* and *Save as a folder*; generating the installation needs nothing else. Creating cloud environments and running `install.sh` use the WSL 2 of Windows (the app shows how to enable it; it installs nothing by itself) | **Windows users who just want to try it** |
 | **Docker / Podman** (`docker run`) | One command on any system with a container runtime; nothing installed; every cloud tool inside the image | **Linux and macOS users, and quick trials** |
-| **Kubernetes (Helm chart)** · [details](docs/deploy.md) | Always on, shared by a team, behind a login, with the cloud functions (AWS, Azure, OVHcloud) on the server | **Companies and partners** |
+| **Kubernetes (Helm chart)** · [details](docs/deploy.md) | Always on, shared by a team, behind a login, with the cloud functions (AWS, Azure, OVHcloud, Google Cloud) on the server | **Companies and partners** |
 | **Headless (CLI / library)** · [details](docs/headless.md) | No page: `dx-installer generate --answers` or the Node library, for CI pipelines and Backstage templates | **Automation** |
 
 ## Get the installer running
@@ -108,13 +110,13 @@ script in Word and PDF.
 
 ## 🔒 Security
 
-Typing credentials for the cloud or other systems (HCL registry, OpenRouter, Red Hat, AWS, Azure, OVHcloud) is always a risk, all the
+Typing credentials for the cloud or other systems (HCL registry, OpenRouter, Red Hat, AWS, Azure, OVHcloud, Google Cloud) is always a risk, all the
 more in a third-party tool. We know, and that is why:
 
 - **The code is public and open source** (MIT): anyone can check that credentials are not sent or stored anywhere.
 - **The installation is generated in your browser.** Registry, OpenRouter and password values never leave it; they go
   into the scripts of your zip.
-- **AWS, Azure, OVHcloud and Red Hat credentials go only to your own installer**, for the operation you ask for: never to disk or logs.
+- **AWS, Azure, OVHcloud, Google Cloud and Red Hat credentials go only to your own installer**, for the operation you ask for: never to disk or logs.
 - **You can limit its outbound access:** without the AWS functions, the pod (NetworkPolicy) or container connects to
   nothing at all.
 - **Use the original image** (`ghcr.io/europesip/hcl-dx-compose-installer`) or build it from the source.
@@ -126,7 +128,7 @@ All the details: **[Security of the installer](docs/security.md)**.
 
 - **Is it for production?** No: proofs of concept, development and tests.
 - **No Kubernetes?** The installer creates it. WSL2 on your PC is the recommended option: 24 GB of RAM and 8 cores.
-- **Does the cloud cost money?** Yes, from ~0.89 USD/hour on AWS, ~1.37 USD/hour on Azure and ~0.41 EUR/hour on OVHcloud. Delete it from the page when you finish.
+- **Does the cloud cost money?** Yes, from ~0.89 USD/hour on AWS, ~1.37 USD/hour on Azure, ~0.41 EUR/hour on OVHcloud and ~0.86 EUR/hour on Google Cloud. Delete it from the page when you finish.
 - **Are my credentials sent anywhere?** No: see [Security](docs/security.md).
 
 More questions: **[FAQ](docs/faq.md)**. Something fails: **[Frequent errors](docs/troubleshooting.md)**.
@@ -139,6 +141,7 @@ More questions: **[FAQ](docs/faq.md)**. Something fails: **[Frequent errors](doc
 | [Docker and Helm](docs/deploy.md) | Every option to run the installer, authentication, what to do with the download |
 | [AWS environments](docs/aws.md) | What each AWS option creates, its price, how to delete it, ROSA and your Red Hat account |
 | [Azure environments](docs/azure.md) | The Azure VM with k3s and AKS: what they create in your resource group, the service principal (Contributor on that group), price, deletion |
+| [Google Cloud environments](docs/gcp.md) | The Compute Engine VM with k3s and GKE: what they create in your project (named `dx-installer-<name>`, labelled), the service account key or the gcloud login (and keys blocked by the organisation), price, deletion |
 | [OVHcloud environments](docs/ovh.md) | The OVHcloud instance with k3s and Managed Kubernetes: what they create in your Public Cloud project (named `dx-installer-<name>`), the API keys, price, deletion |
 | [Directory](docs/directory.md) | Stage 2: the demo OpenLDAP, your LDAP or your Active Directory; the bind password, the connection test, Keycloak and the admin group |
 | [Advanced CI/CD: OpenBao](docs/openbao.md) | OpenBao secrets manager, Argo CD and the DX Delivery Operator: unsealing, and why a DX password change needs a helm upgrade |

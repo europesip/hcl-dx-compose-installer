@@ -37,6 +37,25 @@ Desktop app for Windows: **DX Installer Wizard, by EUROPESIP** (#61).
   tablas de HCL (versión preliminar)" instead of the English "table script from HCL (early release)". The golden test
   against the frozen labs wizard stays green (it compares the lab files and commands, not these notes).
 
+Google Cloud targets: a Compute Engine VM with k3s and GKE (#65).
+
+- **In the cloud: Google Cloud** (`env-gcp`), next to AWS, Azure and OVHcloud: a **Compute Engine VM** (n2-standard-16,
+  Ubuntu 24.04, 200 GB balanced disk) with k3s, Longhorn and the StorageClasses `dx-deploy-rwo` / `dx-deploy-rwx`, or a
+  zonal **GKE Standard** cluster (2 × n2-standard-8) with Persistent Disk (RWO), an in-cluster NFS server on a 150 GB
+  disk (RWX; Filestore starts at 1 TiB) and Traefik behind a public load balancer. Price estimate in EUR
+  (europe-southwest1, Madrid), European regions, the free vCPU quota of the region after *Check*.
+- Everything in **one existing project**, named `dx-installer-<name>` and labelled `dx-installer=<name>`, in a VPC
+  network of its own: SSH and the Kubernetes API (firewall rule / master authorized networks) only from your IP and
+  the installer's; the destroy scripts delete only that and verify that nothing is left.
+- **Sign-in:** a service account key pasted or loaded in the page (activated in a gcloud configuration of its own for
+  the job, never stored, masked in the log), or the server's own gcloud login with `GCP_CLI_LOGIN=true`. Organisations
+  that block key creation (`iam.managed.disableServiceAccountKeyCreation`) and the alternatives are explained in
+  [Google Cloud environments](docs/gcp.md).
+- The GKE kubeconfig holds the token of a `cluster-admin` service account: it works without gcloud.
+- Server: kinds `gcp-vm` / `gke`, `POST /api/gcp/check`, `GET /api/gcp/scripts.zip`, `/api/info` → `gcp`, `gcpCli`,
+  `GCP_ENABLED=false`; chart value `gcp.enabled`. Image: the Google Cloud CLI 594.0.1 (slim, system Python) with
+  `gke-gcloud-auth-plugin`. Desktop app: gcloud in the WSL tools. Headless: `envSource: "gcp"`, `gcpKind: "vm" | "gke"`.
+
 ## 2.16.0 · 2026-11-29
 
 Export and import of the configuration (#66).

@@ -7,7 +7,7 @@
 <p align="center"><b>De cero a un HCL DX Compose funcionando, paso a paso.</b><br>
 Un instalador web guiado para pruebas de concepto y entornos de pruebas, de <a href="https://www.europesip.com">EUROPESIP</a>.</p>
 
-<p align="center"><a href="README.md">English</a> · <b>Español</b> · <a href="docs/faq.es.md">Preguntas frecuentes</a> · <a href="docs/troubleshooting.es.md">Errores frecuentes</a> · <a href="docs/deploy.es.md">Docker y Helm</a> · <a href="docs/aws.es.md">AWS</a> · <a href="docs/azure.es.md">Azure</a> · <a href="docs/ovh.es.md">OVHcloud</a> · <a href="docs/how-it-works.es.md">Cómo funciona</a> · <a href="CHANGELOG.es.md">Versiones</a></p>
+<p align="center"><a href="README.md">English</a> · <b>Español</b> · <a href="docs/faq.es.md">Preguntas frecuentes</a> · <a href="docs/troubleshooting.es.md">Errores frecuentes</a> · <a href="docs/deploy.es.md">Docker y Helm</a> · <a href="docs/aws.es.md">AWS</a> · <a href="docs/azure.es.md">Azure</a> · <a href="docs/ovh.es.md">OVHcloud</a> · <a href="docs/gcp.es.md">Google Cloud</a> · <a href="docs/how-it-works.es.md">Cómo funciona</a> · <a href="CHANGELOG.es.md">Versiones</a></p>
 
 <p align="center"><img src="docs/images/welcome.es.jpg" alt="La página de bienvenida del instalador" width="860"></p>
 
@@ -15,7 +15,7 @@ Un instalador web guiado para pruebas de concepto y entornos de pruebas, de <a h
 
 - 🧭 **Te guía pantalla a pantalla**, en español o en inglés (empieza en el idioma de tu navegador).
 - ☸️ **Prepara tu entorno.** Comprueba tu clúster, o te crea uno: en tu PC (WSL2), en una máquina Linux, en AWS
-  (EC2 + k3s, EKS, ROSA) en Azure (VM + k3s, AKS) o en OVHcloud (instancia + k3s, MKS), con estimación de coste y borrado con un clic.
+  (EC2 + k3s, EKS, ROSA) en Azure (VM + k3s, AKS), en OVHcloud (instancia + k3s, MKS) o en Google Cloud (VM + k3s, GKE), con estimación de coste y borrado con un clic.
 - 🚀 **Instala lo que elijas:** Todo, Personalizado o el despliegue **Webinar · Laboratorios prácticos**, en etapas claras:
   0 Pre-requisitos · 1 Base DX · 2 LDAP · 3 Base de datos externa · 4 Asistente de IA · 5 Búsqueda.
 - 📦 **Te entrega una instalación lista para ejecutar:** scripts rellenos con tus valores, un RUNBOOK y, para el webinar,
@@ -45,7 +45,9 @@ terminar. Cuesta dinero mientras existe.
 |---|---|---|---|
 | **AWS** | EC2 + k3s (una máquina), EKS, ROSA (OpenShift) | Una clave de acceso, usada solo para esa operación | [Entornos en AWS](docs/aws.es.md) |
 | **Azure** | VM + k3s (una máquina, como EC2), AKS | Una entidad de servicio con Contributor sobre **un grupo de recursos que ya existe**; todo se crea dentro y etiquetado, y al borrarlo el grupo queda vacío | [Entornos en Azure](docs/azure.es.md) |
-| **OVHcloud** 🇪🇺 *Nube soberana europea* | Instancia de Public Cloud + k3s (una máquina, como EC2), Managed Kubernetes (MKS) | Claves de la API (application key, secret y una consumer key limitada a **un proyecto de Public Cloud**); todo se llama `dx-installer-<nombre>` y al borrarlo se eliminan solo esos recursos | [Entornos en OVHcloud](docs/ovh.es.md) |
+| **OVHcloud** 🇪🇺 *Nube soberana europea* | Instancia de Public Cloud + k3s (una máquina, como EC2), Managed Kubernetes (MKS) | Claves de la API (application key, secret y una consumer key limitada a **un proyecto de Public Cloud**); todo se llama `dx-installer-<nombre>` y al borrarlo se eliminan solo esos recursos | [Entornos en Google Cloud](docs/gcp.es.md) | La VM de Compute Engine con k3s y GKE: qué crean en tu proyecto (con el nombre `dx-installer-<nombre>` y etiqueta), la clave de cuenta de servicio o el login de gcloud (y las claves bloqueadas por la organización), precio, borrado |
+| [Entornos en OVHcloud](docs/ovh.es.md) |
+| **Google Cloud** | VM de Compute Engine + k3s (una máquina, como EC2), GKE Standard | Una clave de cuenta de servicio con roles sobre **un proyecto**, o el login de gcloud del propio instalador si la organización bloquea las claves; todo se llama `dx-installer-<nombre>` (y lleva etiqueta), y al borrarlo se eliminan solo esos recursos | [Entornos en Google Cloud](docs/gcp.es.md) |
 
 Todos te dan un kubeconfig, las StorageClasses que necesita DX (`dx-deploy-rwo` / `dx-deploy-rwx`) y acceso limitado a tu
 IP. Después instalas DX con la carpeta generada, igual que en cualquier otro clúster.
@@ -58,7 +60,7 @@ La misma página y el mismo motor, de cuatro formas. Elige la que encaje con qui
 |-------|----------|------------------|
 | **Aplicación de escritorio (Windows)** · [detalles](docs/desktop.es.md) | Un doble clic, ventana propia, *Guardar como* y *Guardar como carpeta* nativos; para generar la instalación no hace falta nada más. Crear entornos en la nube y ejecutar `install.sh` usan el WSL 2 de Windows (la aplicación explica cómo activarlo; no instala nada por su cuenta) | **Usuarios de Windows que solo quieren probarlo** |
 | **Docker / Podman** (`docker run`) | Un comando en cualquier sistema con un motor de contenedores; no se instala nada; todas las herramientas de la nube dentro de la imagen | **Usuarios de Linux y macOS, y pruebas rápidas** |
-| **Kubernetes (chart de Helm)** · [detalles](docs/deploy.es.md) | Siempre en marcha, compartido por un equipo, con inicio de sesión, con las funciones de la nube (AWS, Azure, OVHcloud) en el servidor | **Empresas y partners** |
+| **Kubernetes (chart de Helm)** · [detalles](docs/deploy.es.md) | Siempre en marcha, compartido por un equipo, con inicio de sesión, con las funciones de la nube (AWS, Azure, OVHcloud, Google Cloud) en el servidor | **Empresas y partners** |
 | **Headless (CLI / librería)** · [detalles](docs/headless.es.md) | Sin página: `dx-installer generate --answers` o la librería de Node, para pipelines de CI y plantillas de Backstage | **Automatización** |
 
 ## Pon en marcha el instalador
@@ -109,14 +111,14 @@ practiques sus laboratorios en tu propio entorno: `prepare.sh` antes de la sesi�
 
 ## 🔒 Seguridad
 
-Introducir credenciales de la nube o de otros sistemas (registro de HCL, OpenRouter, Red Hat, AWS, Azure, OVHcloud) siempre es un riesgo,
+Introducir credenciales de la nube o de otros sistemas (registro de HCL, OpenRouter, Red Hat, AWS, Azure, OVHcloud, Google Cloud) siempre es un riesgo,
 y más en una herramienta de terceros. Lo sabemos, y por eso:
 
 - **El código es público y de código abierto** (MIT): cualquiera puede comprobar que las credenciales no se envían ni se guardan
   en ninguna parte.
 - **La instalación se genera en tu navegador.** Los valores del registro, de OpenRouter y las contraseñas no salen de
   él; van a los scripts de tu zip.
-- **Las credenciales de AWS, Azure, OVHcloud y Red Hat solo van a tu propio instalador**, para la operación que pidas: nunca a disco ni
+- **Las credenciales de AWS, Azure, OVHcloud, Google Cloud y Red Hat solo van a tu propio instalador**, para la operación que pidas: nunca a disco ni
   a los logs.
 - **Puedes limitar su salida a Internet:** sin las funciones de AWS, el pod (NetworkPolicy) o el contenedor no se
   conecta a nada.
@@ -129,7 +131,7 @@ Todo el detalle: **[Seguridad del instalador](docs/security.es.md)**.
 
 - **¿Sirve para producción?** No: pruebas de concepto, desarrollo y pruebas.
 - **¿No tienes Kubernetes?** El instalador lo crea. Lo recomendado es WSL2 en tu PC: 24 GB de RAM y 8 núcleos.
-- **¿La nube cuesta dinero?** Sí, desde ~0,89 USD/hora en AWS, ~1,37 USD/hora en Azure y ~0,41 EUR/hora en OVHcloud. Bórralo desde la página al terminar.
+- **¿La nube cuesta dinero?** Sí, desde ~0,89 USD/hora en AWS, ~1,37 USD/hora en Azure, ~0,41 EUR/hora en OVHcloud y ~0,86 EUR/hora en Google Cloud. Bórralo desde la página al terminar.
 - **¿Se envían mis credenciales a algún sitio?** No: ver [Seguridad](docs/security.es.md).
 
 Más preguntas: **[Preguntas frecuentes](docs/faq.es.md)**. Si algo falla: **[Errores frecuentes](docs/troubleshooting.es.md)**.
@@ -142,6 +144,7 @@ Más preguntas: **[Preguntas frecuentes](docs/faq.es.md)**. Si algo falla: **[Er
 | [Docker y Helm](docs/deploy.es.md) | Todas las opciones para ejecutar el instalador, la autenticación, qué hacer con la descarga |
 | [Entornos de AWS](docs/aws.es.md) | Qué crea cada opción de AWS, su precio, cómo borrarla, ROSA y tu cuenta de Red Hat |
 | [Entornos de Azure](docs/azure.es.md) | La VM de Azure con k3s y AKS: qué crean en tu grupo de recursos, la entidad de servicio (Contributor sobre ese grupo), precio, borrado |
+| [Entornos en Google Cloud](docs/gcp.es.md) | La VM de Compute Engine con k3s y GKE: qué crean en tu proyecto (con el nombre `dx-installer-<nombre>` y etiqueta), la clave de cuenta de servicio o el login de gcloud (y las claves bloqueadas por la organización), precio, borrado |
 | [Entornos en OVHcloud](docs/ovh.es.md) | La instancia de OVHcloud con k3s y Managed Kubernetes: qué crean en tu proyecto de Public Cloud (con el nombre `dx-installer-<nombre>`), las claves de la API, precio, borrado |
 | [Directorio](docs/directory.es.md) | Etapa 2: el OpenLDAP de demo, tu LDAP o tu Active Directory; la contraseña de bind, la prueba de conexión, Keycloak y el grupo de administradores |
 | [CI/CD avanzado: OpenBao](docs/openbao.es.md) | Gestor de secretos OpenBao, Argo CD y el DX Delivery Operator: desbloqueo, y por qué cambiar una contraseña de DX necesita un helm upgrade |

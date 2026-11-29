@@ -5,7 +5,7 @@
 // `dx-installer generate --answers`. Browser and Node (WebCrypto: globalThis.crypto.subtle).
 //
 //   {"schemaVersion": 1, "exported": {by, at}, "preset": "all", "DX_HOST": "...", ...   only the values that differ from the defaults
-//    "cloud": {"aws": {region, name}, "azure": {resourceGroup, name}, "ovh": {projectId, region, name}},
+//    "cloud": {"aws": {region, name}, "azure": {resourceGroup, name}, "ovh": {projectId, region, name}, "gcp": {projectId, region, name}},
 //    "encryptedSecrets": {formatVersion: 1, kdf: {...}, cipher: {...}, data}}           only when asked for
 //
 // Without secrets by default: safe to share and to commit. The secrets (HCL registry, AI keys, passwords, TLS key,
@@ -25,11 +25,12 @@ const PASSPHRASE_MIN = 10;
 // certificate (a plain answer for the CLI, but never shared in clear)
 export const EXPORT_SECRET_KEYS = [...SECRET_KEYS, "TLS_KEY"];
 // The settings of the cloud views (their localStorage) that go in clear, and their credentials (only encrypted)
-export const CLOUD_KEYS = {aws: ["region", "name"], azure: ["resourceGroup", "name"], ovh: ["projectId", "region", "name"]};
+export const CLOUD_KEYS = {aws: ["region", "name"], azure: ["resourceGroup", "name"], ovh: ["projectId", "region", "name"], gcp: ["projectId", "region", "name"]};
 export const CLOUD_SECRET_KEYS = {
   aws: ["accessKeyId", "secretAccessKey", "sessionToken", "rhAuth", "rhClientId", "rhClientSecret", "rhcsToken"],
   azure: ["mode", "tenantId", "clientId", "clientSecret", "subscriptionId"],
   ovh: ["mode", "endpoint", "applicationKey", "applicationSecret", "consumerKey"],
+  gcp: ["mode", "key"],
 };
 // Mode fields are not secrets by themselves: a cloud is only exported when one of its real credentials is set
 const CLOUD_MODE_KEYS = ["rhAuth", "mode", "endpoint"];
@@ -90,8 +91,8 @@ export async function decryptSecrets(env, passphrase){
 /**
  * The configuration file, as an object (JSON.stringify it to save it).
  * @param {object} form          the answers of the page
- * @param {object} [o.cloud]     settings of the cloud views {aws, azure, ovh} (their localStorage); only CLOUD_KEYS go out
- * @param {object} [o.cloudSecrets] credentials typed in the cloud views {aws, azure, ovh}: only with includeSecrets
+ * @param {object} [o.cloud]     settings of the cloud views {aws, azure, ovh, gcp} (their localStorage); only CLOUD_KEYS go out
+ * @param {object} [o.cloudSecrets] credentials typed in the cloud views {aws, azure, ovh, gcp}: only with includeSecrets
  * @param {boolean} [o.includeSecrets] add the secrets, encrypted with o.passphrase
  */
 export async function exportConfig(form, {cloud = {}, cloudSecrets = {}, includeSecrets = false, passphrase = "", version = "", now = new Date()} = {}){
@@ -128,7 +129,7 @@ export function parseConfig(text){
   // preset is fine in the page (the file may have been exported before choosing a deployment)
   const errors = validateAnswers(file, {secrets: "include"}).filter(e => !/^preset is required/.test(e));
   if (file.cloud) for (const [name, v] of Object.entries(file.cloud)) {
-    if (!CLOUD_KEYS[name]) errors.push(`cloud.${name} is not known (aws, azure or ovh)`);
+    if (!CLOUD_KEYS[name]) errors.push(`cloud.${name} is not known (aws, azure, ovh or gcp)`);
     else if (!v || typeof v !== "object") errors.push(`cloud.${name} must be an object`);
     else for (const [k, x] of Object.entries(v)) if (!CLOUD_KEYS[name].includes(k) || typeof x !== "string") errors.push(`cloud.${name}.${k} is not a known setting`);
   }
@@ -179,7 +180,7 @@ export function diffConfig(before, after, beforeCloud = {}, cloud = {}, cloudSec
 
 // Credentials typed in the cloud views, kept only in memory (never in storage): the export reads them, and an import
 // hands them to the view when it opens
-const live = {aws: null, azure: null, ovh: null}, pending = {aws: null, azure: null, ovh: null};
+const live = {aws: null, azure: null, ovh: null, gcp: null}, pending = {aws: null, azure: null, ovh: null, gcp: null};
 // the view calls it from an effect, after its first render: the imported credentials are then forgotten
 export const setLiveCloudSecrets = (name, creds) => { live[name] = creds; pending[name] = null; };
 export const liveCloudSecrets = () => ({...live});

@@ -3,8 +3,8 @@
 # Tools of the cloud functions in WSL (linux x86_64), at the versions of the container image (Dockerfile ARGs).
 # name version kind url sha256 [member]   ({v} = version). Checksums: the vendors' published SHA-256 (Node.js
 # SHASUMS256.txt, dl.k8s.io .sha256, get.helm.sh .sha256sum, eksctl_checksums.txt, the ROSA release asset digest,
-# mirror.openshift.com sha256sum.txt) and, for the AWS CLI (it publishes only a PGP signature), the SHA-256 of the
-# downloaded zip. Update together with the Dockerfile.
+# mirror.openshift.com sha256sum.txt) and, for the AWS CLI (it publishes only a PGP signature) and the Google Cloud CLI,
+# the SHA-256 of the downloaded archive. Update together with the Dockerfile.
 node    22.21.0 txz    https://nodejs.org/dist/v{v}/node-v{v}-linux-x64.tar.xz 71a04f4b9144870c9407b8019fe912514229e50246bc706862eded3ac8e9025d
 kubectl 1.35.5  bin    https://dl.k8s.io/release/v{v}/bin/linux/amd64/kubectl 90f75ea6ecc9ea5633262e1c0b83a40560003b30fc94a04cb099404fcef0c224
 helm    4.3.1   tgz    https://get.helm.sh/helm-v{v}-linux-amd64.tar.gz 0403a88ae20913d11b10a2467b50087721fea7581736da6b9d3992f5357fe54b linux-amd64/helm
@@ -12,4 +12,5 @@ eksctl  0.231.0 tgz    https://github.com/eksctl-io/eksctl/releases/download/v{v
 rosa    1.2.66  zip    https://github.com/openshift/rosa/releases/download/v{v}/rosa_linux_amd64.zip 9622812acbd3b21a5247aa0c3cc47309dda1f9a9d43d902dc497e56f9bda3c00 rosa
 oc      4.19.50 tgz    https://mirror.openshift.com/pub/openshift-v4/x86_64/clients/ocp/{v}/openshift-client-linux.tar.gz 3a85a27228802851c7baeda10e436a493ea444b09df895b6a3a4399ec80c09b9 oc
 aws     2.38.2  awscli https://awscli.amazonaws.com/awscli-exe-linux-x86_64-{v}.zip 16a4d39d60b631d884f1260fd7755b72daef15baf6cac21131c6c71676164b37
+gcloud  594.0.1 gcloud https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-{v}-linux-x86_64.tar.gz 8fc798fd0638428551f80277a568112d08afcf9cafd967d1cf39ae0918df2a1d
 # azure-cli 2.93.0

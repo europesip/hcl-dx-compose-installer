@@ -11,7 +11,7 @@ export const FILE_KEYS = ["exported", "cloud", "encryptedSecrets"];
 
 const UI_ONLY = ["envConfirmed"];   // state of the pages, not an answer
 const ENUMS = {
-  envSource: ["", "own", "wsl", "linux", "aws", "azure", "ovh"], awsKind: ["ec2", "eks", "rosa"], azureKind: ["vm", "aks"], ovhKind: ["instance", "mks"], platform: ["kubernetes", "openshift", "poc"],
+  envSource: ["", "own", "wsl", "linux", "aws", "azure", "ovh", "gcp"], awsKind: ["ec2", "eks", "rosa"], azureKind: ["vm", "aks"], ovhKind: ["instance", "mks"], gcpKind: ["vm", "gke"], platform: ["kubernetes", "openshift", "poc"],
   INGRESS_KIND: ["traefik", "nginx", "other"], TRAEFIK_SERVICE: ["LoadBalancer", "NodePort", "ClusterIP"], helm: ["3", "4"], preset: ["all", "custom", "webinar", "basic"],
   dir: ["openldap", "ldap", "ad", "none"], db: ["postgres", "oracle", "none"], IQ_LLM: ["claude", "qwen"],
   LLM_PROVIDER: ["openrouter", "bedrock", "anthropic"], openbaoMode: ["install", "existing"], DX_RUNTIME: ["compose", "core"],
@@ -78,7 +78,7 @@ export function schema(){
   }
   // An exported configuration (#66, docs/config-file.md) may carry these too: they are not answers and generate ignores them
   properties.exported = {type: "object", description: "Exported configuration: which installer wrote the file and when ({by, at})"};
-  properties.cloud = {type: "object", description: "Exported configuration: the settings of the page's cloud views, without credentials ({aws: {region, name}, azure: {resourceGroup, name}, ovh: {projectId, region, name}})"};
+  properties.cloud = {type: "object", description: "Exported configuration: the settings of the page's cloud views, without credentials ({aws: {region, name}, azure: {resourceGroup, name}, ovh: {projectId, region, name}, gcp: {projectId, region, name}})"};
   properties.encryptedSecrets = {type: "object", description: "Exported configuration: the secrets, encrypted with a passphrase (AES-GCM, key from PBKDF2-SHA256); only the web page decrypts them"};
   return {$schema: "https://json-schema.org/draft/2020-12/schema", $id: `https://github.com/europesip/hcl-dx-compose-installer/headless/answers-v${SCHEMA_VERSION}.json`,
     title: "DX Installer Wizard answers", type: "object", additionalProperties: false, required: ["preset"], properties};

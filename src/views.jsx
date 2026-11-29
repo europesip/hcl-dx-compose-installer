@@ -192,6 +192,7 @@ export function EnvCreate({t, form, set, go, back}){
         <Choice selected={pick === "linux"} onClick={() => set({envSource: "linux"})} icon={<IconLinux />} title={t.cLinux}>{t.cLinuxT}</Choice>
         <Choice selected={pick === "aws"} onClick={() => set({envSource: "aws"})} icon={<IconCloud />} title={t.cAws}>{t.cAwsT}</Choice>
         <Choice selected={pick === "azure"} onClick={() => set({envSource: "azure"})} icon={<IconCloud />} title={t.cAzure}>{t.cAzureT}</Choice>
+        <Choice selected={pick === "gcp"} onClick={() => set({envSource: "gcp"})} icon={<IconCloud />} title={t.cGcp}>{t.cGcpT}</Choice>
         <Choice selected={pick === "ovh"} onClick={() => set({envSource: "ovh"})} icon={<IconCloud />} title={t.cOvh}>
           {t.cOvhT}
           <span className="mt-3 block" title={t.ovhSovT}><Badge tone="blue"><EuFlag className="mr-1.5 h-3 w-[1.125rem]" />{t.ovhSovBadge}</Badge></span>
@@ -803,7 +804,7 @@ export function summaryRows(t, form, gen, lang){
   const s = gen.s, d = depsOf(form);
   const stages = [...new Set((gen.webinar ? gen.demo : gen.steps).map(x => x.stage))].map(n => stageLabel(n, lang));
   return [
-    [t.sumEnv, (t.envNames[form.envSource] || "—") + (form.envSource === "aws" ? ` (${form.awsKind.toUpperCase()})` : form.envSource === "azure" ? ` (${form.azureKind === "aks" ? "AKS" : "VM + k3s"})` : form.envSource === "ovh" ? ` (${form.ovhKind === "mks" ? "MKS" : "instance + k3s"})` : "")],
+    [t.sumEnv, (t.envNames[form.envSource] || "—") + (form.envSource === "aws" ? ` (${form.awsKind.toUpperCase()})` : form.envSource === "azure" ? ` (${form.azureKind === "aks" ? "AKS" : "VM + k3s"})` : form.envSource === "ovh" ? ` (${form.ovhKind === "mks" ? "MKS" : "instance + k3s"})` : form.envSource === "gcp" ? ` (${form.gcpKind === "gke" ? "GKE" : "VM + k3s"})` : "")],
     [t.sumDeploy, t.deployNames[form.preset] || "—"],
     [t.rtTitle, form.DX_RUNTIME === "core" ? t.rtCore : t.rtCompose],
     [t.sumHost, `https://${s.DX_HOST || "—"}`],

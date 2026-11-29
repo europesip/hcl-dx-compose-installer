@@ -136,7 +136,7 @@ func (s *server) proxy(target *url.URL, token string) http.Handler {
 
 // info: /api/info of the server in WSL when it runs, plus "desktop"; without it, the cloud functions are off.
 func (s *server) info(w http.ResponseWriter, r *http.Request) {
-	out := map[string]any{"version": Version, "aws": false, "azure": false, "ovh": false}
+	out := map[string]any{"version": Version, "aws": false, "azure": false, "ovh": false, "gcp": false}
 	if target, token := s.bm.target(); target != nil {
 		req, _ := http.NewRequestWithContext(r.Context(), "GET", target.String()+"/api/info", nil)
 		req.Header.Set("X-DXI-Token", token)

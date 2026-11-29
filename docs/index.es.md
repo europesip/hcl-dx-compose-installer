@@ -31,7 +31,7 @@ réplicas, alta disponibilidad, bastionado) que quedan fuera de su alcance.
                            values · secretos · BUILD-INFO.txt     etapas 0-5 + extras, comprobación tras cada paso
 ```
 
-1. **Respuestas.** Dónde instalar (tu clúster, un PC con WSL2, una máquina Linux, AWS EC2/EKS/ROSA, Azure VM/AKS, OVHcloud instancia/MKS), qué instalar
+1. **Respuestas.** Dónde instalar (tu clúster, un PC con WSL2, una máquina Linux, AWS EC2/EKS/ROSA, Azure VM/AKS, OVHcloud instancia/MKS, Google Cloud VM/GKE), qué instalar
    (*Todo*, *Personalizado* o *Webinar*), los nombres y las credenciales.
 2. **Carpeta generada.** Todo se genera **en tu navegador** (o en tu proceso de Node, en headless): ninguna credencial
    se envía a ningún servidor. La carpeta es autosuficiente: cada fichero ya está relleno.
@@ -60,7 +60,7 @@ réplicas, alta disponibilidad, bastionado) que quedan fuera de su alcance.
 | Pieza | Qué es |
 |---|---|
 | Página web | React + Tailwind CSS, inglés y español; genera la carpeta en el navegador |
-| Servidor | Node: sirve la página y ejecuta los scripts de AWS, Azure y OVHcloud (crear/borrar) con la salida en directo (solo si se usan) |
+| Servidor | Node: sirve la página y ejecuta los scripts de AWS, Azure, OVHcloud y Google Cloud (crear/borrar) con la salida en directo (solo si se usan) |
 | Motor | `src/engine/` + `src/bundle.js`: ficheros, pasos, `install.sh`, RUNBOOK |
 | Headless | `src/headless.js` + `bin/dx-installer.mjs`: el motor sin la página ([Modo headless](headless.es.md)) |
 | Empaquetado | Imagen `ghcr.io/europesip/hcl-dx-compose-installer` y chart de Helm `oci://ghcr.io/europesip/charts/hcl-dx-compose-installer` |
