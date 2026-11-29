@@ -7,6 +7,28 @@ To go back to an earlier release, run its image (`ghcr.io/europesip/hcl-dx-compo
 with `image.tag` set to that version if you pinned it). The new options are off by default: without them, the generated
 installation is the same as in 2.0.x.
 
+## 2.18.2 · 2026-11-29
+
+### Added
+
+- **Ready for community contributions (#91).** New [CONTRIBUTING.md](CONTRIBUTING.md) (Spanish:
+  [CONTRIBUTING.es.md](CONTRIBUTING.es.md)): setup (Node 22 or later, Go for the desktop app), `npm test`, build,
+  golden test, UI and desktop end-to-end tests, the issue → spec → pull request flow, commits, SPDX headers, never
+  committing secrets, the product name rule ("DX Installer Wizard, by EUROPESIP") and the HCL trademark notice.
+  Contributions are accepted under `AGPL-3.0-only` with the section 7 permission of NOTICE.
+- **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** (Contributor Covenant 2.1, contact info@europesip.com) and
+  **[SECURITY.md](SECURITY.md)** (EN/ES): vulnerabilities are reported privately, through GitHub private
+  vulnerability reporting or info@europesip.com, never in a public issue.
+- README EN/ES: a **Contributing** section. The pull request template, the issue forms and the issue chooser link
+  CONTRIBUTING and SECURITY.
+
+### Licence
+
+- `LICENSE` is the official GNU AGPL-3.0 text, byte for byte (checked against https://www.gnu.org/licenses/agpl-3.0.txt),
+  so GitHub detects the licence as **AGPL-3.0**. The copyright line and the additional permission under section 7
+  (generated output) stay in NOTICE. The licence terms do not change. The installer itself is unchanged in this
+  release.
+
 ## 2.18.1 · 2026-11-29
 
 ### Fixed
