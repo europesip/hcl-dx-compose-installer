@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // "Use another image registry" · scope "All images and charts" (#51): a full mirror, for air-gapped installations.
 //

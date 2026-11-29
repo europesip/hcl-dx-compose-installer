@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (c) 2026 EUROPESIP
 # Creates an OVHcloud Managed Kubernetes Service (MKS) cluster ready for the HCL DX Compose installation (the OVHcloud
 # counterpart of ../aws/eks-create.sh and ../azure/aks-create.sh):

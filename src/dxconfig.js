@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // DX settings of the Advanced section (#3): the time zone of the DX containers and the HCL prerequisites checker.
 // Both are values of the HCL charts (hcl-dx-deployment 2.50.0, CF239):

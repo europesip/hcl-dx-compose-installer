@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Azure options: sizes, approximate prices and the time each one takes to create.
 // Prices: pay as you go, Linux, West Europe, USD, November 2026 (Azure retail prices), without taxes or data transfer.

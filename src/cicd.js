@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Advanced CI/CD (optional, off by default, not on OpenShift yet): OpenBao + External Secrets Operator (the
 // secrets manager), Argo CD (GitOps) and the DX Delivery Operator, installed in their own

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Unit tests (node --test) of the OVHcloud targets (#64, 2.16.0): estimates, the scripts, the API client and the
 // headless answers.
@@ -29,7 +29,7 @@ test("scripts: valid bash, SPDX header, executable, names checked first", () => 
   for (const n of names) {
     const text = readFileSync(DIR + n, "utf8");
     if (n.endsWith(".sh")) execFileSync("bash", ["-n", DIR + n]);
-    assert.match(text, /SPDX-License-Identifier: MIT/, n);
+    assert.match(text, /SPDX-License-Identifier: AGPL-3.0-only/, n);
     const exec = (statSync(DIR + n).mode & 0o111) !== 0;
     assert.equal(exec, !["lib.sh", "instance-userdata.sh"].includes(n), `${n} executable bit`);
     if (/-(create|destroy)\.sh$/.test(n)) assert.match(text, /check_name\s*\n\s*whoami_ovh/, `${n} checks the name and the credentials first`);

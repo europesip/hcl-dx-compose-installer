@@ -4,7 +4,7 @@
 
 Typing access credentials for the cloud or other systems (the HCL registry, OpenRouter, Red Hat, AWS, Azure, OVHcloud…) is **always a
 security risk**, all the more in a third-party product such as this wizard. At EUROPESIP we are aware of it. That is
-why the code of the installer is **public and open source** ([MIT](https://github.com/europesip/hcl-dx-compose-installer/blob/main/LICENSE)): anyone can check what it does with each
+why the code of the installer is **public and open source** ([AGPL-3.0](https://github.com/europesip/hcl-dx-compose-installer/blob/main/LICENSE)): anyone can check what it does with each
 value, and that nothing is sent or stored anywhere it should not be.
 
 ## Where each value goes

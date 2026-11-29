@@ -111,7 +111,7 @@ script in Word and PDF.
 Typing credentials for the cloud or other systems (HCL registry, OpenRouter, Red Hat, AWS, Azure, OVHcloud) is always a risk, all the
 more in a third-party tool. We know, and that is why:
 
-- **The code is public and open source** (MIT): anyone can check that credentials are not sent or stored anywhere.
+- **The code is public and open source** (AGPL-3.0): anyone can check that credentials are not sent or stored anywhere.
 - **The installation is generated in your browser.** Registry, OpenRouter and password values never leave it; they go
   into the scripts of your zip.
 - **AWS, Azure, OVHcloud and Red Hat credentials go only to your own installer**, for the operation you ask for: never to disk or logs.
@@ -157,9 +157,15 @@ Contributions are welcome: open an issue or a pull request.
 
 ## Licence and contact
 
-[MIT](LICENSE) · [NOTICE](NOTICE). HCL, HCL Digital Experience and HCL DX Compose are trademarks of HCL Technologies;
-this project is not an HCL product.
+Copyright (c) 2026 EUROPESIP (Europe SIP Communications, S.L.). Licensed under the
+[GNU Affero General Public License v3.0 only](LICENSE) (`AGPL-3.0-only`) · [NOTICE](NOTICE). Releases up to 2.16.0
+were published under the MIT License and stay under it. HCL, HCL Digital Experience and HCL DX Compose are trademarks
+of HCL Technologies; this project is not an HCL product.
 
-**Attribution:** any copy or redistribution of this code, modified or not (also when it is reworked with AI tools), must keep the copyright notice (`Copyright (c) 2026 EUROPESIP`) and the MIT licence text.
+**What the AGPL means for you:** using the installer (the image, the chart or the desktop app) for your own
+installations does not oblige you to publish anything. If you modify it and distribute it, or offer the modified version to
+other people over a network, you must publish your source code under the same licence.
+
+**Attribution:** any copy or redistribution of this code, modified or not (also when it is reworked with AI tools), must keep the copyright notice (`Copyright (c) 2026 EUROPESIP`), the AGPL-3.0 licence text and the NOTICE file.
 
 **EUROPESIP** · https://www.europesip.com · info@europesip.com

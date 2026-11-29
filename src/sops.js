@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // The base secrets of the webinar as in the webinar of 2026-11-12 (#17), output layer (the engine stays as the
 // golden test expects):

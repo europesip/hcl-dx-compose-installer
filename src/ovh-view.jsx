@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // OVHcloud: estimate, credentials (API keys of an application, or the ovh.conf of the installer when it allows it),
 // create the environment in a Public Cloud project (the installer server runs server/ovh/*.sh and streams their

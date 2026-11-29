@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Robustness of the generated scripts (output layer, the engine stays as the golden test expects):
 //   - downloads are retried: GitHub releases, Helm repositories and registries sometimes answer 503/504 for a while

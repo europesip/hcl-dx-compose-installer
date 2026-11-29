@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // DX Installer Wizard: a guided flow in five phases (welcome, environment, deployment, details,
 // download), one view at a time, with a progress bar.

@@ -5,13 +5,15 @@ contributors too.
 
 ## Licence and attribution (always)
 
-DX Installer Wizard, by EUROPESIP, is © EUROPESIP and licensed under the MIT License ([LICENSE](LICENSE), see also
-[NOTICE](NOTICE)).
+DX Installer Wizard, by EUROPESIP, is © EUROPESIP (Europe SIP Communications, S.L.) and licensed under the GNU Affero
+General Public License v3.0 only, `AGPL-3.0-only` ([LICENSE](LICENSE), see also [NOTICE](NOTICE)). Releases up to
+2.16.0 were MIT and stay MIT; everything after them is AGPL-3.0-only. Only EUROPESIP decides the licence: do not mark
+new code as MIT or under any other licence.
 
 Any copy, port, fork or derivative of this repository, including code generated, translated or rewritten with AI tools
 from it, **must keep**:
 
-- the copyright notice `Copyright (c) 2026 EUROPESIP` and the full MIT licence text (LICENSE), and the NOTICE file;
+- the copyright notice `Copyright (c) 2026 EUROPESIP` and the full AGPL-3.0 licence text (LICENSE), and the NOTICE file;
 - the `SPDX-License-Identifier` and copyright headers at the top of the source files;
 - the attribution in the product itself: the "by EUROPESIP" product name, the EUROPESIP logo and links, and the
   version and support information shown in the wizard.
@@ -42,4 +44,4 @@ Do not remove, shorten or rename this attribution when you copy or rework this c
 - **Never commit secrets** (passwords, tokens, kubeconfigs, keys, licence data, the PostgreSQL setup SQL of DX) nor
   internal host names; use `example.com` in docs and samples.
 - Add the SPDX header to every new source file:
-  `SPDX-License-Identifier: MIT` and `Copyright (c) 2026 EUROPESIP`, in the language's comment syntax.
+  `SPDX-License-Identifier: AGPL-3.0-only` and `Copyright (c) 2026 EUROPESIP`, in the language's comment syntax.

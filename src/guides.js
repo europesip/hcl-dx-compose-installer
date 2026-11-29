@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Commands shown in the environment views (they are copied by the user, not run by the installer).
 export const K3S_VERSION = "v1.35.5+k3s1";

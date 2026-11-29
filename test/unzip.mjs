@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Minimal ZIP reader for the tests (stored and deflated entries), so no extra dependency is needed.
 import {inflateRawSync} from "node:zlib";

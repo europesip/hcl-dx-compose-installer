@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (c) 2026 EUROPESIP
 # Deletes everything ec2-create.sh created for NAME (tag dx-installer=NAME): the instance and its
 # disk, the security group, the key pair and the VPC if it was created for this environment (tag dx-installer=NAME).

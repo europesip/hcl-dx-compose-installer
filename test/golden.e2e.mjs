@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Golden test against the configuration wizard of hcl-dx-compose-labs (docs/index.html, frozen since
 // installer 2.0.0): for the same state, the engine of the installer must still produce the same lab

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Unit tests of the directory choice (#52, src/directory.js): the OpenLDAP of the labs (demo, unchanged), an existing
 // LDAP and Microsoft Active Directory, in the wizard and in headless mode.

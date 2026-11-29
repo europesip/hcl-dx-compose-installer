@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (c) 2026 EUROPESIP
 # Deletes the MKS cluster dx-installer-NAME of the Public Cloud project OVH_PROJECT_ID and everything mks-create.sh
 # made for it: first, inside the cluster, the Traefik load balancer (and its floating IP) and every persistent volume

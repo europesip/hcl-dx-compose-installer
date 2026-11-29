@@ -11,7 +11,7 @@ No. It is meant for **proofs of concept, development and test environments**. Fo
 are needed; EUROPESIP and HCL partners offer that as a service.
 
 **Is it open source?**
-Yes, under the [MIT licence](https://github.com/europesip/hcl-dx-compose-installer/blob/main/LICENSE). HCL DX Compose itself is an HCL product: you need your own HCL
+Yes, under the [GNU AGPL-3.0 licence](https://github.com/europesip/hcl-dx-compose-installer/blob/main/LICENSE). HCL DX Compose itself is an HCL product: you need your own HCL
 account to download its images and charts from hclcr.io.
 
 **What do I need?**

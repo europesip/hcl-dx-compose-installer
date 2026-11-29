@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Compatibility of a generated folder with what is already in the cluster (issue #2; output layer, the engine stays
 // as the golden test expects). A folder is kept to rebuild a demo or a PoC weeks later, when the cluster may run newer

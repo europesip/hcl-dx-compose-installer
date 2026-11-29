@@ -1,9 +1,13 @@
 DX Installer Wizard (for HCL DX Compose) · by EuropeSIP
-Copyright 2026 EUROPESIP (https://www.europesip.com) · MIT License (see LICENSE)
+Copyright (c) 2026 EUROPESIP (Europe SIP Communications, S.L.) (https://www.europesip.com)
+Licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only, see LICENSE).
+
+Releases up to and including 2.16.0 were published under the MIT License and stay under it; the
+AGPL-3.0-only licence applies from the first release after 2.16.0 (decision of 29 November 2026).
 
 The generation engine (src/engine/core.js) and the lab files it contains come from the
 configuration wizard of HCL DX Compose Labs (https://github.com/europesip/hcl-dx-compose-labs),
-also by EUROPESIP.
+also by EUROPESIP (same copyright holder), which keeps its own licence.
 
 Third-party material:
 - React, React DOM, Tailwind CSS, docx and Vite (MIT) build the page; Node.js runs the server.

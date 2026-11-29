@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Export and import of the configuration (#66): a button in the header and its dialog (src/config-file.js does the work).
 import {useRef, useState} from "react";

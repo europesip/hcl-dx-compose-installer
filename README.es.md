@@ -112,7 +112,7 @@ practiques sus laboratorios en tu propio entorno: `prepare.sh` antes de la sesi�
 Introducir credenciales de la nube o de otros sistemas (registro de HCL, OpenRouter, Red Hat, AWS, Azure, OVHcloud) siempre es un riesgo,
 y más en una herramienta de terceros. Lo sabemos, y por eso:
 
-- **El código es público y de código abierto** (MIT): cualquiera puede comprobar que las credenciales no se envían ni se guardan
+- **El código es público y de código abierto** (AGPL-3.0): cualquiera puede comprobar que las credenciales no se envían ni se guardan
   en ninguna parte.
 - **La instalación se genera en tu navegador.** Los valores del registro, de OpenRouter y las contraseñas no salen de
   él; van a los scripts de tu zip.
@@ -160,9 +160,15 @@ Las contribuciones son bienvenidas: abre un issue o un pull request.
 
 ## Licencia y contacto
 
-[MIT](LICENSE) · [NOTICE](NOTICE). HCL, HCL Digital Experience y HCL DX Compose son marcas de HCL Technologies; este
-proyecto no es un producto de HCL.
+Copyright (c) 2026 EUROPESIP (Europe SIP Communications, S.L.). Licencia
+[GNU Affero General Public License v3.0 only](LICENSE) (`AGPL-3.0-only`) · [NOTICE](NOTICE). Las versiones hasta la
+2.16.0 se publicaron con licencia MIT y la mantienen. HCL, HCL Digital Experience y HCL DX Compose son marcas de HCL
+Technologies; este proyecto no es un producto de HCL.
 
-**Atribución:** cualquier copia o redistribución de este código, modificado o no (también si se rehace con herramientas de IA), debe mantener el aviso de copyright (`Copyright (c) 2026 EUROPESIP`) y el texto de la licencia MIT.
+**Qué significa la AGPL para ti:** usar el instalador (la imagen, el chart o la aplicación de escritorio) para tus
+propias instalaciones no te obliga a publicar nada. Si lo modificas y lo distribuyes, o ofreces la versión
+modificada a otras personas a través de la red, debes publicar tu código fuente con la misma licencia.
+
+**Atribución:** cualquier copia o redistribución de este código, modificado o no (también si se rehace con herramientas de IA), debe mantener el aviso de copyright (`Copyright (c) 2026 EUROPESIP`), el texto de la licencia AGPL-3.0 y el fichero NOTICE.
 
 **EUROPESIP** · https://www.europesip.com · info@europesip.com

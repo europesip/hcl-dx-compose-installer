@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (c) 2026 EUROPESIP
 # Deletes everything vm-create.sh created for NAME in the resource group RESOURCE_GROUP (tag dx-installer=NAME): the
 # virtual machine and its disk, the network interface, the public IP, the network security group and the virtual

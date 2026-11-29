@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Azure: estimate, sign-in (a service principal, or the Azure CLI login of the installer when it allows it), create
 // the environment in a resource group (the installer server runs server/azure/*.sh and streams their output), use it

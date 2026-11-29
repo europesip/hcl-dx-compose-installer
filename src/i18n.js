@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Texts of the interface, English and Spanish. The first language is the browser's.
 export function detectLang(){
@@ -325,7 +325,7 @@ export const TEXTS = {
       },
       more: "Security of the installer",
     },
-    footer: "Open source (MIT)", footerHcl: "HCL, HCL Digital Experience and HCL DX Compose are trademarks of HCL Technologies. This is not an HCL product.",
+    footer: "Open source (AGPL-3.0)", footerHcl: "HCL, HCL Digital Experience and HCL DX Compose are trademarks of HCL Technologies. This is not an HCL product.",
   },
   es: {
     app: "DX Installer Wizard", by: "de EuropeSIP",
@@ -643,6 +643,6 @@ export const TEXTS = {
       },
       more: "Seguridad del instalador",
     },
-    footer: "Código abierto (MIT)", footerHcl: "HCL, HCL Digital Experience y HCL DX Compose son marcas de HCL Technologies. Esto no es un producto de HCL.",
+    footer: "Código abierto (AGPL-3.0)", footerHcl: "HCL, HCL Digital Experience y HCL DX Compose son marcas de HCL Technologies. Esto no es un producto de HCL.",
   },
 };

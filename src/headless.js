@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Headless mode (#23): the engine of the wizard without its web UI, for Node (a Backstage scaffolder action, a CI job,
 // a script). It takes the answers of the wizard (the same keys as the form, src/state.js DEFAULTS) and returns exactly

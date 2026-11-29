@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Traefik, the Ingress controller installed by default (2.14.0). Output layer: the engine (src/engine/core.js) is frozen.
 //

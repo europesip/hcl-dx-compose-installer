@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (c) 2026 EUROPESIP
 """Minimal client of the OVHcloud API and of the OpenStack APIs of a Public Cloud project, for the OVH scripts of the
 DX Installer Wizard (standard library only: no SDK, no OpenStack CLI).

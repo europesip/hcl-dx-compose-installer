@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Unit tests (node --test) of #66: export and import of the configuration (src/config-file.js), in the answers format of
 // the headless mode, with the secrets encrypted with a passphrase.

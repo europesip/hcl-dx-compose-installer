@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (c) 2026 EUROPESIP
 # Creates ONE EC2 instance with k3s, Longhorn and the StorageClasses dx-deploy-rwo / dx-deploy-rwx,
 # ready for the HCL DX Compose installation. Everything it creates carries the tag dx-installer=NAME,

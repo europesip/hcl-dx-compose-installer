@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Unit tests (node --test) of the cluster check of the generated install.sh (src/retry.js, issue #34): it must work
 // with a kubeconfig and inside a Pod with only the in-cluster ServiceAccount, where "kubectl version" fails.

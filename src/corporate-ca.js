@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Corporate CAs (output layer; the engine stays as the frozen wizard). Whenever the installation includes the lab
 // OpenLDAP and/or PostgreSQL, they come with SSL, as a corporate directory and a corporate database would:

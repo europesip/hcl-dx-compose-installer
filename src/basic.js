@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Preset "basic" (#32), headless only: a simple test portal in the same cluster, as Lab 1 (DX Compose with Derby, no
 // directory, no external database, no IQ, no Search), meant to be installed unattended by a Job (the HCL DX plugin of

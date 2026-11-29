@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // How much CPU and memory the chosen installation asks the cluster for (Kubernetes requests), split into the HCL
 // software and the third-party prerequisites and extras. Measured on the lab cluster (DX Compose CF239, 2026-11-08):

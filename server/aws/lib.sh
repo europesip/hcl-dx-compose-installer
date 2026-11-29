@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (c) 2026 EUROPESIP
 # Shared helpers of the AWS scripts of the DX Installer Wizard.
 # The scripts run in the installer pod (the web page starts them and shows their output) or on
