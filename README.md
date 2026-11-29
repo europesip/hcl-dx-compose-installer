@@ -162,6 +162,8 @@ Copyright (c) 2026 EUROPESIP (Europe SIP Communications, S.L.). Licensed under t
 were published under the MIT License and stay under it. HCL, HCL Digital Experience and HCL DX Compose are trademarks
 of HCL Technologies; this project is not an HCL product.
 
+**The files it generates are yours:** the `dx-install/` folder, its scripts, values and RUNBOOK can be used, changed and shared under any terms you choose (additional permission in [NOTICE](NOTICE)).
+
 **What the AGPL means for you:** using the installer (the image, the chart or the desktop app) for your own
 installations does not oblige you to publish anything. If you modify it and distribute it, or offer the modified version to
 other people over a network, you must publish your source code under the same licence.

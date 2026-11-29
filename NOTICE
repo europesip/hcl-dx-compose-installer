@@ -5,6 +5,13 @@ Licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-o
 Releases up to and including 2.16.0 were published under the MIT License and stay under it; the
 AGPL-3.0-only licence applies from the first release after 2.16.0 (decision of 29 November 2026).
 
+Additional permission under GNU AGPL version 3 section 7 (generated output):
+The files that the DX Installer Wizard generates for you (for example the dx-install/ folder, its scripts,
+Helm values, RUNBOOK, configuration exports and the webinar script) are yours. You may use, modify, copy and
+distribute them for any purpose and under any terms you choose, even if they contain text, templates or code
+copied from this program by the generator. This permission does not apply to the DX Installer Wizard itself
+(its source code, container image, chart and desktop app), which stays under AGPL-3.0-only.
+
 The generation engine (src/engine/core.js) and the lab files it contains come from the
 configuration wizard of HCL DX Compose Labs (https://github.com/europesip/hcl-dx-compose-labs),
 also by EUROPESIP (same copyright holder), which keeps its own licence.
