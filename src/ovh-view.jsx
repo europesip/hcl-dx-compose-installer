@@ -12,6 +12,7 @@ import {JobPanel, Ready} from "./aws-view.jsx";
 import {FULL, fmt} from "./resources.js";
 import {SecurityNote} from "./security.jsx";
 import {setLiveCloudSecrets, takePendingCloudSecrets} from "./config-file.js";
+import {DesktopCloudCard} from "./desktop-view.jsx";
 
 const load = () => { try { return JSON.parse(localStorage.getItem("dxi-ovh") || "{}"); } catch { return {}; } };
 const save = v => { try { localStorage.setItem("dxi-ovh", JSON.stringify(v)); } catch { /* */ } };
@@ -144,7 +145,7 @@ export function EnvOvh({t, lang, form, set, go, back, info}){
         })}
       </div>
 
-      {noServer ? (
+      {noServer && info && info.desktop ? <DesktopCloudCard lang={lang} /> : noServer ? (
         <Card className="mt-5">
           <Callout tone="info">{t.ovhNoBackend}</Callout>
           <Code {...{copyLabel: t.copy, copiedLabel: t.copied}}>{`git clone https://github.com/europesip/hcl-dx-compose-installer.git && cd hcl-dx-compose-installer/server/ovh\n# ~/.ovh.conf (application key, secret and consumer key)\nNAME=${p.name} OVH_PROJECT_ID=<project id> REGION=${p.region} ./${kind === "mks" ? "mks" : "instance"}-create.sh\nNAME=${p.name} OVH_PROJECT_ID=<project id> REGION=${p.region} ./${kind === "mks" ? "mks" : "instance"}-destroy.sh   # ${lang === "es" ? "al terminar" : "when you finish"}`}</Code>

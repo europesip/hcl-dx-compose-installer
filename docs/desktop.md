@@ -1,0 +1,112 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (c) 2026 EUROPESIP -->
+# Desktop app for Windows
+
+**English** · [Español](desktop.es.md) · [README](https://github.com/europesip/hcl-dx-compose-installer#readme)
+
+**DX Installer Wizard, by EUROPESIP** as a Windows app (issue #61): a double click instead of `docker run`. It is the
+same page and the same engine as the web installer, inside its own window.
+
+![The desktop app with the cloud functions running in WSL 2](images/desktop-cloud-running.png)
+
+## What runs where
+
+| Part | Where it runs | Needs |
+|------|---------------|-------|
+| The page and the generation of the installation (the `dx-install` folder, the zip, RUNBOOK.md, the Word script) | Inside the app | Nothing else (WebView2, part of Windows 10 and 11) |
+| Creating an environment in AWS, Azure or OVHcloud (the *In the cloud* screens) | The installer's own server and bash scripts, started on demand **inside the WSL 2 distribution** of Windows | WSL 2 with a Linux distribution (Ubuntu by default) |
+| Running the installation (`install.sh`) | A WSL terminal opened by the app in the folder you saved | WSL 2, and a cluster reachable from it |
+
+The app **installs nothing in Windows by itself**. When WSL is missing, the panel at the top shows the command to
+run (`wsl --install`, as administrator, then restart Windows) and a **Check again** button.
+
+## Install
+
+1. Download `dx-installer-wizard-setup-windows-amd64.exe` from the
+   [releases](https://github.com/europesip/hcl-dx-compose-installer/releases) (or the portable
+   `dx-installer-wizard-windows-amd64.exe`).
+2. Run it. It installs for your user only, without administrator rights, into
+   `%LOCALAPPDATA%\Programs\DX Installer Wizard`, with a Start menu shortcut and an entry in *Installed apps*.
+
+> Until the Authenticode signature is enabled in the release pipeline, Windows SmartScreen may warn that the publisher
+> is unknown (*More info › Run anyway*). The signed builds show **Europe SIP Communications, S.L.**
+
+## Generate the installation
+
+Walk the page as in the web installer. On the **Download** page:
+
+- Every download (the zip, RUNBOOK.md, the Word script, the cloud scripts, a kubeconfig) opens the Windows **Save as**
+  dialog.
+- **Save as a folder…** unpacks `dx-install/` into the folder you choose (never over an existing `dx-install`).
+- **Run install.sh in WSL** (or `prepare.sh` for the webinar) opens a WSL terminal in that folder. Keep it open until
+  the installation ends.
+
+## The cloud functions (WSL 2)
+
+The panel **Cloud functions (WSL 2)** shows the distribution the app uses: the default one when it is WSL 2, otherwise
+the first WSL 2 one (never Docker Desktop's own). **Start the cloud functions**:
+
+1. writes the server bundle (`server/`, its AWS, Azure and OVHcloud scripts) and copies it into
+   `~/.dx-installer-wizard/app/<version>` in the distribution;
+2. installs the tools that are missing into `~/.dx-installer-wizard/tools` (no `sudo`): Node.js, kubectl, helm,
+   eksctl, rosa, oc and the AWS CLI, at the versions of the container image and checked against the SHA-256 in
+   `desktop/wsl/tools.lock`. A tool already in the distribution's PATH is used as it is. The first time it downloads
+   about 400 MB (about 0.9 GB on disk); then it starts in seconds;
+3. starts the server on `127.0.0.1` with a random port and a token that only the app knows, and the *In the cloud*
+   screens use it.
+
+The **Azure CLI** has no single-file download: it goes into a Python virtual environment when `python3-venv` is in
+the distribution (`sudo apt-get install -y python3-venv` on Ubuntu); otherwise the log of the panel says so and the
+Azure check answers that `az` is missing. `python3`, `ssh`, `curl` and `tar` come with Ubuntu.
+
+The server stops when you click **Stop** or close the app (the app keeps a heartbeat file; without it the server
+stops within 30 seconds, even if the app was killed). Closing the app while an environment is being created or
+deleted asks first: stopping half-way can leave resources in the cloud.
+
+![The AWS check through the server in WSL, with test credentials](images/desktop-aws-check.png)
+
+The credentials typed in the cloud screens go, as in the container image, only to the process of that check or job
+(inside WSL), never to disk or to a log. The page itself is served by the app on `127.0.0.1` with a session key that
+only its window has.
+
+## Other ways to run it
+
+The container image (Docker or Podman) stays the alternative for whoever prefers it, also on Windows:
+`docker run --rm -p 8080:8080 ghcr.io/europesip/hcl-dx-compose-installer:<version>` (see
+[Docker and Helm](deploy.md)). The comparison is in the README: *Ways to run the installer*.
+
+## Data and removal
+
+| What | Where |
+|------|-------|
+| The app | `%LOCALAPPDATA%\Programs\DX Installer Wizard` (uninstall from *Installed apps*) |
+| Its log and the server bundle | `%APPDATA%\dx-installer-wizard` (*Help › Show the log file*) |
+| Tools, server copy and job files (kubeconfig, keys of the environments you created) | `~/.dx-installer-wizard` in the WSL distribution |
+| Your answers in the page | The app's WebView2 storage (the page origin `http://127.0.0.1:47861`) |
+
+Uninstalling keeps the data. To remove everything: uninstall, delete `%APPDATA%\dx-installer-wizard` and, in WSL,
+`rm -rf ~/.dx-installer-wizard` (first delete the cloud environments you created: their files are there).
+
+## Version and updates
+
+The version is in the window title, the page footer and *Help › About*. Each release of the installer has the same
+version for the image, the chart and the app. **Updates inside the app** (as in DX Transfer Studio, with an
+`update.json` release asset) are a follow-up: for now, install the new setup over the old one (your data is kept).
+
+## Build it
+
+```bash
+npm ci
+desktop/scripts/prepare.sh       # npm run build + copies the page and the server bundle into desktop/assets
+cd desktop && scripts/build.sh   # dist/dx-installer-wizard-windows-amd64.exe and the Linux browser-mode binary
+makensis -DVERSION=2.17.0 -DEXE=dist/dx-installer-wizard-windows-amd64.exe -DOUT=dist/dx-installer-wizard-setup-windows-amd64.exe build/windows/installer.nsi
+```
+
+Go 1.26+ and Node.js 22+; no cgo (Wails v3), so the Windows build is cross-compiled from Linux, as in the CI job
+`desktop` of `.github/workflows/build.yml`. Outside Windows the binary runs in browser mode (`--browser`), with the
+cloud functions on the local bash: useful to develop. `test/desktop.e2e.mjs` tests that mode with test dialogs
+(`DXI_TEST_SAVE_DIR`).
+
+**Signature**: `desktop/scripts/sign-windows.sh` (jsign, Azure Artifact Signing, certificate profile
+`europesip-publictrust`, the same as DX Transfer Studio) signs the `.exe` and the installer in tag builds when the
+repository secrets `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET` exist; without them it skips.

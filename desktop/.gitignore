@@ -1,0 +1,4 @@
+assets/ui/
+assets/backend/
+dist/
+*.syso

@@ -9,6 +9,7 @@ import {AWS_KINDS, EC2_TYPES, REGIONS, estimate, money, api} from "./aws.js";
 import {FULL, fmt} from "./resources.js";
 import {SecurityNote} from "./security.jsx";
 import {setLiveCloudSecrets, takePendingCloudSecrets} from "./config-file.js";
+import {DesktopCloudCard} from "./desktop-view.jsx";
 
 const STEPS = {create: {ec2: 7, eks: 8, rosa: 9, "azure-vm": 7, aks: 7, "ovh-instance": 7, mks: 8}, destroy: {ec2: 4, eks: 5, rosa: 4, "azure-vm": 4, aks: 3, "ovh-instance": 4, mks: 5}};
 const load = () => { try { return JSON.parse(localStorage.getItem("dxi-aws") || "{}"); } catch { return {}; } };
@@ -125,7 +126,7 @@ export function EnvAws({t, lang, form, set, go, back, info}){
         })}
       </div>
 
-      {noServer ? (
+      {noServer && info && info.desktop ? <DesktopCloudCard lang={lang} /> : noServer ? (
         <Card className="mt-5">
           <Callout tone="info">{t.noBackend}</Callout>
           <Code {...{copyLabel: t.copy, copiedLabel: t.copied}}>{`git clone https://github.com/europesip/hcl-dx-compose-installer.git && cd hcl-dx-compose-installer/server/aws\nNAME=${p.name} REGION=${region} ./${kind}-create.sh\nNAME=${p.name} REGION=${region} ./${kind}-destroy.sh   # ${lang === "es" ? "al terminar" : "when you finish"}`}</Code>

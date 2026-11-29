@@ -16,6 +16,7 @@ import {DISCLAIMER, LICENSE_URL} from "./disclaimer.js";
 import {WEBINAR} from "./webinar.js";
 import {tzError, tzSuggestions, TZ_DEFAULT} from "./dxconfig.js";
 import {DIR_DEFAULTS, LOGIN_ATTRS, TEST_IMAGE} from "./directory.js";
+import {DesktopFolderActions} from "./desktop-view.jsx";
 
 const C = t => ({copyLabel: t.copy, copiedLabel: t.copied});
 const Bullet = ({children}) => <li className="flex gap-2.5"><IconCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-blue" /><span>{children}</span></li>;
@@ -654,7 +655,7 @@ export function Details({t, lang, form, set, go, back}){
 }
 
 // ---------------------------------------------------------------------------------------------
-export function Download({t, lang, form, back, restart}){
+export function Download({t, lang, form, back, restart, desktop}){
   const gen = useMemo(() => generate(form, lang), [form, lang]);
   const [mask, setMask] = useState(true);
   const [open, setOpen] = useState({});
@@ -741,6 +742,7 @@ export function Download({t, lang, form, back, restart}){
               </div>
             )}
           </div>
+          {desktop && desktop.native && <DesktopFolderActions lang={lang} href={files.zip} webinar={webinar} disabled={err.length > 0} />}
           <Card>
             <H2>{t.afterTitle}</H2>
             <p className="text-sm text-slate-600 dark:text-slate-400">{webinar ? t.afterWeb : t.afterAll}</p>

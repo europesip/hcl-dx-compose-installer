@@ -50,7 +50,23 @@ terminar. Cuesta dinero mientras existe.
 Todos te dan un kubeconfig, las StorageClasses que necesita DX (`dx-deploy-rwo` / `dx-deploy-rwx`) y acceso limitado a tu
 IP. Después instalas DX con la carpeta generada, igual que en cualquier otro clúster.
 
+## Formas de ejecutar el instalador
+
+La misma página y el mismo motor, de cuatro formas. Elige la que encaje con quien lo usa:
+
+| Forma | Ventajas | Recomendada para |
+|-------|----------|------------------|
+| **Aplicación de escritorio (Windows)** · [detalles](docs/desktop.es.md) | Un doble clic, ventana propia, *Guardar como* y *Guardar como carpeta* nativos; para generar la instalación no hace falta nada más. Crear entornos en la nube y ejecutar `install.sh` usan el WSL 2 de Windows (la aplicación explica cómo activarlo; no instala nada por su cuenta) | **Usuarios de Windows que solo quieren probarlo** |
+| **Docker / Podman** (`docker run`) | Un comando en cualquier sistema con un motor de contenedores; no se instala nada; todas las herramientas de la nube dentro de la imagen | **Usuarios de Linux y macOS, y pruebas rápidas** |
+| **Kubernetes (chart de Helm)** · [detalles](docs/deploy.es.md) | Siempre en marcha, compartido por un equipo, con inicio de sesión, con las funciones de la nube (AWS, Azure, OVHcloud) en el servidor | **Empresas y partners** |
+| **Headless (CLI / librería)** · [detalles](docs/headless.es.md) | Sin página: `dx-installer generate --answers` o la librería de Node, para pipelines de CI y plantillas de Backstage | **Automatización** |
+
 ## Pon en marcha el instalador
+
+**Opción 0 · En Windows, la aplicación de escritorio**: descarga `dx-installer-wizard-setup-windows-amd64.exe` de las
+[releases](https://github.com/europesip/hcl-dx-compose-installer/releases) y ejecútalo (para tu usuario, sin permisos
+de administrador). Ver **[Aplicación de escritorio](docs/desktop.es.md)**.
+
 
 **Opción 1 · En tu máquina Windows o Mac, con Docker**
 
@@ -132,6 +148,7 @@ Más preguntas: **[Preguntas frecuentes](docs/faq.es.md)**. Si algo falla: **[Er
 | [Software de terceros](docs/third-party.es.md) | OpenLDAP, PostgreSQL, LiteLLM, MCP, OpenBao, Argo CD y Keycloak: las peculiaridades y trucos encontrados en el laboratorio |
 | [Seguridad](docs/security.es.md) | Adónde va cada credencial, salida a Internet limitada, la imagen original, buenas prácticas |
 | [Cómo funciona](docs/how-it-works.es.md) | Tus datos, el código, desarrollo y CI |
+| [Aplicación de escritorio para Windows](docs/desktop.es.md) | La aplicación de Windows: la página y la generación de la carpeta dentro de la aplicación, las funciones de la nube en WSL 2, datos, desinstalación, firma |
 | [Exportar e importar la configuración](docs/config-file.es.md) | Tus respuestas en `dx-installer-config.json`: a otro PC o a un compañero, o con la línea de comandos; los secretos solo si los pides, cifrados con una frase de paso |
 | [Modo headless](docs/headless.es.md) | El motor como librería de Node y herramienta de línea de comandos, sin la página web: para una plantilla de Backstage, un job de CI o un script |
 | [Cómo trabajamos](docs/workflow.es.md) | Issues, el tablero del proyecto, pull requests y especificaciones |

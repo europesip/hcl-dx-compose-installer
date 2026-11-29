@@ -106,6 +106,85 @@ jobs:
           build-args: VERSION=${{ steps.meta.outputs.version }}
           cache-from: type=gha
 
+  # Desktop app for Windows (#61, desktop/): Wails v3 window, cross-compiled from Linux without cgo like DX Transfer
+  # Studio, the NSIS per-user installer, the browser-mode test, and the Authenticode signature (Azure Artifact Signing)
+  # on tags when the AZURE_* secrets exist (skipped otherwise). On tags the files are attached to the release of the tag
+  # when it exists.
+  desktop:
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write   # attach the files to the release of a tag
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with: {node-version: 24, cache: npm}
+      - uses: actions/setup-go@v6
+        with: {go-version-file: desktop/go.mod, cache-dependency-path: desktop/go.sum}
+      - run: npm ci
+      - name: Tools (MinGW windres for the .exe resources, NSIS for the installer)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq binutils-mingw-w64-x86-64 nsis >/dev/null
+      - name: Embed the page and the server bundle, vet and test
+        working-directory: desktop
+        run: |
+          scripts/prepare.sh
+          go vet ./...
+          GOOS=windows go vet ./...
+          go test ./...
+      - name: Build (Windows .exe and the Linux browser-mode binary)
+        working-directory: desktop
+        run: |
+          v=$(node -p 'require("../package.json").version')
+          if [ "$GITHUB_REF_TYPE" = tag ]; then v=${GITHUB_REF_NAME#v}; fi
+          VERSION=$v scripts/build.sh
+          echo "V=$v" >> "$GITHUB_ENV"
+      - name: Browser-mode test (WSL panel, Save as, Save as a folder)
+        run: |
+          npx playwright install --with-deps chromium
+          mkdir -p /tmp/desk-save /tmp/desk-shots
+          DXI_HOME=/tmp/desk-home DXI_TEST_SAVE_DIR=/tmp/desk-save desktop/dist/dx-installer-wizard-linux-amd64 --no-browser --port 47990 > /tmp/desk.log 2>&1 &
+          for i in $(seq 1 20); do grep -q '?k=' /tmp/desk.log && break; sleep 0.5; done
+          node test/desktop.e2e.mjs "$(grep -o 'http://127.0.0.1:47990/?k=[0-9a-f]*' /tmp/desk.log)" /tmp/desk-save /tmp/desk-shots
+      - name: Sign the .exe (tags with the AZURE_* secrets only)
+        env:
+          AZURE_TENANT_ID: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_TENANT_ID || '' }}
+          AZURE_CLIENT_ID: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_CLIENT_ID || '' }}
+          AZURE_CLIENT_SECRET: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_CLIENT_SECRET || '' }}
+        run: desktop/scripts/sign-windows.sh desktop/dist/dx-installer-wizard-windows-amd64.exe
+      - name: Windows installer (per user, NSIS)
+        run: |
+          makensis -V2 -DVERSION="${V%%-*}" -DEXE="$PWD/desktop/dist/dx-installer-wizard-windows-amd64.exe" \
+            -DOUT="$PWD/desktop/dist/dx-installer-wizard-setup-windows-amd64.exe" desktop/build/windows/installer.nsi
+      - name: Sign the installer (tags with the AZURE_* secrets only)
+        env:
+          AZURE_TENANT_ID: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_TENANT_ID || '' }}
+          AZURE_CLIENT_ID: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_CLIENT_ID || '' }}
+          AZURE_CLIENT_SECRET: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_CLIENT_SECRET || '' }}
+        run: |
+          desktop/scripts/sign-windows.sh desktop/dist/dx-installer-wizard-setup-windows-amd64.exe
+          cd desktop/dist && sha256sum dx-installer-wizard-setup-windows-amd64.exe dx-installer-wizard-windows-amd64.exe dx-installer-wizard-linux-amd64 > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@v5
+        with:
+          name: desktop-${{ env.V }}
+          path: |
+            desktop/dist/dx-installer-wizard-setup-windows-amd64.exe
+            desktop/dist/dx-installer-wizard-windows-amd64.exe
+            desktop/dist/dx-installer-wizard-linux-amd64
+            desktop/dist/SHA256SUMS
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: {name: desktop-e2e, path: /tmp/desk-shots, if-no-files-found: ignore}
+      - name: Attach to the release of the tag (when it exists)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env: {GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" --clobber desktop/dist/dx-installer-wizard-setup-windows-amd64.exe \
+              desktop/dist/dx-installer-wizard-windows-amd64.exe desktop/dist/SHA256SUMS
+          else
+            echo "no release for $GITHUB_REF_NAME yet: the files are in the workflow artifacts"
+          fi
+
   chart:
     needs: test
     runs-on: ubuntu-latest

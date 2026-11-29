@@ -1,0 +1,117 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (c) 2026 EUROPESIP -->
+# Aplicación de escritorio para Windows
+
+[English](desktop.md) · **Español** · [README](https://github.com/europesip/hcl-dx-compose-installer/blob/main/README.es.md)
+
+**DX Installer Wizard, by EUROPESIP** como aplicación de Windows (issue #61): un doble clic en lugar de `docker run`. Es
+la misma página y el mismo motor que el instalador web, en una ventana propia.
+
+![La aplicación de escritorio con las funciones de la nube en marcha en WSL 2](images/desktop-cloud-running.png)
+
+## Qué se ejecuta dónde
+
+| Parte | Dónde se ejecuta | Necesita |
+|-------|------------------|----------|
+| La página y la generación de la instalación (la carpeta `dx-install`, el zip, RUNBOOK.md, el guion de Word) | Dentro de la aplicación | Nada más (WebView2, incluido en Windows 10 y 11) |
+| Crear un entorno en AWS, Azure u OVHcloud (las pantallas *En la nube*) | El propio servidor del instalador y sus scripts de bash, iniciados cuando hacen falta **dentro de la distribución de WSL 2** de Windows | WSL 2 con una distribución de Linux (Ubuntu por defecto) |
+| Ejecutar la instalación (`install.sh`) | Un terminal de WSL que abre la aplicación en la carpeta que guardaste | WSL 2, y un clúster accesible desde él |
+
+La aplicación **no instala nada en Windows por su cuenta**. Si falta WSL, el panel de arriba muestra el comando
+(`wsl --install`, como administrador, y reiniciar Windows) y un botón **Comprobar de nuevo**.
+
+## Instalar
+
+1. Descarga `dx-installer-wizard-setup-windows-amd64.exe` de las
+   [releases](https://github.com/europesip/hcl-dx-compose-installer/releases) (o el portable
+   `dx-installer-wizard-windows-amd64.exe`).
+2. Ejecútalo. Se instala solo para tu usuario, sin permisos de administrador, en
+   `%LOCALAPPDATA%\Programs\DX Installer Wizard`, con acceso directo en el menú Inicio y una entrada en *Aplicaciones
+   instaladas*.
+
+> Mientras la firma Authenticode no esté activada en el pipeline de releases, Windows SmartScreen puede avisar de que el
+> editor es desconocido (*Más información › Ejecutar de todas formas*). Las versiones firmadas muestran **Europe SIP
+> Communications, S.L.**
+
+## Generar la instalación
+
+Recorre la página como en el instalador web. En la página **Descarga**:
+
+- Cada descarga (el zip, RUNBOOK.md, el guion de Word, los scripts de la nube, un kubeconfig) abre el diálogo
+  **Guardar como** de Windows.
+- **Guardar como carpeta…** descomprime `dx-install/` en la carpeta que elijas (nunca encima de un `dx-install` que ya
+  exista).
+- **Ejecutar install.sh en WSL** (o `prepare.sh` en el webinar) abre un terminal de WSL en esa carpeta. Déjalo abierto
+  hasta que termine la instalación.
+
+## Las funciones de la nube (WSL 2)
+
+El panel **Funciones de la nube (WSL 2)** muestra la distribución que usa la aplicación: la predeterminada si es WSL 2;
+si no, la primera de WSL 2 (nunca la de Docker Desktop). **Iniciar las funciones de la nube**:
+
+1. escribe el paquete del servidor (`server/`, sus scripts de AWS, Azure y OVHcloud) y lo copia en
+   `~/.dx-installer-wizard/app/<versión>` dentro de la distribución;
+2. instala las herramientas que falten en `~/.dx-installer-wizard/tools` (sin `sudo`): Node.js, kubectl, helm, eksctl,
+   rosa, oc y el AWS CLI, en las versiones de la imagen de contenedor y comprobadas con el SHA-256 de
+   `desktop/wsl/tools.lock`. Una herramienta que ya esté en el PATH de la distribución se usa tal cual. La primera vez
+   descarga unos 400 MB (unos 0,9 GB en disco); después arranca en segundos;
+3. arranca el servidor en `127.0.0.1` con un puerto aleatorio y un token que solo conoce la aplicación, y las pantallas
+   *En la nube* lo usan.
+
+El **Azure CLI** no tiene una descarga de un solo fichero: va a un entorno virtual de Python si la distribución tiene
+`python3-venv` (`sudo apt-get install -y python3-venv` en Ubuntu); si no, el registro del panel lo dice y la
+comprobación de Azure responde que falta `az`. `python3`, `ssh`, `curl` y `tar` vienen con Ubuntu.
+
+El servidor se detiene al pulsar **Detener** o al cerrar la aplicación (la aplicación mantiene un fichero de latido;
+sin él el servidor se para en 30 segundos, aunque la aplicación se haya matado). Si cierras la aplicación mientras se
+crea o se borra un entorno, pregunta antes: pararlo a medias puede dejar recursos en la nube.
+
+![La comprobación de AWS a través del servidor en WSL, con credenciales de prueba](images/desktop-aws-check.png)
+
+Las credenciales que escribes en las pantallas de la nube van, como en la imagen de contenedor, solo al proceso de esa
+comprobación o trabajo (dentro de WSL), nunca a disco ni a un registro. La página la sirve la propia aplicación en
+`127.0.0.1` con una clave de sesión que solo tiene su ventana.
+
+## Otras formas de ejecutarlo
+
+La imagen de contenedor (Docker o Podman) sigue siendo la alternativa para quien la prefiera, también en Windows:
+`docker run --rm -p 8080:8080 ghcr.io/europesip/hcl-dx-compose-installer:<versión>` (ver
+[Docker y Helm](deploy.es.md)). La comparación está en el README: *Formas de ejecutar el instalador*.
+
+## Datos y desinstalación
+
+| Qué | Dónde |
+|-----|-------|
+| La aplicación | `%LOCALAPPDATA%\Programs\DX Installer Wizard` (se desinstala desde *Aplicaciones instaladas*) |
+| Su registro y el paquete del servidor | `%APPDATA%\dx-installer-wizard` (*Help › Show the log file*) |
+| Herramientas, copia del servidor y ficheros de los trabajos (kubeconfig, claves de los entornos creados) | `~/.dx-installer-wizard` en la distribución de WSL |
+| Tus respuestas en la página | El almacenamiento WebView2 de la aplicación (el origen `http://127.0.0.1:47861`) |
+
+Al desinstalar se conservan los datos. Para quitarlo todo: desinstala, borra `%APPDATA%\dx-installer-wizard` y, en
+WSL, `rm -rf ~/.dx-installer-wizard` (antes borra los entornos de la nube que creaste: sus ficheros están ahí).
+
+## Versión y actualizaciones
+
+La versión está en el título de la ventana, el pie de la página y *Help › About*. Cada versión del instalador tiene la
+misma versión para la imagen, el chart y la aplicación. Las **actualizaciones desde la propia aplicación** (como en DX
+Transfer Studio, con un `update.json` en la release) quedan para más adelante: de momento, instala el nuevo setup
+encima del anterior (tus datos se conservan).
+
+## Compilarla
+
+```bash
+npm ci
+desktop/scripts/prepare.sh       # npm run build + copia la página y el paquete del servidor en desktop/assets
+cd desktop && scripts/build.sh   # dist/dx-installer-wizard-windows-amd64.exe y el binario de Linux en modo navegador
+makensis -DVERSION=2.17.0 -DEXE=dist/dx-installer-wizard-windows-amd64.exe -DOUT=dist/dx-installer-wizard-setup-windows-amd64.exe build/windows/installer.nsi
+```
+
+Go 1.26+ y Node.js 22+; sin cgo (Wails v3), así que la versión de Windows se compila desde Linux, como en el job
+`desktop` de `.github/workflows/build.yml`. Fuera de Windows el binario funciona en modo navegador (`--browser`), con
+las funciones de la nube en el bash local: útil para desarrollar. `test/desktop.e2e.mjs` prueba ese modo con diálogos
+de prueba (`DXI_TEST_SAVE_DIR`).
+
+**Firma**: `desktop/scripts/sign-windows.sh` (jsign, Azure Artifact Signing, perfil de certificado
+`europesip-publictrust`, el mismo que DX Transfer Studio) firma el `.exe` y el instalador en las compilaciones de tags
+cuando existen los secretos del repositorio `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` y `AZURE_CLIENT_SECRET`; sin ellos se
+lo salta.

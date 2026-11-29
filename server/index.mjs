@@ -23,6 +23,9 @@ const DIST = resolve(process.env.DIST_DIR || join(HERE, "..", "dist"));
 const AWS_DIR = join(HERE, "aws"), AZURE_DIR = join(HERE, "azure"), OVH_DIR = join(HERE, "ovh");
 const WORK = resolve(process.env.WORK_DIR || "/tmp/dx-installer");
 const PORT = Number(process.env.PORT || 8080);
+// HOST: the address to listen on (all of them by default; 127.0.0.1 for the desktop app, #61). API_TOKEN: when set,
+// every /api call needs it in the X-DXI-Token header (the desktop app adds it; the page never sees it).
+const HOST = process.env.HOST || undefined, API_TOKEN = process.env.API_TOKEN || "";
 const VERSION = process.env.APP_VERSION || JSON.parse(await readFile(join(HERE, "..", "package.json"), "utf8")).version;
 const AWS_ENABLED = process.env.AWS_ENABLED !== "false";
 const AZURE_ENABLED = process.env.AZURE_ENABLED !== "false";
@@ -222,6 +225,10 @@ function authorised(req){
   const eq = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
   return eq(u, AUTH_USER) & eq(rest.join(":"), AUTH_PASSWORD);
 }
+function tokenOk(t){
+  const x = Buffer.from(String(t || "")), y = Buffer.from(API_TOKEN);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
 const run = (cmd, args, env) => new Promise(ok => execFile(cmd, args, {env, timeout: 30000}, (err, stdout, stderr) => ok({err, stdout, stderr})));
 let myIp = "";
 
@@ -355,7 +362,10 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === "/healthz") return send(res, 200, "ok", {"Content-Type": "text/plain"});
   if (!authorised(req)) return send(res, 401, "authentication required", {"WWW-Authenticate": 'Basic realm="DX Installer Wizard"', "Content-Type": "text/plain"});
   try {
-    if (url.pathname.startsWith("/api/")) return await api(req, res, url);
+    if (url.pathname.startsWith("/api/")) {
+      if (API_TOKEN && !tokenOk(req.headers["x-dxi-token"])) return send(res, 401, {error: "token required"});
+      return await api(req, res, url);
+    }
     if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "method not allowed");
     return await serveStatic(req, res, url);
   } catch (e) {
@@ -363,7 +373,7 @@ const server = http.createServer(async (req, res) => {
     if (!res.headersSent) send(res, 500, {error: "internal error"});
   }
 });
-server.listen(PORT, () => console.log(`DX Installer Wizard ${VERSION} on :${PORT} (AWS ${AWS_ENABLED ? "enabled" : "disabled"}, Azure ${AZURE_ENABLED ? (AZURE_CLI_LOGIN ? "enabled, with the server's az login" : "enabled") : "disabled"}, OVHcloud ${OVH_ENABLED ? (OVH_CONF_LOGIN ? "enabled, with the server's ovh.conf" : "enabled") : "disabled"})`));
+server.listen(PORT, HOST, () => console.log(`DX Installer Wizard ${VERSION} on ${HOST || ""}:${PORT} (AWS ${AWS_ENABLED ? "enabled" : "disabled"}, Azure ${AZURE_ENABLED ? (AZURE_CLI_LOGIN ? "enabled, with the server's az login" : "enabled") : "disabled"}, OVHcloud ${OVH_ENABLED ? (OVH_CONF_LOGIN ? "enabled, with the server's ovh.conf" : "enabled") : "disabled"})`));
 for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => {
   for (const j of jobs.values()) if (j.status === "running" && j.pid) try { process.kill(-j.pid, "SIGTERM"); } catch { /* gone */ }
   server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref();
