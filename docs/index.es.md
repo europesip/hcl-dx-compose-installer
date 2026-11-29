@@ -12,8 +12,9 @@ paso a paso y, para el webinar, el guion del presentador. Es código abierto (MI
 
 - **Partners, consultores y equipos de plataforma** que necesitan un entorno de HCL DX Compose para una demo, una
   prueba de concepto, formación, desarrollo o como punto de partida de su propia instalación.
-- **Presentadores de webinars y showrooms**: el despliegue *Webinar · Showroom* reproduce el webinar de EuropeSIP en
-  dos fases (`prepare.sh` el día anterior, `demo.sh` en directo).
+- **Asistentes y presentadores del webinar**: el despliegue *Webinar · Laboratorios prácticos* reproduce el webinar
+  de HCL del 12/11/2026 para practicar sus laboratorios, en dos fases (`prepare.sh` antes de la sesión, `demo.sh` con
+  las etapas 0 a 5). Ver [Webinar y laboratorios](#webinar-y-laboratorios).
 - **Automatización**: el [modo headless](headless.es.md) genera la misma carpeta desde Node (una plantilla de
   Backstage, un job de CI).
 
@@ -63,6 +64,16 @@ réplicas, alta disponibilidad, bastionado) que quedan fuera de su alcance.
 | Motor | `src/engine/` + `src/bundle.js`: ficheros, pasos, `install.sh`, RUNBOOK |
 | Headless | `src/headless.js` + `bin/dx-installer.mjs`: el motor sin la página ([Modo headless](headless.es.md)) |
 | Empaquetado | Imagen `ghcr.io/europesip/hcl-dx-compose-installer` y chart de Helm `oci://ghcr.io/europesip/charts/hcl-dx-compose-installer` |
+
+## Webinar y laboratorios
+
+El despliegue *Webinar · Laboratorios prácticos (12 nov 2026)* reproduce el webinar de HCL de ese día para que practiques
+sus laboratorios en tu propio entorno, con el guion del presentador en Word y PDF.
+
+- El webinar oficial de HCL: [Deploy HCL DX Compose in Minutes](https://www.youtube.com/watch?v=3_Ayv9HaslQ)
+- Cada laboratorio en un vídeo: [Deploy HCL DX Compose in Minutes: Hands-On Labs by EUROPESIP](https://www.youtube.com/playlist?list=PLZPHCOJUvpGo). En esa lista se
+  irán añadiendo vídeos nuevos de funciones avanzadas que no se ven en el webinar (por ejemplo HCL DX Leap o Foundry).
+- Los ficheros, la presentación y el vídeo del webinar: [Showroom de HCL DX Compose](https://github.com/europesip/hcl-dx-compose-showroom)
 
 ## Por dónde empezar
 

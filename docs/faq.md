@@ -30,10 +30,13 @@ Delete the environment when you finish: from the page (**Delete everything now**
 Everything the installer creates carries the tag `dx-installer=<name>`, and the scripts check that nothing is left.
 See [AWS environments](aws.md).
 
-**What is the Webinar · Showroom mode?**
-Exactly what the EUROPESIP webinar shows, in two phases: `prepare.sh` installs every prerequisite except LiteLLM and
+**What is the Webinar · Hands-on labs mode?**
+It reproduces the HCL webinar "Deploy HCL DX Compose in Minutes" (12 Nov 2026), presented with EUROPESIP, so you can
+practise its labs, in two phases: `prepare.sh` installs every prerequisite except LiteLLM and
 stops; on the day, `demo.sh` runs stages 0 to 5 (Prerequisites, Base DX, LDAP, External database, AI Assistant,
 Search), showing each command and waiting for Enter. It comes with the presenter's script in Word.
+Watch [the official HCL webinar](https://www.youtube.com/watch?v=3_Ayv9HaslQ) and [every lab as a separate video](https://www.youtube.com/playlist?list=PLZPHCOJUvpGo) (new videos for advanced features not
+covered in the webinar, for example HCL DX Leap or Foundry, will be added to that playlist).
 
 **Are my credentials sent anywhere?**
 The installation is generated in your browser: what you type in its steps is not sent to any server. AWS keys go

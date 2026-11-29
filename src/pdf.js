@@ -27,7 +27,12 @@ export async function buildPdf(gen, lang, summaryRows, {mask = true, logos = {}}
       content.push({text: b.title, fontSize: 32, bold: true, color: INK, margin: [0, 0, 0, 10]});
       content.push({text: b.subtitle, fontSize: 17, color: BLUE, margin: [0, 0, 0, 14]});
       content.push({text: b.live, fontSize: 14, bold: true, color: INK, margin: [0, 0, 0, 6]});
-      content.push({text: `${b.host} · ${b.generated}`, color: GREY, margin: [0, 0, 0, 120]});
+      content.push({text: `${b.host} · ${b.generated}`, color: GREY, margin: [0, 0, 0, b.links ? 36 : 120]});
+      if (b.links) {   // the official webinar and the labs playlist (#68)
+        content.push({text: b.linksTitle, bold: true, color: INK, margin: [0, 0, 0, 4]});
+        content.push({ul: b.links.map(([n, u]) => ({text: [{text: n, color: INK}, "\n", {text: u, link: u, color: BLUE, decoration: "underline", fontSize: 9}]})), margin: [8, 0, 0, 4], markerColor: BLUE});
+        content.push({text: b.linksMore, color: GREY, fontSize: 9, margin: [0, 0, 0, 40]});
+      }
       content.push(box({text: b.note, bold: true}, TONE[b.noteTone]));
       content.push({text: "", pageBreak: "after"});
     } else if (b.t === "toc") {

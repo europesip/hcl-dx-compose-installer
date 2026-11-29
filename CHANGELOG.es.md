@@ -34,6 +34,16 @@ OVHcloud Public Cloud como destino de infraestructura, junto a AWS y Azure (#64)
 - Probado en OVHcloud, DE1: instancia y MKS creados y borrados con los scripts y desde la página, sin nada llamado
   `dx-installer-*` en el proyecto después.
 
+El despliegue Webinar como laboratorios prácticos (#68):
+
+- **Webinar · Laboratorios prácticos (12 nov 2026).** El despliegue (antes *Webinar · Showroom*) dice que reproduce el
+  webinar de HCL «Deploy HCL DX Compose in Minutes» de ese día para practicar sus laboratorios, y enlaza el webinar
+  oficial de HCL y la lista de reproducción de EUROPESIP «Deploy HCL DX Compose in Minutes: Hands-On Labs by
+  EUROPESIP», con cada laboratorio en un vídeo (en ella se irán añadiendo vídeos nuevos de funciones avanzadas que no
+  se ven en el webinar, por ejemplo HCL DX Leap o Foundry). Los mismos enlaces en la primera página del guion del
+  webinar (Word y PDF) y en sus referencias, y una sección «Webinar y laboratorios» en el README y en el índice de la
+  documentación (el enlace al showroom se mantiene).
+
 ## 2.15.0 · 2026-11-29
 
 Microsoft Azure como destino de infraestructura, junto a AWS (#62).

@@ -13,6 +13,7 @@ import {kcHost} from "./cicd.js";
 import {parseSopsKeys} from "./sops.js";
 import {resources, fmt} from "./resources.js";
 import {DISCLAIMER, LICENSE_URL} from "./disclaimer.js";
+import {WEBINAR} from "./webinar.js";
 import {tzError, tzSuggestions, TZ_DEFAULT} from "./dxconfig.js";
 import {DIR_DEFAULTS, LOGIN_ATTRS, TEST_IMAGE} from "./directory.js";
 
@@ -264,6 +265,15 @@ export function Deploy({t, lang, form, set, go, back}){
               <div><div className="font-semibold text-slate-900 dark:text-white">{h}</div><p className="text-sm text-slate-600 dark:text-slate-400">{p}</p></div>
             </Card>
           ))}
+          <Card className="md:col-span-2">
+            <div className="font-semibold text-slate-900 dark:text-white">{t.webLinksT}</div>
+            <ul className="mt-2 space-y-1.5 text-sm">
+              {[[t.webVideo, WEBINAR.video], [t.webLabs, WEBINAR.labs]].map(([label, url]) => (
+                <li key={url}><a href={url} target="_blank" rel="noreferrer" className="font-semibold text-brand-blue hover:underline dark:text-blue-300">{label} ↗</a></li>
+              ))}
+            </ul>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{t.webLabsMore}</p>
+          </Card>
         </div>
       )}
       {form.preset && form.preset !== "custom" && <ResourceCard t={t} lang={lang} form={form} className="mt-5" />}

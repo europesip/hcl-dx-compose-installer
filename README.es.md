@@ -16,7 +16,7 @@ Un instalador web guiado para pruebas de concepto y entornos de pruebas, de <a h
 - 🧭 **Te guía pantalla a pantalla**, en español o en inglés (empieza en el idioma de tu navegador).
 - ☸️ **Prepara tu entorno.** Comprueba tu clúster, o te crea uno: en tu PC (WSL2), en una máquina Linux, en AWS
   (EC2 + k3s, EKS, ROSA) en Azure (VM + k3s, AKS) o en OVHcloud (instancia + k3s, MKS), con estimación de coste y borrado con un clic.
-- 🚀 **Instala lo que elijas:** Todo, Personalizado o la demo **Webinar · Showroom**, en etapas claras:
+- 🚀 **Instala lo que elijas:** Todo, Personalizado o el despliegue **Webinar · Laboratorios prácticos**, en etapas claras:
   0 Pre-requisitos · 1 Base DX · 2 LDAP · 3 Base de datos externa · 4 Asistente de IA · 5 Búsqueda.
 - 📦 **Te entrega una instalación lista para ejecutar:** scripts rellenos con tus valores, un RUNBOOK y, para el webinar,
   el guion del presentador en Word.
@@ -31,7 +31,7 @@ Un instalador web guiado para pruebas de concepto y entornos de pruebas, de <a h
 <td width="50%"><img src="docs/images/ovh.es.jpg" alt="Opciones de OVHcloud con estimación de precio"><br><sub><b>OVHcloud</b>: una instancia con k3s o Managed Kubernetes en tu proyecto de Public Cloud, precio en EUR, bórralo al terminar</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/images/deployment.es.jpg" alt="Despliegues rápidos"><br><sub><b>Despliegues rápidos</b>: Todo, Personalizado o Webinar</sub></td>
+<td width="50%"><img src="docs/images/deployment.es.jpg" alt="Despliegues rápidos"><br><sub><b>Despliegues rápidos</b>: Todo, Personalizado o Webinar · Laboratorios prácticos</sub></td>
 <td width="50%"><img src="docs/images/download.es.jpg" alt="Descarga la instalación"><br><sub><b>Descarga</b>: zip, RUNBOOK y el guion del webinar</sub></td>
 </tr>
 </table>
@@ -78,6 +78,18 @@ Descomprime lo que descargaste y ejecútalo en una máquina con `kubectl` y `hel
 ```bash
 unzip dx-compose-install.zip && cd dx-install && ./install.sh     # o, para el webinar: ./prepare.sh y después ./demo.sh
 ```
+
+## 🎬 Webinar y laboratorios
+
+El despliegue **Webinar · Laboratorios prácticos (12 nov 2026)** reproduce el webinar de HCL de ese día para que
+practiques sus laboratorios en tu propio entorno: `prepare.sh` antes de la sesión, después `demo.sh` con las etapas 0 a
+5, y el guion del presentador en Word y PDF.
+
+- 📺 **El webinar oficial de HCL**: [Deploy HCL DX Compose in Minutes](https://www.youtube.com/watch?v=3_Ayv9HaslQ)
+- 🧪 **Cada laboratorio en un vídeo**: [Deploy HCL DX Compose in Minutes: Hands-On Labs by EUROPESIP](https://www.youtube.com/playlist?list=PLZPHCOJUvpGo).
+  En esa lista se irán añadiendo vídeos nuevos de funciones avanzadas que no se ven en el webinar (por ejemplo HCL DX
+  Leap o Foundry).
+- 📁 **Los ficheros, la presentación y el vídeo del webinar**: [Showroom de HCL DX Compose](https://github.com/europesip/hcl-dx-compose-showroom)
 
 ## 🔒 Seguridad
 

@@ -9,6 +9,7 @@ import {disclaimerBlocks} from "./disclaimer.js";
 import {STAGES, STAGE_DOCS} from "./engine/stages.js";
 import {resources, fmt, FULL} from "./resources.js";
 import {dxConfigScript} from "./dxconfig.js";
+import {WEBINAR} from "./webinar.js";
 
 // Appendix: what the installer can do beyond the webinar (the webinar mode does not offer these options)
 const BEYOND = {
@@ -46,7 +47,7 @@ const BEYOND = {
   },
 };
 
-export const WEBINAR = {date: "2026-11-12", title: "Deploy HCL DX Compose in Minutes", series: "HCL DX Webinar"};
+export {WEBINAR};
 export const INSTALLER_URL = "https://github.com/europesip/hcl-dx-compose-installer";
 
 const T = {
@@ -67,7 +68,7 @@ const T = {
       "From the data entered for the webinar demo (the type of installation, the access URL, the stages, the AI provider, the credentials...), the installer builds every file of the installation and this document, with the guidelines to deliver the lab step by step. Another environment or other options give another document, always consistent with its zip.",
       "The installer is open source (MIT licence), runs in your own machine or cluster, and can be used for any PoC, demo or test installation of HCL DX Compose:",
     ],
-    genShots: ["The welcome page of the installer", "The quick deploys: Everything, Custom and Webinar / Showroom"],
+    genShots: ["The welcome page of the installer", "The quick deploys: Everything, Custom and Webinar · Hands-on labs"],
     pgT: "The PostgreSQL table script",
     pgP: "To prepare the PostgreSQL database that stage 3 transfers DX to, you need setup-postgres-dx.sql, the table script from HCL. As it is an early release (PostgreSQL is not yet officially supported for the Web Engine), it is not generally available.",
     pgIn: "In your case, as you used a Harbor address of europesip.com or hcl-software.com, you are understood to be an authorised user to have it, so the script is included in the installation package (lab-bbdd/setup-postgres-dx.sql).",
@@ -89,6 +90,10 @@ const T = {
     cSql: "Table script setup-postgres-dx.sql", cSqlIn: "Included in the zip (lab-bbdd/)", cSqlOut: "Not included: remember to request it from HCL if you want to use the PostgreSQL option, as you chose in the installer",
     cSqlF: "Creates the dx_core database for the transfer of stage 3",
     docs: "HCL documentation",
+    coverLinksT: "Watch the webinar and practise its labs",
+    coverLinks: [["The official HCL webinar: “Deploy HCL DX Compose in Minutes”", "video"],
+                 ["EUROPESIP playlist, every lab as a separate video: “Deploy HCL DX Compose in Minutes: Hands-On Labs by EUROPESIP”", "labs"]],
+    coverLinksMore: "New videos for advanced features not covered in the webinar (for example HCL DX Leap or Foundry) will be added to the playlist.",
     docTitle: "Webinar script and lab guide", live: d => `Live webinar · ${d}`, dateFmt: "en-GB",
     masked: "The credentials are hidden in this document (********). The zip of the installation carries them.",
     plain: "This document contains credentials in plain text: keep it private.",
@@ -137,7 +142,7 @@ const T = {
       "Next steps for the audience: replay the webinar; use the GitHub repositories, with the documentation of every step; and get support from HCL's Customer Support Engineers and EUROPESIP.",
       "Then open the Q&A: questions that are not answered live are answered in the follow-ups.",
     ],
-    refs: "References", refsL: ["HCL DX Compose labs: github.com/europesip/hcl-dx-compose-labs", "HCL DX Compose showroom (files, slides and video of the webinar): github.com/europesip/hcl-dx-compose-showroom", "DX Installer Wizard: github.com/europesip/hcl-dx-compose-installer (the wizard that generated this document)", "EUROPESIP: www.europesip.com · info@europesip.com"],
+    refs: "References", refsL: ["HCL DX Compose labs: github.com/europesip/hcl-dx-compose-labs", "HCL DX Compose showroom (files, slides and video of the webinar): github.com/europesip/hcl-dx-compose-showroom", `Official HCL webinar “Deploy HCL DX Compose in Minutes”: ${WEBINAR.video}`, `EUROPESIP hands-on labs playlist: ${WEBINAR.labs}`, "DX Installer Wizard: github.com/europesip/hcl-dx-compose-installer (the wizard that generated this document)", "EUROPESIP: www.europesip.com · info@europesip.com"],
     after: "After the webinar", afterL: ["Delete the environment: ./uninstall.sh (it asks you to type delete).", "Rotate the credentials: CLI secret of hclcr.io, OpenRouter key, passwords.", "Delete the zip of the installation, which contains the credentials."],
     appA: "Appendix A · Credentials and keys", appAP: "The steps that create Secrets, certificates and keys, in the order they run.",
     litellm: "LiteLLM master key generated for this installation:",
@@ -162,7 +167,7 @@ const T = {
       "En base a los datos introducidos para la demostración del webinar (tipo de instalación, URL de acceso, etapas, proveedor de IA, credenciales...), el instalador genera todos los ficheros de la instalación y este documento, con las pautas para dar el laboratorio paso a paso. Otro entorno u otras opciones dan otro documento, siempre coherente con su ZIP.",
       "El instalador es de código abierto (licencia MIT), se ejecuta en tu propia máquina o clúster y sirve para cualquier PoC, demo o instalación de pruebas de HCL DX Compose:",
     ],
-    genShots: ["La página de bienvenida del instalador", "Los despliegues rápidos: Todo, Personalizado y Webinar / Showroom"],
+    genShots: ["La página de bienvenida del instalador", "Los despliegues rápidos: Todo, Personalizado y Webinar · Laboratorios prácticos"],
     pgT: "El script de tablas de PostgreSQL",
     pgP: "Para preparar el entorno de PostgreSQL necesario para la transferencia de DX a esa base de datos (etapa 3), necesitas el fichero setup-postgres-dx.sql, el table script from HCL. Al tratarse de una early release (PostgreSQL aún no está soportado oficialmente para el Web Engine), no está disponible de forma general.",
     pgIn: "En tu caso, al haber usado una dirección de Harbor de europesip.com o de hcl-software.com, se entiende que eres un usuario autorizado para tenerlo, así que el script viene incluido en el paquete de instalación (lab-bbdd/setup-postgres-dx.sql).",
@@ -184,6 +189,10 @@ const T = {
     cSql: "Script de tablas setup-postgres-dx.sql", cSqlIn: "Incluido en el ZIP (lab-bbdd/)", cSqlOut: "No incluido: recuerda que debes solicitarlo a HCL si quieres utilizar la opción de PostgreSQL, tal y como has marcado en el instalador",
     cSqlF: "Crea la base de datos dx_core para la transferencia de la etapa 3",
     docs: "Documentación oficial de HCL",
+    coverLinksT: "Mira el webinar y practica sus laboratorios",
+    coverLinks: [["El webinar oficial de HCL: «Deploy HCL DX Compose in Minutes»", "video"],
+                 ["Lista de reproducción de EUROPESIP, cada laboratorio en un vídeo: «Deploy HCL DX Compose in Minutes: Hands-On Labs by EUROPESIP»", "labs"]],
+    coverLinksMore: "En ella se irán añadiendo vídeos nuevos de funciones avanzadas que no se ven en el webinar (por ejemplo HCL DX Leap o Foundry).",
     docTitle: "Guion del webinar y guía del laboratorio", live: d => `Webinar en directo · ${d}`, dateFmt: "es-ES",
     masked: "Las credenciales están ocultas en este documento (********). El zip de la instalación las lleva.",
     plain: "Este documento contiene credenciales en texto plano: guárdalo en privado.",
@@ -232,7 +241,7 @@ const T = {
       "Próximos pasos para la audiencia: volver a ver el webinar; usar los repositorios de GitHub, con la documentación de cada paso; y contar con el soporte de los Customer Support Engineers de HCL y de EUROPESIP.",
       "Después, el turno de preguntas: las que no se respondan en directo se responden en el seguimiento.",
     ],
-    refs: "Referencias", refsL: ["Laboratorios de HCL DX Compose: github.com/europesip/hcl-dx-compose-labs", "Showroom de HCL DX Compose (ficheros, presentación y vídeo del webinar): github.com/europesip/hcl-dx-compose-showroom", "DX Installer Wizard: github.com/europesip/hcl-dx-compose-installer (el asistente que ha generado este documento)", "EUROPESIP: www.europesip.com · info@europesip.com"],
+    refs: "Referencias", refsL: ["Laboratorios de HCL DX Compose: github.com/europesip/hcl-dx-compose-labs", "Showroom de HCL DX Compose (ficheros, presentación y vídeo del webinar): github.com/europesip/hcl-dx-compose-showroom", `Webinar oficial de HCL «Deploy HCL DX Compose in Minutes»: ${WEBINAR.video}`, `Lista de reproducción de los laboratorios de EUROPESIP: ${WEBINAR.labs}`, "DX Installer Wizard: github.com/europesip/hcl-dx-compose-installer (el asistente que ha generado este documento)", "EUROPESIP: www.europesip.com · info@europesip.com"],
     after: "Después del webinar", afterL: ["Borra el entorno: ./uninstall.sh (pide escribir delete).", "Rota las credenciales: CLI secret de hclcr.io, clave de OpenRouter, contraseñas.", "Borra el zip de la instalación, que contiene las credenciales."],
     appA: "Anexo A · Credenciales y claves", appAP: "Los pasos que crean Secrets, certificados y claves, en el orden en que se ejecutan.",
     litellm: "Clave maestra de LiteLLM generada para esta instalación:",
@@ -390,7 +399,8 @@ export function buildScript(gen, lang, summaryRows, {mask = true} = {}){
 
   // Cover
   B.push({t: "cover", title: WEBINAR.title, subtitle: t.docTitle, live: t.live(date), host: `https://${s.DX_HOST}`,
-          generated: new Date().toISOString().slice(0, 10), note: mask ? t.masked : t.plain, noteTone: mask ? "ok" : "error"});
+          generated: new Date().toISOString().slice(0, 10), note: mask ? t.masked : t.plain, noteTone: mask ? "ok" : "error",
+          linksTitle: t.coverLinksT, links: t.coverLinks.map(([n, k]) => [n, WEBINAR[k]]), linksMore: t.coverLinksMore});
   B.push({t: "toc", title: t.toc, note: t.tocNote});
   disclaimerBlocks(lang).forEach(b => B.push(b));   // scope disclaimer (#5)
 

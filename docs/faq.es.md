@@ -30,11 +30,13 @@ Borra el entorno al terminar: desde la página (**Borrar todo ahora**) o con el 
 instalador lleva la etiqueta `dx-installer=<nombre>`, y los scripts comprueban que no quede nada. Ver
 [Entornos de AWS](aws.es.md).
 
-**¿Qué es el modo Webinar · Showroom?**
-Exactamente lo que muestra el webinar de EUROPESIP, en dos fases: `prepare.sh` instala todos los pre-requisitos salvo
+**¿Qué es el modo Webinar · Laboratorios prácticos?**
+Reproduce el webinar de HCL «Deploy HCL DX Compose in Minutes» (12/11/2026), presentado con EUROPESIP, para practicar
+sus laboratorios, en dos fases: `prepare.sh` instala todos los pre-requisitos salvo
 LiteLLM y se detiene; el día de la demo, `demo.sh` ejecuta las etapas 0 a 5 (Pre-requisitos, Base DX, LDAP, Base de
 datos externa, Asistente de IA, Búsqueda), mostrando cada comando y esperando a Enter. Incluye el guion del presentador
-en Word.
+en Word. Mira [el webinar oficial de HCL](https://www.youtube.com/watch?v=3_Ayv9HaslQ) y [cada laboratorio en un vídeo](https://www.youtube.com/playlist?list=PLZPHCOJUvpGo) (en esa lista se irán añadiendo
+vídeos nuevos de funciones avanzadas que no se ven en el webinar, por ejemplo HCL DX Leap o Foundry).
 
 **¿Se envían mis credenciales a algún sitio?**
 La instalación se genera en tu navegador: lo que escribes en sus pasos no se envía a ningún servidor. Las claves de AWS

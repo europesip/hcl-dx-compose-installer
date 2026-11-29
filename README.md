@@ -16,7 +16,7 @@ A guided web installer for proofs of concept and test environments, by <a href="
 - 🧭 **Guides you, one screen at a time**, in English or Spanish (it starts in your browser's language).
 - ☸️ **Gets your environment ready.** It checks your cluster, or creates one for you: on your PC (WSL2), on a Linux
   machine, on AWS (EC2 + k3s, EKS, ROSA), on Azure (VM + k3s, AKS) or on OVHcloud (instance + k3s, MKS), with a cost estimate and one-click deletion.
-- 🚀 **Installs what you choose:** Everything, Custom, or the **Webinar · Showroom** demo, in clear stages:
+- 🚀 **Installs what you choose:** Everything, Custom, or the **Webinar · Hands-on labs** preset, in clear stages:
   0 Prerequisites · 1 Base DX · 2 LDAP · 3 External database · 4 AI Assistant · 5 Search.
 - 📦 **Hands you a ready-to-run installation:** scripts filled in with your values, a RUNBOOK and, for the webinar,
   the presenter's script in Word.
@@ -31,7 +31,7 @@ A guided web installer for proofs of concept and test environments, by <a href="
 <td width="50%"><img src="docs/images/ovh.en.jpg" alt="OVHcloud options with a price estimate"><br><sub><b>OVHcloud</b>: an instance with k3s or Managed Kubernetes in your Public Cloud project, price in EUR, delete it when you finish</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/images/deployment.en.jpg" alt="Quick deployments"><br><sub><b>Quick deployments</b>: Everything, Custom or Webinar</sub></td>
+<td width="50%"><img src="docs/images/deployment.en.jpg" alt="Quick deployments"><br><sub><b>Quick deployments</b>: Everything, Custom or Webinar · Hands-on labs</sub></td>
 <td width="50%"><img src="docs/images/download.en.jpg" alt="Download the installation"><br><sub><b>Download</b>: zip, RUNBOOK and the webinar script</sub></td>
 </tr>
 </table>
@@ -78,6 +78,17 @@ Unzip what you downloaded and run it on a machine with `kubectl` and `helm` poin
 ```bash
 unzip dx-compose-install.zip && cd dx-install && ./install.sh     # or, for the webinar: ./prepare.sh, then ./demo.sh
 ```
+
+## 🎬 Webinar and labs
+
+The **Webinar · Hands-on labs (12 Nov 2026)** preset reproduces the HCL webinar of that day, so you can practise its
+labs on your own environment: `prepare.sh` before the session, then `demo.sh` with stages 0 to 5, and the presenter's
+script in Word and PDF.
+
+- 📺 **The official HCL webinar**: [Deploy HCL DX Compose in Minutes](https://www.youtube.com/watch?v=3_Ayv9HaslQ)
+- 🧪 **Every lab as a separate video**: [Deploy HCL DX Compose in Minutes: Hands-On Labs by EUROPESIP](https://www.youtube.com/playlist?list=PLZPHCOJUvpGo).
+  New videos for advanced features not covered in the webinar (for example HCL DX Leap or Foundry) will be added there.
+- 📁 **The files, slides and video of the webinar**: [HCL DX Compose showroom](https://github.com/europesip/hcl-dx-compose-showroom)
 
 ## 🔒 Security
 

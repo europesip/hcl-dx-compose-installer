@@ -33,6 +33,15 @@ OVHcloud Public Cloud as an infrastructure target, next to AWS and Azure (#64).
 - Tested on OVHcloud, DE1: instance and MKS created and deleted with the scripts and from the page, nothing named
   `dx-installer-*` left in the project.
 
+The Webinar preset as hands-on labs (#68):
+
+- **Webinar · Hands-on labs (12 Nov 2026).** The preset (formerly *Webinar · Showroom*) says that it reproduces the
+  HCL webinar "Deploy HCL DX Compose in Minutes" of that day to practise its labs, and links the official HCL webinar
+  and the EUROPESIP playlist "Deploy HCL DX Compose in Minutes: Hands-On Labs by EUROPESIP", with every lab as a
+  separate video (new videos for advanced features not covered in the webinar, for example HCL DX Leap or Foundry,
+  will be added there). The same links on the first page of the webinar script (Word and PDF) and in its references,
+  and a "Webinar and labs" section in the README and the docs index (the showroom link stays).
+
 ## 2.15.0 · 2026-11-29
 
 Microsoft Azure as an infrastructure target, next to AWS (#62).
