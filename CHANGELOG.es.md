@@ -31,6 +31,14 @@ Aplicación de escritorio para Windows: **DX Installer Wizard, by EUROPESIP** (#
   [Aplicación de escritorio para Windows](docs/desktop.es.md). Las actualizaciones desde la aplicación (`update.json`)
   quedan para más adelante.
 
+- **Textos neutros para la nube de AWS.** *En la nube: AWS* y las preguntas frecuentes dicen ahora «Si prefieres la
+  nube de AWS…» en lugar de hablar de gastar o pagar; la pregunta sobre AWS es ahora «¿Cómo elimino el entorno de AWS
+  al terminar?». El aviso legal sobre la creación de infraestructura no cambia.
+- **Textos en español del todo en español.** Las notas de PostgreSQL (página, RUNBOOK y guion de Word) dicen ahora
+  «el script de tablas de HCL (versión preliminar)» en lugar del inglés «table script from HCL (early release)». El
+  test golden contra el asistente congelado de los labs sigue en verde (compara los ficheros y comandos de los labs,
+  no estas notas).
+
 ## 2.16.0 · 2026-11-29
 
 Exportar e importar la configuración (#66).

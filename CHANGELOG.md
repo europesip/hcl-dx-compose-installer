@@ -30,6 +30,13 @@ Desktop app for Windows: **DX Installer Wizard, by EUROPESIP** (#61).
 - README: **Ways to run the installer** (desktop app, Docker/Podman, Helm, headless) and
   [Desktop app for Windows](docs/desktop.md). In-app updates (`update.json`) are a follow-up.
 
+- **Neutral wording for the AWS cloud.** *In the cloud: AWS* and the FAQ now say "If you prefer the AWS cloud…"
+  instead of talking about spending or paying; the FAQ question about AWS is now "How do I remove the AWS environment
+  when I finish?". The legal warning about creating infrastructure is unchanged.
+- **Spanish texts fully in Spanish.** The PostgreSQL notes (page, RUNBOOK and Word script) now say "el script de
+  tablas de HCL (versión preliminar)" instead of the English "table script from HCL (early release)". The golden test
+  against the frozen labs wizard stays green (it compares the lab files and commands, not these notes).
+
 ## 2.16.0 · 2026-11-29
 
 Export and import of the configuration (#66).
