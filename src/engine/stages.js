@@ -312,7 +312,7 @@ const RB = {
     intro: "Una instalación a medida, construida con tus respuestas. **Esta carpeta es autónoma**: todos los ficheros ya están rellenos (values, properties, LDIF, secrets) y los comandos se ejecutan desde esta carpeta.",
     warn: "> ⚠️ **PoC, no producción. Credenciales en claro:** las contraseñas y claves están escritas en los ficheros de esta carpeta para que todo sea fácil de seguir. Guárdala en privado y rota los secretos después.",
     need: "Necesitas `kubectl` (con acceso al clúster), `helm`, `openssl`, `curl` y `python3`.",
-    sql: "**PostgreSQL para el Web Engine:** la etapa 3 necesita `setup-postgres-dx.sql`, el table script from HCL (early release, porque PostgreSQL aún no está soportado oficialmente para el Web Engine): pídeselo a HCL y cópialo en `lab-bbdd/` antes de empezar.",
+    sql: "**PostgreSQL para el Web Engine:** la etapa 3 necesita `setup-postgres-dx.sql`, el script de tablas de HCL (versión preliminar, porque PostgreSQL aún no está soportado oficialmente para el Web Engine): pídeselo a HCL y cópialo en `lab-bbdd/` antes de empezar.",
     ph: "Algunos valores se dejaron vacíos: sustituye cada `PUT-YOUR-...-HERE` de esta carpeta (`grep -rn PUT-YOUR- .`).",
     docs: "Documentación de HCL", prep: "Antes de empezar", run: "Ejecutarlo", stages: "Etapas", opt: "Comprobación opcional", manual: "Paso manual", end: "Fin",
     runAll: ["./install.sh            # todos los pasos (sin las comprobaciones opcionales)", "./install.sh --verify   # también las comprobaciones opcionales",

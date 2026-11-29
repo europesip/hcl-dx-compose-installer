@@ -22,10 +22,10 @@ IA, una clave de API de OpenRouter. Para ejecutar el propio instalador: Docker, 
 - **Tu PC con Windows y WSL2** (recomendado): un k3s de un nodo que aprovecha al máximo tu máquina. Al menos 24 GB de RAM
   y 8 núcleos; los portátiles modernos suelen ser suficientes. Sin cuenta en la nube.
 - **Una máquina Linux**: si ya tienes un servidor Linux o una VM con al menos 24 GB de RAM y 8 núcleos.
-- **AWS**: si no te importa pagarlo o quieres que el entorno sea accesible desde Internet. Una instancia EC2
+- **AWS**: si prefieres la nube de AWS o quieres que el entorno sea accesible desde Internet. Una instancia EC2
   (~0,89 USD/hora), Amazon EKS (~1,08 USD/hora) o ROSA (~2 USD/hora, experimental).
 
-**¿Cómo dejo de pagar AWS?**
+**¿Cómo elimino el entorno de AWS al terminar?**
 Borra el entorno al terminar: desde la página (**Borrar todo ahora**) o con el script `*-destroy.sh`. Todo lo que crea el
 instalador lleva la etiqueta `dx-installer=<nombre>`, y los scripts comprueban que no quede nada. Ver
 [Entornos de AWS](aws.es.md).
