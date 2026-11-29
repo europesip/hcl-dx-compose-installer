@@ -140,13 +140,34 @@ el clúster con `kubectl get --raw /version` y el resumen muestra el contexto co
 
 ## Línea de comandos
 
+La CLI es `bin/dx-installer.mjs`. **No está publicada en npm**: nunca la ejecutes con `npx`, el nombre `dx-installer` en npm no es
+nuestro y descargaría código de otra persona. Ejecútala con la imagen publicada o desde un clon.
+
+Con la imagen (Docker; con Podman rootless añade `--userns=keep-id`), en la carpeta del fichero de respuestas.
+`--user` hace que los ficheros generados sean tuyos:
+
 ```bash
-npx dx-installer generate --answers answers.json --out dx-install      # la carpeta (enumera los ficheros con secretos)
-npx dx-installer generate --answers answers.json --zip dx-install.zip  # el zip, como lo descarga la página
-npx dx-installer generate --answers answers.json --lang es --secrets include --out dx-install
-npx dx-installer schema                                                # el JSON Schema de las respuestas
-npx dx-installer --version
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -w /work \
+  ghcr.io/europesip/hcl-dx-compose-installer:latest \
+  node /app/bin/dx-installer.mjs generate --answers answers.json --out dx-install
 ```
+
+Desde un clon, con Node 20.19 o posterior (la CLI solo usa Node: no hace falta `npm install`):
+
+```bash
+git clone --depth 1 https://github.com/europesip/hcl-dx-compose-installer.git
+DXI=hcl-dx-compose-installer/bin/dx-installer.mjs
+node $DXI generate --answers answers.json --out dx-install      # la carpeta (enumera los ficheros con secretos)
+node $DXI generate --answers answers.json --zip dx-install.zip  # el zip, como lo descarga la página
+node $DXI generate --answers answers.json --lang es --secrets include --out dx-install
+node $DXI schema                                                # el JSON Schema de las respuestas
+node $DXI --version
+```
+
+Los mismos argumentos sirven tras `node /app/bin/dx-installer.mjs` en la imagen. Para obtener exactamente la misma
+carpeta que la página que exportó el fichero, usa su versión: la etiqueta de la imagen (`:2.18.1`) o la del clon
+(`--branch v2.18.1`). **Configuración → Exportar → Avanzado: modo headless** en la página muestra los dos comandos con
+su versión.
 
 Código de salida: `0` hecho, `1` las respuestas o la carpeta tienen errores (en stderr), `2` uso incorrecto. Con
 `--out`, los ficheros con secretos se escriben con permisos `600`.

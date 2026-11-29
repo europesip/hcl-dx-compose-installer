@@ -167,6 +167,16 @@ The release pipeline writes `update.json` (`desktop/scripts/update-manifest.sh`)
 are the ones of the signed files, and attaches it to the release of the tag with the setup, the portable `.exe` and
 `SHA256SUMS`.
 
+**Microsoft Store**: the Store needs a direct, versioned URL of the installer package, and the downloads of a GitHub
+release redirect (302). So the same job also uploads the signed setup, the portable `.exe`, `update.json` and
+`SHA256SUMS` of every tag to the generic package registry of the public GitLab project `opensource/dx-installer-wizard`
+(repository secret `GITLAB_MIRROR_TOKEN`; without it the step only warns, as in forks), and checks that this URL
+answers 200 without a redirect:
+
+```text
+https://gitlab.k3s.europesip.com/api/v4/projects/opensource%2Fdx-installer-wizard/packages/generic/dx-installer-wizard/<version>/dx-installer-wizard-setup-windows-amd64.exe
+```
+
 ## Build it
 
 ```bash

@@ -7,6 +7,27 @@ To go back to an earlier release, run its image (`ghcr.io/europesip/hcl-dx-compo
 with `image.tag` set to that version if you pinned it). The new options are off by default: without them, the generated
 installation is the same as in 2.0.x.
 
+## 2.18.1 · 2026-11-29
+
+### Fixed
+
+- **Configuration → Export no longer looks like a step to run (#89).** A sentence above the button says that, to use
+  these values in the wizard, **Download dx-installer-config.json** (and later *Import*) is all you need; the command
+  line is only for the headless mode (no page: CI pipelines, Backstage templates, scripts). The command moves into a
+  collapsed **Advanced: headless mode (command line)** section, closed by default, with a link to the headless guide.
+  Same text in the web page and the desktop app.
+- **A command that works, and no `npx`.** The tab showed an `npx` command for the npm name `dx-installer`, which fails: the package is
+  private and `dx-installer` is not on npm, and since that name is free anyone could publish it, so copying the command
+  could run third-party code. It now shows the published image, pinned to the version of the page:
+  `docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -w /work ghcr.io/europesip/hcl-dx-compose-installer:<version> node /app/bin/dx-installer.mjs generate --answers dx-installer-config.json --out dx-install`
+  (rootless Podman: add `--userns=keep-id`), or `node bin/dx-installer.mjs generate …` from a clone of the tag (no
+  `npm install` needed). The headless guide, the configuration file guide and the READMEs use the same commands; a
+  unit test fails if `src/`, `docs/` or a README mentions the npx command again.
+- **Microsoft Store download URL.** The release job also uploads the signed Windows setup, the portable `.exe`,
+  `update.json` and `SHA256SUMS` of each tag to the public GitLab package registry (`opensource/dx-installer-wizard`)
+  and checks that the versioned URL answers 200 without a redirect: the Store needs a direct URL and GitHub release
+  downloads redirect. Without the `GITLAB_MIRROR_TOKEN` secret (forks) the step only warns.
+
 ## 2.18.0 · 2026-11-29
 
 **Default values** in the Configuration dialog (#83) and **Home always reachable, with resume on start** (#87).

@@ -147,3 +147,28 @@ test("library: the file keys are not answers for generateInstall", async () => {
   assert.ok(!r.check.warn.some(w => /encryptedSecrets/.test(w)));
   assert.deepEqual(validateAnswers({preset: "all", cloud: "aws"}), ["cloud must be an object"]);
 });
+
+// #89: npx with the name dx-installer would run whatever someone publishes on npm under that free name (ours is private)
+test("no npx command for the CLI in the UI, the docs or the READMEs", () => {
+  const needle = ["npx", "dx-installer"].join(" ");
+  const root = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
+  const walk = d => fs.readdirSync(d, {withFileTypes: true}).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+  const files = [...walk(path.join(root, "src")), ...walk(path.join(root, "docs")), ...fs.readdirSync(root).filter(f => /^README/i.test(f)).map(f => path.join(root, f))]
+    .filter(f => /\.(m?js|jsx|md|json|ya?ml|html|txt)$/.test(f));
+  assert.ok(files.length > 20);
+  const hits = files.filter(f => fs.readFileSync(f, "utf8").includes(needle));
+  assert.deepEqual(hits.map(f => path.relative(root, f)), []);
+});
+
+test("headlessCommands: the image and a clone, pinned to the version of the page", async () => {
+  const {headlessCommands} = await import("../src/config-file.js");
+  const c = headlessCommands("2.18.1");
+  assert.match(c.docker, /^docker run --rm --user "\$\(id -u\):\$\(id -g\)" -v "\$PWD:\/work" -w \/work/);
+  assert.match(c.docker, /ghcr\.io\/europesip\/hcl-dx-compose-installer:2\.18\.1 /);
+  assert.match(c.docker, /node \/app\/bin\/dx-installer\.mjs generate --answers dx-installer-config\.json --out dx-install$/);
+  assert.match(c.clone, /--branch v2\.18\.1 /);
+  assert.match(c.clone, /\nnode hcl-dx-compose-installer\/bin\/dx-installer\.mjs generate --answers dx-installer-config\.json --out dx-install$/);
+  const dev = headlessCommands("dev");
+  assert.match(dev.docker, /:latest /); assert.doesNotMatch(dev.clone, /--branch/);
+  assert.ok(!c.docker.includes("npx") && !c.clone.includes("npx"));
+});

@@ -11,7 +11,7 @@ import {OVH_REGIONS} from "./ovh.js";
 import {GCP_REGIONS} from "./gcp.js";
 import {parseSopsKeys} from "./sops.js";
 import {download} from "./bundle.js";
-import {CONFIG_FILE_NAME, ConfigError, canEncrypt, exportConfig, parseConfig, importConfig, liveCloudSecrets, setPendingCloudSecrets} from "./config-file.js";
+import {CONFIG_FILE_NAME, ConfigError, headlessCommands, canEncrypt, exportConfig, parseConfig, importConfig, liveCloudSecrets, setPendingCloudSecrets} from "./config-file.js";
 
 const CLOUD_STORE = {aws: "dxi-aws", azure: "dxi-azure", ovh: "dxi-ovh", gcp: "dxi-gcp"};   // the settings the cloud views keep
 const readCloud = () => Object.fromEntries(Object.entries(CLOUD_STORE).map(([k, key]) => {
@@ -60,6 +60,7 @@ function ConfigDialog({t, form, set, version, onClose, onImported, defaults, def
   const [result, setResult] = useState(null), [drag, setDrag] = useState(false);
   const input = useRef(null);
   const crypto = canEncrypt();
+  const cmds = useMemo(() => headlessCommands(version), [version]);
   const passErr = withSecrets && (pass.length < 10 ? t.cfgPassShort : pass !== pass2 ? t.cfgPassMismatch : "");
   const msg = e => e instanceof ConfigError ? (t.cfgErr[e.code] || e.message) : String(e && e.message || e);
 
@@ -126,8 +127,7 @@ function ConfigDialog({t, form, set, version, onClose, onImported, defaults, def
       ) : tab === "export" ? (
         <div className="space-y-3">
           <p>{t.cfgExportP}</p>
-          <Code copyLabel={t.copy} copiedLabel={t.copied}>{`npx dx-installer generate --answers ${CONFIG_FILE_NAME} --out dx-install`}</Code>
-          {!form.preset && <Callout tone="warn">{t.cfgNoPreset}</Callout>}
+          <Callout tone="info">{t.cfgExportOnly}</Callout>
           <Check checked={withSecrets} onChange={setWithSecrets} disabled={!crypto} hint={crypto ? t.cfgSecretsHint : t.cfgNoCrypto}>{t.cfgSecrets}</Check>
           {withSecrets && (
             <div className="space-y-3">
@@ -137,6 +137,18 @@ function ConfigDialog({t, form, set, version, onClose, onImported, defaults, def
             </div>
           )}
           {done && <Callout tone="ok">{done}</Callout>}
+          {/* the command line is only for the headless mode (#89): collapsed, never with npx (see headlessCommands) */}
+          <details className="rounded-xl border border-slate-200 p-3 dark:border-navy-700" data-testid="export-headless">
+            <summary className="cursor-pointer text-sm font-semibold text-slate-700 dark:text-slate-200">{t.cfgHeadless}</summary>
+            <div className="mt-2 space-y-2 text-sm">
+              <p>{t.cfgHeadlessP}</p>
+              <Code copyLabel={t.copy} copiedLabel={t.copied}>{cmds.docker}</Code>
+              <p>{t.cfgHeadlessClone}</p>
+              <Code copyLabel={t.copy} copiedLabel={t.copied}>{cmds.clone}</Code>
+              {!form.preset && <Callout tone="warn">{t.cfgNoPreset}</Callout>}
+              <p><a href={t.cfgHeadlessUrl} target="_blank" rel="noreferrer" className="font-semibold text-brand-blue underline dark:text-blue-300">{t.cfgHeadlessDoc} ↗</a></p>
+            </div>
+          </details>
         </div>
       ) : (
         <div className="space-y-3">

@@ -171,6 +171,16 @@ El pipeline de releases escribe `update.json` (`desktop/scripts/update-manifest.
 sus resúmenes sean los de los ficheros firmados, y lo añade a la release del tag junto con el setup, el `.exe`
 portable y `SHA256SUMS`.
 
+**Microsoft Store**: la Store necesita una URL directa y con versión del paquete instalador, y las descargas de una
+release de GitHub redirigen (302). Por eso el mismo job sube también el setup firmado, el `.exe` portable,
+`update.json` y `SHA256SUMS` de cada tag al registro de paquetes genéricos del proyecto público de GitLab
+`opensource/dx-installer-wizard` (secreto del repositorio `GITLAB_MIRROR_TOKEN`; sin él el paso solo avisa, como en los
+forks), y comprueba que esta URL responde 200 sin redirección:
+
+```text
+https://gitlab.k3s.europesip.com/api/v4/projects/opensource%2Fdx-installer-wizard/packages/generic/dx-installer-wizard/<versión>/dx-installer-wizard-setup-windows-amd64.exe
+```
+
 ## Compilarla
 
 ```bash

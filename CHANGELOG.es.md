@@ -7,6 +7,28 @@ Para volver a una versión anterior, ejecuta su imagen (`ghcr.io/europesip/hcl-d
 con `image.tag` en esa versión si la fijaste). Las opciones nuevas vienen desactivadas: sin ellas, la instalación generada
 es la misma que en la 2.0.x.
 
+## 2.18.1 · 2026-11-29
+
+### Corregido
+
+- **Configuración → Exportar ya no parece un paso que haya que ejecutar (#89).** Una frase encima del botón dice que,
+  para usar estos valores en el asistente, solo necesitas **Descargar dx-installer-config.json** (y después
+  *Importar*); la línea de comandos es solo para el modo headless (sin página: pipelines de CI, plantillas de Backstage,
+  scripts). El comando pasa a una sección plegada **Avanzado: modo headless (línea de comandos)**, cerrada por defecto,
+  con un enlace a la guía del modo headless. El mismo texto en la página web y en la aplicación de escritorio.
+- **Un comando que funciona, y sin `npx`.** La pestaña mostraba un comando `npx` con el nombre de npm `dx-installer`, que falla: el paquete es
+  privado y `dx-installer` no está en npm, y como ese nombre está libre cualquiera podría publicarlo, así que copiar el
+  comando podría ejecutar código de terceros. Ahora muestra la imagen publicada, con la versión de la página:
+  `docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -w /work ghcr.io/europesip/hcl-dx-compose-installer:<versión> node /app/bin/dx-installer.mjs generate --answers dx-installer-config.json --out dx-install`
+  (Podman rootless: añade `--userns=keep-id`), o `node bin/dx-installer.mjs generate …` desde un clon del tag (sin
+  `npm install`). La guía del modo headless, la del fichero de configuración y los README usan los mismos comandos; un
+  test unitario falla si `src/`, `docs/` o un README vuelven a mencionar el comando con npx.
+- **URL de descarga para la Microsoft Store.** El job de la release sube además el setup firmado de Windows, el `.exe`
+  portable, `update.json` y `SHA256SUMS` de cada tag al registro de paquetes público de GitLab
+  (`opensource/dx-installer-wizard`) y comprueba que la URL con versión responde 200 sin redirección: la Store necesita
+  una URL directa y las descargas de las releases de GitHub redirigen. Sin el secreto `GITLAB_MIRROR_TOKEN` (forks) el
+  paso solo avisa.
+
 ## 2.18.0 · 2026-11-29
 
 **Valores por defecto** en el diálogo Configuración (#83) y **el Inicio siempre a mano, con retomar al arrancar** (#87).
