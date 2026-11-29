@@ -31,7 +31,7 @@ if [ -n "$KUBE" ]; then
   if command -v kubectl >/dev/null 2>&1 && [ "$(o -q 'x["status"]' GET "\$P/kube/$KUBE")" = READY ]; then
     allowed_cidrs
     # this machine must reach the Kubernetes API (its IP may have changed since the cluster was created)
-    o POST "\$P/kube/$KUBE/ipRestrictions" "{\"ips\":[\"$MY_IP/32\"]}" >/dev/null 2>&1 || true
+    o_ POST "\$P/kube/$KUBE/ipRestrictions" "{\"ips\":[\"$MY_IP/32\"]}" >/dev/null 2>&1 || true
     KC="$OUT/kubeconfig.destroy"; ( umask 077; o -q 'x["content"]' POST "\$P/kube/$KUBE/kubeconfig" > "$KC" )
     export KUBECONFIG="$KC"
     for i in $(seq 1 18); do kubectl get ns >/dev/null 2>&1 && break; sleep 10; done
@@ -84,19 +84,19 @@ for l in $(lb_named); do
 done
 # the floating IPs of those load balancers (by the ids recorded above), if the cloud controller did not delete them
 for f in ${FIPS:-}; do
-  o GET "$R/floatingip/$f" >/dev/null 2>&1 || continue
-  for i in $(seq 1 12); do o DELETE "$R/floatingip/$f" >/dev/null 2>&1 && { log "deleted the floating IP of a load balancer"; break; }; sleep 10; done
+  o_ GET "$R/floatingip/$f" >/dev/null 2>&1 || continue
+  for i in $(seq 1 12); do o_ DELETE "$R/floatingip/$f" >/dev/null 2>&1 && { log "deleted the floating IP of a load balancer"; break; }; sleep 10; done
 done
 # Cinder volumes of the cluster that are still there (e.g. its API was not reachable): free once the nodes are gone
 for v in $(volumes_left); do
-  for i in $(seq 1 18); do o DELETE "\$P/volume/$v" >/dev/null 2>&1 && { log "deleted a volume of the cluster"; break; }; sleep 10; done
+  for i in $(seq 1 18); do o_ DELETE "\$P/volume/$v" >/dev/null 2>&1 && { log "deleted a volume of the cluster"; break; }; sleep 10; done
 done
 for g in $(o -q "[g['id'] for g in x if g['name'] == '$RES']" GET "$R/gateway"); do
   o DELETE "$R/gateway/$g" >/dev/null && log "deleting the gateway $RES"
   for i in $(seq 1 30); do [ -z "$(o -q "[g['id'] for g in x if g['name'] == '$RES']" GET "$R/gateway")" ] && break; sleep 10; done
 done
 for n in $(o -q "[n['id'] for n in x if n['name'] == '$RES']" GET "$R/network"); do
-  for i in $(seq 1 12); do o DELETE "$R/network/$n" >/dev/null 2>&1 && { log "deleted the private network $RES"; break; }; sleep 10; done
+  for i in $(seq 1 12); do o_ DELETE "$R/network/$n" >/dev/null 2>&1 && { log "deleted the private network $RES"; break; }; sleep 10; done
 done
 
 step "Checking that nothing is left"

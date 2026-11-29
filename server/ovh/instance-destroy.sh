@@ -27,7 +27,7 @@ step "Security group, SSH key and temporary users"
 os_user_start
 for sg in $(o -q "[g['id'] for g in x['security_groups'] if g['name'] == '$RES']" --os network GET "/v2.0/security-groups?name=$RES"); do
   # the port of the deleted instance may take a few seconds to go away
-  for i in $(seq 1 12); do o --os network DELETE "/v2.0/security-groups/$sg" >/dev/null 2>&1 && { log "deleted the security group $RES"; break; }; sleep 10; done
+  for i in $(seq 1 12); do o_ --os network DELETE "/v2.0/security-groups/$sg" >/dev/null 2>&1 && { log "deleted the security group $RES"; break; }; sleep 10; done
 done
 for k in $(o -q "[k['id'] for k in x if k['name'] == '$RES']" GET '$P/sshkey'); do o DELETE "\$P/sshkey/$k" >/dev/null && log "deleted the SSH key $RES"; done
 

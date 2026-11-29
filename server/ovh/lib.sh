@@ -31,8 +31,12 @@ step(){ echo "::step:: $*"; }
 log(){ echo "  $*"; }
 die(){ echo "ERROR: $*" >&2; exit 1; }
 need(){ for c in "$@"; do command -v "$c" >/dev/null 2>&1 || die "missing tool: $c"; done; }
-# o [-q EXPR] METHOD PATH [JSON]: the OVHcloud API ($P is the project); o --os SERVICE ...: OpenStack (see ovh.py)
-o(){ python3 "$OVH_PY" "$@"; }
+# o [-q EXPR] METHOD PATH [JSON]: the OVHcloud API ($P is the project); o --os SERVICE ...: OpenStack (see ovh.py).
+# A failed call stops the whole script, also inside $(...) (an empty answer must never be read as "nothing left");
+# o_ is the same call for the places that expect it may fail (retries, deletes of what may be gone already).
+trap 'exit 143' TERM INT
+o(){ python3 "$OVH_PY" "$@" && return 0; local rc=$?; echo "ERROR: the OVHcloud API call failed: ${*:1:3}" >&2; kill -TERM $$; exit $rc; }
+o_(){ python3 "$OVH_PY" "$@"; }
 
 check_name(){
   [[ "$NAME" =~ ^[a-z][a-z0-9-]{1,30}[a-z0-9]$ ]] || die "NAME must be 3-32 lower case letters, digits and hyphens: $NAME"
@@ -42,7 +46,7 @@ check_name(){
 
 whoami_ovh(){
   step "Checking the OVHcloud credentials and the Public Cloud project"
-  local p; p=$(o -q '[x.get("description") or "", x["status"]]' GET '$P') || die "the API credentials cannot read the project (check the keys, and that the consumer key allows /cloud/project/<id>/*)"
+  local p; p=$(o_ -q '[x.get("description") or "", x["status"]]' GET '$P') || die "the API credentials cannot read the project (check the keys, and that the consumer key allows /cloud/project/<id>/*)"
   local desc st; { IFS= read -r desc; IFS= read -r st; } <<<"$p"
   [ "$st" = ok ] || die "the project is not active (status $st)"
   # the project id is not a secret, but it is shortened in the log (screenshots, screen sharing)
@@ -68,21 +72,21 @@ allowed_cidrs(){
 OS_USER=""
 os_user_end(){
   [ -n "$OS_USER" ] || return 0
-  o DELETE "\$P/user/$OS_USER" >/dev/null 2>&1 && log "temporary OpenStack user deleted" || log "WARNING: could not delete the temporary OpenStack user $OS_USER (description $RES): delete it in the Control Panel › Users & Roles"
+  o_ DELETE "\$P/user/$OS_USER" >/dev/null 2>&1 && log "temporary OpenStack user deleted" || log "WARNING: could not delete the temporary OpenStack user $OS_USER (description $RES): delete it in the Control Panel › Users & Roles"
   rm -f "${OVH_OS_TOKEN:-}"; OS_USER=""
 }
 os_user_start(){
   # users left by an interrupted run of the same environment (same description) go first
   for u in $(o -q "[u['id'] for u in x if u.get('description') == '$RES']" GET '$P/user'); do
-    o DELETE "\$P/user/$u" >/dev/null 2>&1 && log "deleted a temporary OpenStack user left by an earlier run" || true
+    o_ DELETE "\$P/user/$u" >/dev/null 2>&1 && log "deleted a temporary OpenStack user left by an earlier run" || true
   done
   local r pw
   r=$(o -q '[x["id"], x["password"]]' POST '$P/user' "{\"description\":\"$RES\",\"roles\":[\"network_operator\",\"network_security_operator\"]}")
   { IFS= read -r OS_USER; IFS= read -r pw; } <<<"$r"
-  trap os_user_end EXIT; trap "exit 143" TERM INT
+  trap os_user_end EXIT
   for i in $(seq 1 60); do [ "$(o -q 'x["status"]' GET "\$P/user/$OS_USER")" = ok ] && break; sleep 5; done
   export OVH_OS_TOKEN="$OUT/.os-token.json"
-  for i in $(seq 1 12); do OVH_OS_PASSWORD="$pw" o token "$OS_USER" >/dev/null 2>&1 && break; sleep 10; done
+  for i in $(seq 1 12); do OVH_OS_PASSWORD="$pw" o_ token "$OS_USER" >/dev/null 2>&1 && break; sleep 10; done
   [ -s "$OVH_OS_TOKEN" ] || die "could not get an OpenStack token for the temporary user"
   log "temporary OpenStack user ready (network roles, deleted at the end)"
 }
@@ -90,4 +94,11 @@ os_user_start(){
 # Ids of the instances of the region named exactly $1
 instances_named(){ o -q "[i['id'] for i in x if i['name'] == '$1']" GET "\$P/instance?region=$REGION"; }
 # Id of the MKS cluster named $RES (GET /kube gives only ids)
-kube_named(){ for k in $(o -q x GET '$P/kube'); do o -q "x['id'] if x['name'] == '$RES' else None" GET "\$P/kube/$k"; done | head -1; }
+# (a cluster that disappears between the two calls, HTTP 404, is skipped)
+kube_named(){
+  local ids k rc; ids=$(o -q x GET '$P/kube')
+  for k in $ids; do
+    o_ -q "x['id'] if x['name'] == '$RES' else None" GET "\$P/kube/$k" 2>/dev/null && continue
+    rc=$?; [ "$rc" = 4 ] || o -q x GET "\$P/kube/$k" >/dev/null
+  done
+}

@@ -5,7 +5,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {execFileSync, spawnSync} from "node:child_process";
-import {readdirSync, readFileSync, statSync} from "node:fs";
+import {readdirSync, readFileSync, statSync, mkdtempSync, copyFileSync, writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
 import {OVH_KINDS, OVH_FLAVORS, OVH_REGIONS, estimateOvh} from "../src/ovh.js";
 import {validateAnswers} from "../src/headless.js";
 
@@ -70,4 +71,18 @@ test("ovh.py: no credentials, a clear error and exit code 1, the keys never prin
 test("headless: the environment answers accept OVHcloud", () => {
   assert.equal(validateAnswers({schemaVersion: 1, preset: "custom", envSource: "ovh", ovhKind: "mks"}).length, 0);
   assert.ok(validateAnswers({schemaVersion: 1, preset: "custom", envSource: "ovh", ovhKind: "aks"}).some(e => e.startsWith("ovhKind")));
+});
+
+test("lib.sh: a failed API call stops the script, even inside $(...), so nothing is reported as deleted by mistake", () => {
+  const d = mkdtempSync(tmpdir() + "/ovh-lib-");
+  copyFileSync(DIR + "lib.sh", d + "/lib.sh");
+  writeFileSync(d + "/ovh.py", "import sys\nsys.exit('ERROR: simulated outage')\n");
+  const script = `. "${d}/lib.sh"; left=""; [ -z "$(o GET '$P/kube')" ] || left=x; echo "REACHED $left"`;
+  const r = spawnSync("bash", ["-c", script], {env: {PATH: process.env.PATH, OUT: d + "/out", OVH_PROJECT_ID: "0".repeat(32)}, encoding: "utf8"});
+  assert.doesNotMatch(r.stdout, /REACHED/);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /the OVHcloud API call failed/);
+  // o_ is the tolerant variant: the caller decides
+  const soft = spawnSync("bash", ["-c", `. "${d}/lib.sh"; o_ GET x 2>/dev/null || echo TOLERATED`], {env: {PATH: process.env.PATH, OUT: d + "/out"}, encoding: "utf8"});
+  assert.match(soft.stdout, /TOLERATED/);
 });

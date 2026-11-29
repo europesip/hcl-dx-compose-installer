@@ -101,7 +101,7 @@ done
 log "Kubernetes API allowed from $ALLOWED_CIDR"
 IPS=$(echo "$CIDRS" | python3 -c 'import json,sys; print(json.dumps({"ips": sys.stdin.read().split()}))')
 # the API refuses the change while the cluster or its node pool is still being updated: try again for a while
-for i in $(seq 1 30); do o PUT "\$P/kube/$KUBE/ipRestrictions" "$IPS" >/dev/null 2>&1 && break; sleep 10; done
+for i in $(seq 1 30); do o_ PUT "\$P/kube/$KUBE/ipRestrictions" "$IPS" >/dev/null 2>&1 && break; sleep 10; done
 o PUT "\$P/kube/$KUBE/ipRestrictions" "$IPS" >/dev/null
 sleep 10; wait_ready
 log "cluster $RES ready"
