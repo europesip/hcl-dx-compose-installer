@@ -38,6 +38,20 @@ elección **EN / ES** de la página; mientras no eliges, la aplicación usa el i
 > Los ficheros de las releases están firmados con Authenticode: Windows muestra el editor **Europe SIP Communications,
 > S.L.** (botón derecho › *Propiedades › Firmas digitales*). Un fichero sin esa firma no viene de EUROPESIP.
 
+## Inicio, retomar y valores por defecto
+
+- La aplicación siempre abre en el **Inicio**. Si un proceso quedó sin terminar, pregunta: **Continuar donde lo dejé**
+  (con el proceso, el paso y la fecha) o **Ir al inicio**. En los dos casos tus respuestas se conservan: el Inicio
+  muestra una tarjeta *Proceso sin terminar* para retomarlo después, y **Descartar** (pregunta antes) empieza uno nuevo.
+- El **Inicio** está en todas las pantallas: el botón de la cabecera (y el logotipo), la ruta encima de cada pantalla y
+  *Ver › Inicio* (Alt+Inicio) en la barra de menús. Ir al inicio nunca pierde tus respuestas.
+- **Configuración › Valores por defecto / Nube**: los valores que usas siempre (registro de HCL, host de DX, contraseña
+  de wpsadmin, clave de IA, credenciales de la nube) rellenan el paso 4 y las pantallas de la nube. Los secretos se
+  guardan en el **Administrador de credenciales de Windows** de tu usuario, nunca en un fichero (ver
+  [Valores por defecto](config-file.es.md#valores-por-defecto)).
+
+![Al arrancar: continuar donde lo dejaste o ir al inicio](images/resume-home.png)
+
 ## Generar la instalación
 
 Recorre la página como en el instalador web. En la página **Descarga**:
@@ -118,7 +132,8 @@ La imagen de contenedor (Docker o Podman) sigue siendo la alternativa para quien
 | La aplicación | `%LOCALAPPDATA%\Programs\DX Installer Wizard` (se desinstala desde *Aplicaciones instaladas*) |
 | Su registro y el paquete del servidor | `%APPDATA%\dx-installer-wizard` (*Help › Show the log file*) |
 | Herramientas, copia del servidor y ficheros de los trabajos (kubeconfig, claves de los entornos creados) | `~/.dx-installer-wizard` en la distribución de WSL |
-| Tus respuestas en la página | El almacenamiento WebView2 de la aplicación (el origen `http://127.0.0.1:47861`) |
+| Tus respuestas en la página y los valores por defecto que no son secretos | El almacenamiento WebView2 de la aplicación (el origen `http://127.0.0.1:47861`) |
+| Los valores por defecto secretos (CLI secret, contraseñas, claves de IA, credenciales de la nube) | Administrador de credenciales de Windows, *Credenciales de Windows* `dx-installer-wizard:defaults…` (**Configuración › Borrar todo** los elimina) |
 
 Al desinstalar se conservan los datos. Para quitarlo todo: desinstala, borra `%APPDATA%\dx-installer-wizard` y, en
 WSL, `rm -rf ~/.dx-installer-wizard` (antes borra los entornos de la nube que creaste: sus ficheros están ahí).

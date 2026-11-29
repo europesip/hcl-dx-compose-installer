@@ -94,3 +94,13 @@ func TestUILangFollowsThePage(t *testing.T) {
 		t.Fatalf("next run: %q saved=%v", l.get(), l.saved)
 	}
 }
+
+// View → Home (#87): in both languages, and the event the page listens to
+func TestHomeMenu(t *testing.T) {
+	if tr("en", "menu.home") != "Home" || tr("es", "menu.home") != "Inicio" {
+		t.Fatalf("menu.home: %q %q", tr("en", "menu.home"), tr("es", "menu.home"))
+	}
+	if !strings.Contains(homeJS, `"dxi-home"`) {
+		t.Fatal(homeJS)
+	}
+}

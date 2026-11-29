@@ -17,6 +17,8 @@ import {WEBINAR} from "./webinar.js";
 import {tzError, tzSuggestions, TZ_DEFAULT} from "./dxconfig.js";
 import {DIR_DEFAULTS, LOGIN_ATTRS, TEST_IMAGE} from "./directory.js";
 import {DesktopFolderActions} from "./desktop-view.jsx";
+import {SaveAsDefault} from "./config-view.jsx";
+import {defaultsFromForm} from "./defaults.js";
 
 const C = t => ({copyLabel: t.copy, copiedLabel: t.copied});
 const Bullet = ({children}) => <li className="flex gap-2.5"><IconCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-blue" /><span>{children}</span></li>;
@@ -76,12 +78,22 @@ function Disclaimer({open, lang, onCancel, onAccept}){
   );
 }
 
-export function Welcome({t, lang, go}){
+export function Welcome({t, lang, go, resume, onResume, onDiscard}){
   const [noOpen, setNoOpen] = useState(false);
   const [discOpen, setDiscOpen] = useState(false);
   const cards = [[t.w1t, t.w1, <IconLayers key="a" />], [t.w2t, t.w2, <IconServer key="b" />], [t.w3t, t.w3, <IconSpark key="c" />]];
   return (
     <div>
+      {resume && <Card className="mb-5 flex flex-col gap-4 border-brand-blue/40 sm:flex-row sm:items-center rise" data-testid="resume-card">
+        <div className="min-w-0 flex-1">
+          <H2 className="mb-1">{t.resumeCardT}</H2>
+          <p className="text-sm text-slate-600 dark:text-slate-400">{[resume.process, resume.step, resume.at].filter(Boolean).join(" · ")}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="ghost" onClick={onDiscard}>{t.discardBtn}</Button>
+          <Button onClick={onResume}>{t.resumeGo}</Button>
+        </div>
+      </Card>}
       <section className="relative overflow-hidden rounded-3xl bg-navy-900 px-6 py-12 text-white shadow-xl sm:px-12 sm:py-16 rise">
         <div className="brand-gradient absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-40 blur-3xl" aria-hidden="true" />
         <div className="brand-gradient absolute -bottom-32 -left-20 h-72 w-72 rounded-full opacity-25 blur-3xl" aria-hidden="true" />
@@ -485,7 +497,7 @@ function DirectoryCard({t, form, set, vault, F}){
 }
 
 // ---------------------------------------------------------------------------------------------
-export function Details({t, lang, form, set, go, back}){
+export function Details({t, lang, form, set, go, back, defaults, saveAsDefault}){
   const [adv, setAdv] = useState(false), [pgAsk, setPgAsk] = useState(false), [aiAsk, setAiAsk] = useState(false);
   const [harborAsk, setHarborAsk] = useState(false), [airAsk, setAirAsk] = useState(false), [altRead, setAltRead] = useState(false);
   const [dxInfo, setDxInfo] = useState(""), tzErr = tzError(form, lang), tzList = useMemo(tzSuggestions, []);   // DX settings (#3, src/dxconfig.js)
@@ -502,6 +514,7 @@ export function Details({t, lang, form, set, go, back}){
   return (
     <div>
       <Title sub={t.detailsSub}>{t.detailsTitle}</Title>
+      <SaveAsDefault t={t} defaults={defaults} onSave={saveAsDefault} patch={defaultsFromForm(form)} className="-mt-3 mb-5" />
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">

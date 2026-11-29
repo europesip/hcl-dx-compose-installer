@@ -5,8 +5,40 @@
 The page remembers your answers only in your browser. To take them to another PC or browser, share them with a
 colleague, or reuse them in automation, use the **Configuration** button at the top of the page:
 
+- **Default values** and **Cloud** keep the values you use every time, so the screens start already filled in (see
+  [Default values](#default-values)).
 - **Export** saves `dx-installer-config.json`.
 - **Import** opens one again: drop it on the dialog or choose it. Before anything is applied, you see what changes.
+
+## Default values
+
+The **Default values** tab holds the values asked in step 4 (*Details*): the HCL registry user and CLI secret (or
+your own image registry, its user and password), the DX host name, the wpsadmin password and the demo users, the AI
+provider and its key, and SOPS (public age keys). The **Cloud** tab holds the settings and credentials of the
+environment screens: AWS (region, name, access keys), Azure (resource group, name, tenant, client, secret,
+subscription), OVHcloud (project, region, name, endpoint and keys) and Google Cloud (project, region, name and the
+service account key). Every field has the same checks as on its screen; leave it empty for no default.
+
+- When you reach step 4 or a cloud screen, it starts with your defaults. A default only fills a value that still has
+  its factory value: **what you typed is never replaced**.
+- When a screen holds other values than your defaults, it offers **Save as default**. Nothing changes your defaults
+  without that click.
+- The keys are those of the answers of the [headless mode](headless.md#answers) and of the cloud settings below,
+  so defaults are answers.
+
+![The Configuration dialog: the default values of step 4](images/config-defaults.png)
+
+Where they are kept:
+
+| | Values that are not secrets | Secrets (CLI secret, passwords, AI keys, cloud credentials) |
+|---|---|---|
+| Desktop app | The storage of the app on this PC | **Windows Credential Manager** of your user (*Control Panel › Credential Manager › Windows Credentials*, `dx-installer-wizard:defaults…`), never in a file |
+| Web page (container, Helm chart) | This browser (localStorage) | **Only this browser tab**, until you close it (sessionStorage), unless you tick **Remember the secrets on this device**: then in this browser, in plain text, with a warning. Only on your own computer |
+
+**Clear all** removes every default (in the desktop app, from the Credential Manager too).
+
+The export below carries the defaults: those that are not secrets in clear (`defaults`), their secrets only inside
+`encryptedSecrets`. Importing the file adds them to your saved defaults and fills the screens.
 
 ## One file for the page and the command line
 
@@ -77,4 +109,4 @@ without secrets (see [Secrets](headless.md#secrets)). To use the secrets, import
 5. **Apply.** The secrets you typed in this session stay, unless the file brings new ones.
 
 The cloud settings go to the cloud screens. The imported credentials fill in the form of the cloud screen the next
-time you open it.
+time you open it. The default values of the file (`defaults.…` in the list of changes) join your saved defaults.

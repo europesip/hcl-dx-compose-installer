@@ -50,7 +50,7 @@ export function generateInstall({answers, lang = "en", secrets = "omit"} = {}){
   const base = {version: VERSION, schemaVersion: SCHEMA_VERSION, files: {}, secretFiles: {}, zip: null, runbook: "", generatedPasswords: []};
   if (errs.length) return {...base, ok: false, check: {err: errs, warn: []}};
 
-  const {schemaVersion, exported, cloud, encryptedSecrets, ...given} = answers;   // eslint-disable-line no-unused-vars
+  const {schemaVersion, exported, cloud, encryptedSecrets, defaults, ...given} = answers;   // eslint-disable-line no-unused-vars
   let form = {...DEFAULTS, ...given};
   const generatedPasswords = [];
   if (secrets === "omit") {   // the folder needs these passwords anyway: random for this call, never the documented default

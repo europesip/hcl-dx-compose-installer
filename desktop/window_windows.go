@@ -111,6 +111,8 @@ func runWindow(startURL string, srv *server, bm *backend) error {
 		file := m.AddSubmenu(tr(l, "menu.file"))
 		file.Add(tr(l, "menu.quit")).SetAccelerator("Alt+F4").OnClick(func(*application.Context) { win.Close() })
 		view := m.AddSubmenu(tr(l, "menu.view"))
+		// Home (#87): the page goes to its Home screen and keeps the unfinished process (resumable from there)
+		view.Add(tr(l, "menu.home")).SetAccelerator("Alt+Home").OnClick(func(*application.Context) { win.ExecJS(homeJS) })
 		view.Add(tr(l, "menu.reload")).SetAccelerator("F5").OnClick(func(*application.Context) { win.Reload() })
 		help := m.AddSubmenu(tr(l, "menu.help"))
 		help.Add(tr(l, "menu.docs")).SetAccelerator("F1").OnClick(func(*application.Context) { _ = app.Browser.OpenURL(docsURLFor(lang())) })

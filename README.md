@@ -149,7 +149,7 @@ More questions: **[FAQ](docs/faq.md)**. Something fails: **[Frequent errors](doc
 | [Security](docs/security.md) | Where each credential goes, limited outbound access, the original image, good practice |
 | [How it works](docs/how-it-works.md) | Your data, the code, development and CI |
 | [Desktop app for Windows](docs/desktop.md) | The Windows app: the page and the folder generation inside the app, the cloud functions in WSL 2, data, removal, signature |
-| [Export and import the configuration](docs/config-file.md) | Your answers in `dx-installer-config.json`: to another PC or a colleague, or with the command line; secrets only on request, encrypted with a passphrase |
+| [Export and import the configuration](docs/config-file.md) | Default values that fill step 4 and the cloud screens (secrets in the Windows Credential Manager in the desktop app); your answers in `dx-installer-config.json`: to another PC or a colleague, or with the command line; secrets only on request, encrypted with a passphrase |
 | [Headless mode](docs/headless.md) | The engine as a Node library and a command line tool, without the web page: for a Backstage template, a CI job or a script |
 | [How we work](docs/workflow.md) | Issues, the project board, pull requests and specs |
 | [HCL DX Compose labs](https://github.com/europesip/hcl-dx-compose-labs) | The guides to learn every step by hand |

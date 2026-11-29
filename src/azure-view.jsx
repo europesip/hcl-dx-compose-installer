@@ -12,26 +12,28 @@ import {JobPanel, Ready} from "./aws-view.jsx";
 import {FULL, fmt} from "./resources.js";
 import {SecurityNote} from "./security.jsx";
 import {setLiveCloudSecrets, takePendingCloudSecrets} from "./config-file.js";
+import {cloudStart, cloudPatch, NAME_RE, GUID_RE} from "./defaults.js";
+import {SaveAsDefault} from "./config-view.jsx";
 import {CloudStatus, ensureCloud, AzurePrereqCard} from "./desktop-view.jsx";
 
 const load = () => { try { return JSON.parse(localStorage.getItem("dxi-azure") || "{}"); } catch { return {}; } };
 const save = v => { try { localStorage.setItem("dxi-azure", JSON.stringify(v)); } catch { /* */ } };
-const NAME_RE = /^[a-z][a-z0-9-]{1,30}[a-z0-9]$/, GUID = /^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$/;
+const GUID = GUID_RE;   // the checks are shared with the defaults (#83, src/defaults.js)
 const RG_RE = /^[-\w.()]{0,89}[-\w()]$/;
 const KIND = {vm: "azure-vm", aks: "aks"};
 // a subscription id is not a secret, but it is not shown in full either (screenshots, screen sharing)
 const short = id => id ? `${id.slice(0, 4)}…${id.slice(-4)}` : "";
 
-export function EnvAzure({t, lang, form, set, go, back, info}){
-  const saved = load();
+export function EnvAzure({t, lang, form, set, go, back, info, defaults, saveAsDefault}){
+  const saved = load(), init = cloudStart("azure", saved, defaults);   // the defaults of the Configuration dialog (#83)
   const [kind, setKind] = useState(KIND[form.azureKind] || "azure-vm");
   const cliAllowed = !!info?.azureCli;
   // credentials: only in memory; an imported configuration (#66) may hand some in, and the export may read them
-  const [creds, setCreds] = useState(() => { const c = {mode: cliAllowed ? "cli" : "sp", tenantId: "", clientId: "", clientSecret: "", subscriptionId: "", ...takePendingCloudSecrets("azure")}; return c.mode === "cli" && !cliAllowed ? {...c, mode: "sp"} : c; });
+  const [creds, setCreds] = useState(() => { const c = {mode: cliAllowed ? "cli" : "sp", tenantId: init.tenantId, clientId: init.clientId, clientSecret: init.clientSecret, subscriptionId: init.subscriptionId, ...takePendingCloudSecrets("azure")}; return c.mode === "cli" && !cliAllowed ? {...c, mode: "sp"} : c; });
   useEffect(() => { setLiveCloudSecrets("azure", creds); }, [creds]);
-  const [rg, setRg] = useState(saved.resourceGroup || "");
+  const [rg, setRg] = useState(init.resourceGroup);
   const [who, setWho] = useState(null), [checking, setChecking] = useState(false), [checkErr, setCheckErr] = useState("");
-  const [p, setP] = useState(() => ({name: saved.name || "dx-compose-poc", ...AZURE_KINDS[kind].defaults, allowedCidr: ""}));
+  const [p, setP] = useState(() => ({name: init.name, ...AZURE_KINDS[kind].defaults, allowedCidr: ""}));
   const [accept, setAccept] = useState(false);
   const [job, setJob] = useState(null);
   const [env, setEnv] = useState(saved.env || null);
@@ -121,6 +123,7 @@ export function EnvAzure({t, lang, form, set, go, back, info}){
       {checkErr && <Callout tone="error">{checkErr}</Callout>}
       {who && <Callout tone="ok"><b>{t.azSubscription}:</b> {who.subscription} <span className="font-mono text-xs">({short(who.subscriptionId)})</span><br />
         <b>{t.azRg}:</b> <span className="font-mono">{who.resourceGroup}</span> · {who.location}<br /><span className="break-all text-xs">{who.user}</span></Callout>}
+      <SaveAsDefault t={t} defaults={defaults} onSave={saveAsDefault} patch={cloudPatch("azure", {resourceGroup: rg, name: p.name, ...(creds.mode === "cli" ? {} : creds)})} />
     </Card>
   );
 

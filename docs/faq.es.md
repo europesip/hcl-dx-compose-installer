@@ -18,6 +18,17 @@ HCL para descargar sus imágenes y charts de hclcr.io.
 Una cuenta de HCL con acceso a hclcr.io, un clúster Kubernetes (o unos minutos para crear uno) y, para el asistente de
 IA, una clave de API de OpenRouter. Para ejecutar el propio instalador: Docker, o un clúster Kubernetes.
 
+**¿Cómo vuelvo al principio? ¿Pierdo mis respuestas?**
+El **Inicio** está en todas las pantallas (el botón y el logotipo de la cabecera, la ruta encima de la pantalla y
+*Ver › Inicio* en la aplicación de escritorio). Tus respuestas se conservan: el Inicio muestra la tarjeta *Proceso sin
+terminar* para continuarlo, y al abrir de nuevo la página o la aplicación pregunta si quieres continuar donde lo
+dejaste. Solo **Descartar** (pregunta antes) empieza de nuevo.
+
+**¿Puedo no escribir los mismos valores cada vez?**
+Sí: **Configuración › Valores por defecto / Nube** (registro de HCL, host de DX, contraseña de wpsadmin, clave de IA,
+credenciales de la nube) rellenan el paso 4 y las pantallas de la nube. Ver
+[Valores por defecto](config-file.es.md#valores-por-defecto).
+
 **No tengo Kubernetes. ¿Qué entorno elijo?**
 - **Tu PC con Windows y WSL2** (recomendado): un k3s de un nodo que aprovecha al máximo tu máquina. Al menos 24 GB de RAM
   y 8 núcleos; los portátiles modernos suelen ser suficientes. Sin cuenta en la nube.
