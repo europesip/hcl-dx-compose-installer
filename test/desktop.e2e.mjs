@@ -2,7 +2,8 @@
 // Copyright (c) 2026 EUROPESIP
 // Desktop app test (#61), in browser mode with the test dialogs: the WSL panel, the download through the app ("Save
 // as"), "Save as a folder" (the dx-install folder unpacked by the app) and, with START_CLOUD=1, the cloud functions
-// (the server in WSL, or the local bash outside Windows) with a check that fails cleanly without real credentials.
+// (the server in WSL, or the local bash outside Windows) with a check that fails cleanly without real credentials and,
+// with UPDATE_TEST=1 (the app started with DXI_UPDATE_URL pointing to a manifest of version 99.0.0), the update banner.
 //   DXI_TEST_SAVE_DIR=/tmp/save desktop/dist/dx-installer-wizard-linux-amd64 --no-browser --port 47990   (prints the URL)
 //   node test/desktop.e2e.mjs '<URL with ?k=...>' /tmp/save /tmp/shots
 import {chromium} from "playwright";
@@ -19,6 +20,20 @@ await p.waitForSelector("[data-testid=desktop-panel] >> text=Cloud functions (WS
 await p.screenshot({path: `${out}/1-panel.png`});
 const info = await p.evaluate(() => fetch("/api/desktop/info").then(r => r.json()));
 if (!info.desktop || !info.native) fail("expected the desktop app with (test) dialogs: " + JSON.stringify(info));
+
+// in-app update: the banner of the newer version (outside Windows only the link to the release, no in-app install)
+if (process.env.UPDATE_TEST === "1") {
+  const u = await p.evaluate(() => fetch("/api/desktop/update?check=1").then(r => r.json()));
+  if (!u.available || u.version !== "99.0.0" || u.canInstall) fail("update check: " + JSON.stringify(u));
+  await p.reload();
+  await p.waitForSelector("[data-testid=update-banner] >> text=A new version of DX Installer Wizard is available: 99.0.0");
+  if (await p.$("[data-testid=update-banner] button:has-text('Install and restart')")) fail("no in-app install outside Windows");
+  await p.screenshot({path: `${out}/0-update.png`});
+  const r = await p.evaluate(() => fetch("/api/desktop/update/install", {method: "POST"}).then(async x => [x.status, await x.json()]));
+  if (r[0] !== 400 || !/Windows app/.test(r[1].error)) fail("install outside Windows: " + JSON.stringify(r));
+  await p.click("[data-testid=update-banner] button:has-text('Later')");
+  if (await p.$("[data-testid=update-banner]")) fail("Later did not hide the banner");
+}
 
 // to the download page: a Linux machine, Custom, the HCL registry fields
 await p.click("text=Get started"); await p.check("#dxi-disclaimer-accept"); await p.click("[role=dialog] button:has-text('Continue')");

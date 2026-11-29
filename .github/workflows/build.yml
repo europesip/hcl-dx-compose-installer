@@ -108,8 +108,9 @@ jobs:
 
   # Desktop app for Windows (#61, desktop/): Wails v3 window, cross-compiled from Linux without cgo like DX Transfer
   # Studio, the NSIS per-user installer, the browser-mode test, and the Authenticode signature (Azure Artifact Signing)
-  # on tags when the AZURE_* secrets exist (skipped otherwise). On tags the files are attached to the release of the tag
-  # when it exists.
+  # on tags when the AZURE_* secrets exist (skipped otherwise). Then update.json, the manifest of the in-app update
+  # (written after signing, so its SHA-256 are the ones of the signed files). On tags the release of the tag is created
+  # when it does not exist yet (notes from CHANGELOG.md) and the files are attached to it.
   desktop:
     needs: test
     runs-on: ubuntu-24.04
@@ -138,13 +139,17 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ]; then v=${GITHUB_REF_NAME#v}; fi
           VERSION=$v scripts/build.sh
           echo "V=$v" >> "$GITHUB_ENV"
-      - name: Browser-mode test (WSL panel, Save as, Save as a folder)
+      - name: Browser-mode test (WSL panel, update banner, Save as, Save as a folder)
         run: |
           npx playwright install --with-deps chromium
-          mkdir -p /tmp/desk-save /tmp/desk-shots
-          DXI_HOME=/tmp/desk-home DXI_TEST_SAVE_DIR=/tmp/desk-save desktop/dist/dx-installer-wizard-linux-amd64 --no-browser --port 47990 > /tmp/desk.log 2>&1 &
+          mkdir -p /tmp/desk-save /tmp/desk-shots /tmp/desk-update
+          # a release 99.0.0 served locally: the app must show the banner (no in-app install outside Windows)
+          printf '{"schemaVersion": 1, "version": "99.0.0", "releaseUrl": "https://github.com/europesip/hcl-dx-compose-installer/releases", "artifacts": [{"url": "http://127.0.0.1:47991/setup.exe", "filename": "setup.exe", "filetype": "installer", "size": 1, "platform": "windows", "arch": "amd64", "sha256": "%064d"}]}\n' 0 > /tmp/desk-update/update.json
+          (cd /tmp/desk-update && python3 -m http.server 47991 --bind 127.0.0.1 > /dev/null 2>&1 &)
+          DXI_HOME=/tmp/desk-home DXI_TEST_SAVE_DIR=/tmp/desk-save DXI_UPDATE_URL=http://127.0.0.1:47991/update.json \
+            desktop/dist/dx-installer-wizard-linux-amd64 --no-browser --port 47990 > /tmp/desk.log 2>&1 &
           for i in $(seq 1 20); do grep -q '?k=' /tmp/desk.log && break; sleep 0.5; done
-          node test/desktop.e2e.mjs "$(grep -o 'http://127.0.0.1:47990/?k=[0-9a-f]*' /tmp/desk.log)" /tmp/desk-save /tmp/desk-shots
+          UPDATE_TEST=1 node test/desktop.e2e.mjs "$(grep -o 'http://127.0.0.1:47990/?k=[0-9a-f]*' /tmp/desk.log)" /tmp/desk-save /tmp/desk-shots
       - name: Sign the .exe (tags with the AZURE_* secrets only)
         env:
           AZURE_TENANT_ID: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_TENANT_ID || '' }}
@@ -160,9 +165,11 @@ jobs:
           AZURE_TENANT_ID: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_TENANT_ID || '' }}
           AZURE_CLIENT_ID: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_CLIENT_ID || '' }}
           AZURE_CLIENT_SECRET: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_CLIENT_SECRET || '' }}
+        run: desktop/scripts/sign-windows.sh desktop/dist/dx-installer-wizard-setup-windows-amd64.exe
+      - name: Update manifest (update.json, after signing) and SHA256SUMS
         run: |
-          desktop/scripts/sign-windows.sh desktop/dist/dx-installer-wizard-setup-windows-amd64.exe
-          cd desktop/dist && sha256sum dx-installer-wizard-setup-windows-amd64.exe dx-installer-wizard-windows-amd64.exe dx-installer-wizard-linux-amd64 > SHA256SUMS && cat SHA256SUMS
+          desktop/scripts/update-manifest.sh "$V"
+          cd desktop/dist && sha256sum dx-installer-wizard-setup-windows-amd64.exe dx-installer-wizard-windows-amd64.exe update.json > SHA256SUMS && cat SHA256SUMS
       - uses: actions/upload-artifact@v5
         with:
           name: desktop-${{ env.V }}
@@ -170,20 +177,24 @@ jobs:
             desktop/dist/dx-installer-wizard-setup-windows-amd64.exe
             desktop/dist/dx-installer-wizard-windows-amd64.exe
             desktop/dist/dx-installer-wizard-linux-amd64
+            desktop/dist/update.json
             desktop/dist/SHA256SUMS
       - uses: actions/upload-artifact@v5
         if: always()
         with: {name: desktop-e2e, path: /tmp/desk-shots, if-no-files-found: ignore}
-      - name: Attach to the release of the tag (when it exists)
+      - name: Release of the tag (created when missing) with the signed files and update.json
         if: startsWith(github.ref, 'refs/tags/v')
         env: {GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" --clobber desktop/dist/dx-installer-wizard-setup-windows-amd64.exe \
-              desktop/dist/dx-installer-wizard-windows-amd64.exe desktop/dist/SHA256SUMS
-          else
-            echo "no release for $GITHUB_REF_NAME yet: the files are in the workflow artifacts"
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            awk -v v="$V" 'index($0, "## " v) == 1 {f = 1; next} /^## /{if (f) exit} f' CHANGELOG.md > /tmp/notes.md
+            [ -s /tmp/notes.md ] || echo "DX Installer Wizard $V: see CHANGELOG.md." > /tmp/notes.md
+            # --latest: the in-app update reads releases/latest/download/update.json
+            gh release create "$GITHUB_REF_NAME" --verify-tag --latest --title "$V" --notes-file /tmp/notes.md \
+              || gh release view "$GITHUB_REF_NAME" >/dev/null   # created meanwhile by hand: upload to it
           fi
+          gh release upload "$GITHUB_REF_NAME" --clobber desktop/dist/dx-installer-wizard-setup-windows-amd64.exe \
+            desktop/dist/dx-installer-wizard-windows-amd64.exe desktop/dist/update.json desktop/dist/SHA256SUMS
 
   chart:
     needs: test

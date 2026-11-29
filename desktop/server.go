@@ -46,6 +46,7 @@ type server struct {
 	bm               *backend
 	native           nativeUI
 	dataDir, logPath string
+	up               *updater // the in-app update (update.go)
 }
 
 func newServer(bm *backend, token string) *server {
@@ -157,6 +158,18 @@ func (s *server) desktopAPI(w http.ResponseWriter, r *http.Request) {
 	case "GET /info":
 		writeJSON(w, 200, map[string]any{"desktop": true, "version": Version, "commit": Commit, "built": BuildDate,
 			"native": s.native != nil, "runtime": s.bm.rt.Name(), "backend": s.bm.snapshot()})
+	case "GET /update":
+		if r.URL.Query().Get("check") == "1" {
+			writeJSON(w, 200, s.up.check(r.Context()))
+			return
+		}
+		writeJSON(w, 200, s.up.snapshot())
+	case "POST /update/install":
+		if err := s.up.install(); err != nil {
+			httpErr(w, err)
+			return
+		}
+		writeJSON(w, 200, s.up.snapshot())
 	case "GET /backend":
 		writeJSON(w, 200, s.bm.snapshot())
 	case "POST /wsl/check":

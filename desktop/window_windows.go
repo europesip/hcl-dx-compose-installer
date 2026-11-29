@@ -6,6 +6,7 @@
 package main
 
 import (
+	"context"
 	_ "embed"
 	"fmt"
 	"log"
@@ -98,6 +99,7 @@ func runWindow(startURL string, srv *server, bm *backend) error {
 		Assets: application.AssetOptions{Handler: http.NotFoundHandler()},
 	})
 	srv.native = wailsUI{app: app, win: getWin}
+	srv.up.quit = func() { bm.Stop(); app.Quit() }
 
 	m := app.NewMenu()
 	file := m.AddSubmenu("File")
@@ -107,6 +109,7 @@ func runWindow(startURL string, srv *server, bm *backend) error {
 	help := m.AddSubmenu("Help")
 	help.Add("Documentation").SetAccelerator("F1").OnClick(func(*application.Context) { _ = app.Browser.OpenURL(docsURL) })
 	help.Add("Show the log file").OnClick(func(*application.Context) { _ = srv.native.Reveal(srv.logPath) })
+	help.Add("Check for updates…").OnClick(func(*application.Context) { go checkUpdatesDialog(app, getWin, srv.up) })
 	help.AddSeparator()
 	help.Add("About DX Installer Wizard").OnClick(func(*application.Context) {
 		app.Dialog.Info().SetTitle("DX Installer Wizard").SetMessage(fmt.Sprintf(
@@ -151,4 +154,43 @@ func runWindow(startURL string, srv *server, bm *backend) error {
 	})
 	log.Printf("desktop app: native window (Wails v3)")
 	return app.Run()
+}
+
+// checkUpdatesDialog: Help › Check for updates. It checks now and answers with a native dialog; with a new version, it
+// offers to install it (the banner of the page offers the same).
+func checkUpdatesDialog(app *application.App, win func() *application.WebviewWindow, up *updater) {
+	s := up.check(context.Background())
+	info := func(msg string) {
+		d := app.Dialog.Info().SetTitle("DX Installer Wizard").SetMessage(msg)
+		if w := win(); w != nil {
+			d.AttachToWindow(w)
+		}
+		d.Show()
+	}
+	switch {
+	case !s.Enabled:
+		info("Updates are off in this copy: " + s.Why + ".")
+	case s.Error != "" && !s.Available:
+		info(s.Error)
+	case !s.Available:
+		info(fmt.Sprintf("You have the latest version (%s).", s.Current))
+	case !s.CanInstall:
+		info(fmt.Sprintf("Version %s is available (you have %s). Download it from %s", s.Version, s.Current, s.ReleaseURL))
+	default:
+		q := app.Dialog.Question().SetTitle("DX Installer Wizard").
+			SetMessage(fmt.Sprintf("Version %s is available (you have %s).\n\nInstall it now? The app downloads it, checks its SHA-256 and its signature (%s), installs it and restarts. Your data and answers are kept.", s.Version, s.Current, trustedPublisher))
+		if w := win(); w != nil {
+			q.AttachToWindow(w)
+		}
+		yes := q.AddButton("Install and restart")
+		yes.OnClick(func() {
+			if err := up.install(); err != nil {
+				info(err.Error())
+			}
+		})
+		no := q.AddButton("Later")
+		no.SetAsCancel()
+		q.SetDefaultButton(yes)
+		q.Show()
+	}
 }

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // The parts of the page that only the desktop app shows (#61): the WSL panel (the cloud functions run in the WSL 2
-// distribution, started on demand) and, on the download page, "Save as a folder" and "Run install.sh in WSL".
+// distribution, started on demand), the banner of a new version (in-app update, desktop/update.go) and, on the
+// download page, "Save as a folder" and "Run install.sh in WSL".
 import {useEffect, useState} from "react";
 import {Button, Callout, Card, Code, Badge, Spinner, cx} from "./ui.jsx";
 import {desktopCall, saveFolder} from "./desktop.js";
@@ -22,6 +23,11 @@ const TX = {
     saveFolder: "Save as a folder…", saveFolderT: "Unpacks dx-install/ into a folder you choose, ready to run with WSL.",
     run: s => `Run ${s} in WSL`, chooseFolder: "Choose where to create the dx-install folder",
     runNote: "Opens a WSL terminal in that folder. Keep the terminal open until the installation ends.",
+    upAvail: (v, c) => `A new version of DX Installer Wizard is available: ${v} (you have ${c}).`,
+    upHow: "The app downloads it, checks its SHA-256 and its signature (Europe SIP Communications, S.L.), installs it and restarts. Your data and answers are kept.",
+    upInstall: "Install and restart", upNotes: "Release notes", upLater: "Later", upDownload: "Download it",
+    upManual: "Install it from the release page (in-app installation is only available in the Windows app).",
+    upState: {downloading: "Downloading the update…", verifying: "Checking the SHA-256 and the signature…", installing: "Installing: the app restarts in a moment…"},
   },
   es: {
     title: "Funciones de la nube (WSL 2)",
@@ -38,12 +44,44 @@ const TX = {
     saveFolder: "Guardar como carpeta…", saveFolderT: "Descomprime dx-install/ en la carpeta que elijas, lista para ejecutarse con WSL.",
     run: s => `Ejecutar ${s} en WSL`, chooseFolder: "Elige dónde crear la carpeta dx-install",
     runNote: "Abre un terminal de WSL en esa carpeta. Mantén el terminal abierto hasta que termine la instalación.",
+    upAvail: (v, c) => `Hay una versión nueva de DX Installer Wizard: ${v} (tienes la ${c}).`,
+    upHow: "La aplicación la descarga, comprueba su SHA-256 y su firma (Europe SIP Communications, S.L.), la instala y se reinicia. Tus datos y respuestas se mantienen.",
+    upInstall: "Instalar y reiniciar", upNotes: "Notas de la versión", upLater: "Más tarde", upDownload: "Descargarla",
+    upManual: "Instálala desde la página de la versión (la instalación desde la aplicación solo está en la aplicación de Windows).",
+    upState: {downloading: "Descargando la actualización…", verifying: "Comprobando el SHA-256 y la firma…", installing: "Instalando: la aplicación se reinicia enseguida…"},
   },
 };
 const tx = lang => TX[lang] || TX.en;
 
 const go = path => desktopCall(path, {method: "POST"}).catch(e => ({state: "failed", error: String(e.message || e)}));
 export const startCloud = () => { window.dispatchEvent(new CustomEvent("dxi-desktop", {detail: {kind: "start"}})); return go("/backend/start"); };
+
+// The banner of a new version (the app checks update.json a few seconds after it starts, and from Help › Check for
+// updates). "Later" hides it until the next start.
+export function UpdateBanner({lang}){
+  const T = tx(lang);
+  const [u, setU] = useState(null), [hidden, setHidden] = useState(""), [err, setErr] = useState("");
+  const refresh = () => desktopCall("/update").then(setU).catch(() => {});
+  useEffect(() => { refresh(); }, []);
+  // every 2 s while it installs, every 15 s until the first check, then every 10 min (Help › Check for updates)
+  const busy = !!u?.state, waiting = u && u.enabled && !u.checked;
+  useEffect(() => { if (!u || !u.enabled) return; const id = setInterval(refresh, busy ? 2000 : waiting ? 15000 : 600000); return () => clearInterval(id); }, [busy, waiting, u?.enabled]);
+  if (!u || !u.available || hidden === u.version) return null;
+  const install = async () => { setErr(""); try { setU(await desktopCall("/update/install", {method: "POST"})); } catch (e) { setErr(String(e.message || e)); } };
+  return (
+    <div data-testid="update-banner"><Callout tone="info">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="min-w-0 flex-1"><b>{T.upAvail(u.version, u.current)}</b> <span className="text-xs">{u.canInstall ? T.upHow : T.upManual}</span></span>
+        {busy ? <span className="inline-flex items-center gap-2 text-xs"><Spinner />{T.upState[u.state] || u.state}</span> : <>
+          {u.canInstall && <Button className="!px-3 !py-1" onClick={install}>{T.upInstall}</Button>}
+          {u.releaseUrl && <a href={u.releaseUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold underline">{u.canInstall ? T.upNotes : T.upDownload}</a>}
+          <Button variant="ghost" className="!px-3 !py-1" onClick={() => setHidden(u.version)}>{T.upLater}</Button>
+        </>}
+      </div>
+      {(err || (!busy && u.error)) && <p className="mt-2 text-xs text-red-700 dark:text-red-300">{err || u.error}</p>}
+    </Callout></div>
+  );
+}
 
 // The WSL panel, under the header. onReady: the server answers, so /api/info changes (the cloud views turn on).
 export function DesktopPanel({lang, onChange}){
@@ -72,6 +110,7 @@ export function DesktopPanel({lang, onChange}){
     : st === "failed" ? <Badge tone="amber">{T.failed}</Badge> : <span className="text-xs text-slate-500">{T.off}</span>;
   return (
     <div className="mb-6 space-y-3" data-testid="desktop-panel">
+      <UpdateBanner lang={lang} />
       <Card className="!p-3 sm:!p-4">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm font-semibold text-slate-900 dark:text-white">{T.title}</span>

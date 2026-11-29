@@ -62,6 +62,16 @@ func main() {
 	bm := newBackend(dir, newRuntime())
 	srv := newServer(bm, randomToken())
 	srv.dataDir, srv.logPath = dir, logPath
+	cleanupOldExe()
+	srv.up = newUpdater(dir)
+	srv.up.busyReason = func() string {
+		if n := bm.runningJobs(); n > 0 {
+			return fmt.Sprintf("%d cloud job(s) still running: install the update when they end", n)
+		}
+		return ""
+	}
+	srv.up.quit = func() { bm.Stop(); time.Sleep(time.Second); os.Exit(0) } // the window replaces it with app.Quit
+	srv.up.checkLater(8 * time.Second)
 	go func() { _ = http.Serve(ln, srv) }()
 	url := fmt.Sprintf("http://%s/?k=%s", ln.Addr().String(), srv.token)
 	log.Printf("page on http://%s/", ln.Addr().String())

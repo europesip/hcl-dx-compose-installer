@@ -4,6 +4,8 @@
 ; Per-user: no administrator rights, installs into %LOCALAPPDATA%\Programs\DX Installer Wizard, Start menu shortcut,
 ; an entry in "Installed apps" and an uninstaller. The app data (%APPDATA%\dx-installer-wizard) and the tools it put
 ; in WSL (~/.dx-installer-wizard in the distribution) are not touched, so installing over an older version keeps them.
+; The in-app update (desktop/update.go) runs it as "setup.exe /S /RELAUNCH": silent, into the folder of the current
+; installation (InstallDirRegKey), and it starts the new version at the end.
 ;   makensis -DVERSION=2.17.0 -DEXE=desktop/dist/dx-installer-wizard-windows-amd64.exe -DOUT=desktop/dist/dx-installer-wizard-setup-windows-amd64.exe desktop/build/windows/installer.nsi
 Unicode true
 !ifndef VERSION
@@ -22,6 +24,7 @@ SetCompressor /SOLID lzma
 BrandingText "DX Installer Wizard ${VERSION}, by EUROPESIP"
 
 !include "MUI2.nsh"
+!include "FileFunc.nsh"
 !define MUI_ICON "${__FILEDIR__}/../icons/icon.ico"
 !define MUI_UNICON "${__FILEDIR__}/../icons/icon.ico"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${EXENAME}"
@@ -68,6 +71,17 @@ Section "Install"
   WriteRegDWORD HKCU "${UNINST}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINST}" "NoRepair" 1
 SectionEnd
+
+; /RELAUNCH (only with /S, from the in-app update): start the new version when the silent installation ends
+Function .onInstSuccess
+  IfSilent 0 relaunchDone
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/RELAUNCH" $R1
+  IfErrors relaunchDone
+  Exec '"$INSTDIR\${EXENAME}"'
+  relaunchDone:
+FunctionEnd
 
 Section "Uninstall"
   !insertmacro CloseApp

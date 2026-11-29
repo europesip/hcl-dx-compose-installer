@@ -36,7 +36,15 @@ Desktop app for Windows: **DX Installer Wizard, by EUROPESIP** (#61).
   `test/desktop.e2e.mjs`, Authenticode signature with Azure Artifact Signing on tags when the `AZURE_*` secrets exist,
   files attached to the release of the tag). Docker/Podman stays the alternative.
 - README: **Ways to run the installer** (desktop app, Docker/Podman, Helm, headless) and
-  [Desktop app for Windows](docs/desktop.md). In-app updates (`update.json`) are a follow-up.
+  [Desktop app for Windows](docs/desktop.md).
+- **In-app updates** (#75), like DX Transfer Studio: the app reads `update.json` of the latest release at start and
+  from *Help › Check for updates…*, shows a banner (**Install and restart**, **Release notes**, **Later**), downloads
+  the file, checks its size, its **SHA-256** and its **Authenticode signature by Europe SIP Communications, S.L.**
+  (WinVerifyTrust plus the signer of the signature) before running the new setup silently (`/S /RELAUNCH`, new NSIS
+  option) or replacing the portable `.exe`, and restarts. Data and answers are kept; with cloud jobs running it waits.
+  CI: `desktop/scripts/update-manifest.sh` writes `update.json` after signing; on tags the job creates the release
+  when it is missing (notes from this changelog, marked as latest) and attaches the setup, the portable `.exe`,
+  `update.json` and `SHA256SUMS`.
 
 - **Neutral wording for the AWS cloud.** *In the cloud: AWS* and the FAQ now say "If you prefer the AWS cloud…"
   instead of talking about spending or paying; the FAQ question about AWS is now "How do I remove the AWS environment
