@@ -41,7 +41,13 @@ export async function buildWord(gen, lang, summaryRows, {mask = true, as = "blob
       body.push(new Paragraph({spacing: {after: 160}, children: [run(b.title, {bold: true, size: 64, color: INK})]}));
       body.push(new Paragraph({spacing: {after: 200}, children: [run(b.subtitle, {size: 34, color: BLUE})]}));
       body.push(new Paragraph({spacing: {after: 120}, children: [run(b.live, {bold: true, size: 28, color: INK})]}));
-      body.push(new Paragraph({spacing: {after: 900}, children: [run(`${b.host} · ${b.generated}`, {color: GREY})]}));
+      body.push(new Paragraph({spacing: {after: b.links ? 360 : 900}, children: [run(`${b.host} · ${b.generated}`, {color: GREY})]}));
+      if (b.links) {   // the official webinar and the labs playlist (#68)
+        body.push(new Paragraph({spacing: {after: 80}, keepNext: true, children: [run(b.linksTitle, {bold: true, color: INK})]}));
+        b.links.forEach(([n, u]) => body.push(new Paragraph({spacing: {after: 80}, indent: {left: 360, hanging: 240}, children: [
+          run("•  ", {color: BLUE, bold: true}), run(n), new TextRun({break: 1}), new ExternalHyperlink({link: u, children: [run(u, {color: BLUE, underline: {}, size: 18})]})]})));
+        body.push(new Paragraph({spacing: {after: 500}, children: [run(b.linksMore, {color: GREY, size: 18})]}));
+      }
       body.push(new Paragraph({shading: {type: ShadingType.CLEAR, fill: TONE[b.noteTone], color: "auto"}, indent: {left: 120, right: 120}, spacing: {after: 200}, children: [run(b.note, {bold: true})]}));
       body.push(new Paragraph({children: [new PageBreak()]}));
     } else if (b.t === "toc") {

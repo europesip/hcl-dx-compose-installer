@@ -32,7 +32,7 @@ await p.click("text=Sí, tengo un clúster"); await next();
 await p.selectOption("select", "nginx");
 await p.fill("input[placeholder='dx-demo.example.com']", "dx-demo.apps.example.com");
 await p.click("text=He comprobado"); await shot("2-own"); await next();
-await p.click("text=Webinar · Showroom"); await shot("3-deploy"); await next();
+await p.click("text=Webinar · Laboratorios prácticos"); await shot("3-deploy"); await next();
 await p.fill("input[placeholder='name@company.com']", "someone@example.com");
 await (await p.$$("input[type=password]"))[0].fill("harbor-token-123");
 await p.fill("input[placeholder='sk-or-v1-…']", "sk-or-v1-test");

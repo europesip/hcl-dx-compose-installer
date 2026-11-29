@@ -12,8 +12,9 @@ the webinar, the presenter's script. It is open source (MIT) and it is not an HC
 
 - **Partners, consultants and platform teams** who need an HCL DX Compose environment for a demo, a proof of concept,
   training, development, or as the starting point of their own installation.
-- **Webinar and showroom presenters**: the *Webinar · Showroom* preset reproduces the EuropeSIP webinar in two phases
-  (`prepare.sh` the day before, `demo.sh` live).
+- **Webinar attendees and presenters**: the *Webinar · Hands-on labs* preset reproduces the HCL webinar of
+  12 Nov 2026 to practise its labs, in two phases (`prepare.sh` before the session, `demo.sh` with stages 0 to 5). See
+  [Webinar and labs](#webinar-and-labs).
 - **Automation**: the [headless mode](headless.md) generates the same folder from Node (a Backstage template, a CI job).
 
 It is not a production sizing tool: a platform with high load needs tuning (JVM, pools, replicas, HA, hardening) that is
@@ -62,6 +63,16 @@ outside its scope.
 | Engine | `src/engine/` + `src/bundle.js`: files, steps, `install.sh`, RUNBOOK |
 | Headless | `src/headless.js` + `bin/dx-installer.mjs`: the engine without the page ([Headless mode](headless.md)) |
 | Packaging | Image `ghcr.io/europesip/hcl-dx-compose-installer` and Helm chart `oci://ghcr.io/europesip/charts/hcl-dx-compose-installer` |
+
+## Webinar and labs
+
+The *Webinar · Hands-on labs (12 Nov 2026)* preset reproduces the HCL webinar of that day, so you can practise its labs
+on your own environment, with the presenter's script in Word and PDF.
+
+- The official HCL webinar: [Deploy HCL DX Compose in Minutes](https://www.youtube.com/watch?v=3_Ayv9HaslQ)
+- Every lab as a separate video: [Deploy HCL DX Compose in Minutes: Hands-On Labs by EUROPESIP](https://www.youtube.com/playlist?list=PLZPHCOJUvpGo). New videos for
+  advanced features not covered in the webinar (for example HCL DX Leap or Foundry) will be added there.
+- The files, slides and video of the webinar: [HCL DX Compose showroom](https://github.com/europesip/hcl-dx-compose-showroom)
 
 ## Start here
 
