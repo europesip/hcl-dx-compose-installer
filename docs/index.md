@@ -4,7 +4,7 @@
 
 A web wizard, by EuropeSIP, that turns a few answers into a **ready-to-run installation of HCL DX Compose**: scripts
 filled in with your values, the custom values of every Helm chart, the secrets, a step-by-step `RUNBOOK.md` and, for
-the webinar, the presenter's script. It is open source (MIT) and it is not an HCL product.
+the webinar, the presenter's script. It is open source (AGPL-3.0) and it is not an HCL product.
 
 ![The welcome page of the installer](images/welcome.en.jpg)
 
@@ -84,5 +84,5 @@ on your own environment, with the presenter's script in Word and PDF.
   [Releases](https://github.com/europesip/hcl-dx-compose-installer/releases) ·
   [Roadmap](https://github.com/orgs/europesip/projects/1).
 
-Licence: [MIT](https://github.com/europesip/hcl-dx-compose-installer/blob/main/LICENSE). Professional services and
+Licence: [AGPL-3.0-only](https://github.com/europesip/hcl-dx-compose-installer/blob/main/LICENSE). Professional services and
 contact: [EuropeSIP](https://www.europesip.com/es/europesip/contacto).

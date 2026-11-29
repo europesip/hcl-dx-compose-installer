@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // The answers format of the wizard (#23, #66): its JSON Schema and its checks. Browser-safe (no Node modules), so
 // the headless mode (src/headless.js) and the configuration export / import of the page (src/config-file.js) share it.

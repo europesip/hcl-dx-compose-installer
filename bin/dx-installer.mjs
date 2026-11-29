@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // DX Installer Wizard, headless (#23): the installation folder from a JSON file with the wizard answers, without the web UI.
 //

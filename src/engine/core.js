@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Generation engine of the DX Installer Wizard: validation, the lab files filled in with the
 // user's values, the steps, RUNBOOK.md, install.sh and uninstall.sh. Everything runs in the browser.

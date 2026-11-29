@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (c) 2026 EUROPESIP
 # Deletes the AKS cluster NAME of the resource group RESOURCE_GROUP and its node resource group (nodes, disks, file
 # shares, load balancer and public IPs: AKS deletes it with the cluster), and anything else tagged dx-installer=NAME in

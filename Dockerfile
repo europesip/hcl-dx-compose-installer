@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (c) 2026 EUROPESIP
 # DX Installer Wizard: the React page and a small Node server, with the tools that create the
 # AWS, Azure and OVHcloud environments (aws, eksctl, rosa, oc, az, python3 for the OVHcloud API, kubectl, helm, ssh), and the
@@ -25,7 +25,7 @@ ARG AZURE_CLI_VERSION=2.93.0
 LABEL org.opencontainers.image.title="DX Installer Wizard" \
       org.opencontainers.image.description="Web installer for HCL DX Compose: from the environment (your cluster, a PC, AWS, Azure or OVHcloud) to a ready-to-run installation" \
       org.opencontainers.image.source="https://github.com/europesip/hcl-dx-compose-installer" \
-      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.version="${VERSION}"
 # The Azure CLI comes from the Microsoft package repository (it brings its own Python), pinned to AZURE_CLI_VERSION
 RUN set -eux; \

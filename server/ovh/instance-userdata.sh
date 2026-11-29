@@ -1,5 +1,5 @@
 #!/bin/bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (c) 2026 EUROPESIP
 # User data (cloud-init) of the single OVHcloud Public Cloud instance: k3s (one node, its Traefik as the Ingress controller),
 # Helm, Longhorn and the two StorageClasses the labs expect (dx-deploy-rwo / dx-deploy-rwx).

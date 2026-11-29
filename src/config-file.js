@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Export and import of the configuration (#66): the answers of the page in dx-installer-config.json, in the answers
 // format of the headless mode (src/answers.js, docs/headless.md), so one file works in the page and in

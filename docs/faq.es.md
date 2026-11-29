@@ -11,7 +11,7 @@ No. Está pensado para **pruebas de concepto, desarrollo y entornos de pruebas**
 dimensionamiento; EUROPESIP y los partners de HCL lo ofrecen como servicio.
 
 **¿Es de código abierto?**
-Sí, con [licencia MIT](https://github.com/europesip/hcl-dx-compose-installer/blob/main/LICENSE). HCL DX Compose es un producto de HCL: necesitas tu propia cuenta de
+Sí, con [licencia GNU AGPL-3.0](https://github.com/europesip/hcl-dx-compose-installer/blob/main/LICENSE). HCL DX Compose es un producto de HCL: necesitas tu propia cuenta de
 HCL para descargar sus imágenes y charts de hclcr.io.
 
 **¿Qué necesito?**

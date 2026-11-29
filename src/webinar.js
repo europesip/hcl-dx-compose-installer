@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // The webinar the Webinar preset reproduces, and its videos (#68): the official HCL recording and the EUROPESIP
 // playlist with every lab as a separate video. Small on purpose: the page imports it without the script model.

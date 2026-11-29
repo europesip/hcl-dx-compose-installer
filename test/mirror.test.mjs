@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Unit tests (node --test) of the own registry for every image and chart (src/mirror.js, issue #51): with the scope
 // "all" no public registry is left in the generated folder (outside comments and the inventory of mirror/, which

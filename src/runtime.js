@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // The DX server (#38): DX Compose (the Web Engine on Open Liberty, the default) or DX Core (the traditional HCL Digital
 // Experience 9.5 server on WebSphere Application Server). Both come from the same chart (hcl-dx-deployment 2.50.0,

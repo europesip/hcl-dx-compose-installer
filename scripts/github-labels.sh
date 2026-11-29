@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (c) 2026 EUROPESIP
 # scripts/github-labels.sh · creates (or updates) the labels of the work model described in docs/workflow.md.
 # Usage: scripts/github-labels.sh [owner/repo]   (default: europesip/hcl-dx-compose-installer). Needs gh with repo scope.

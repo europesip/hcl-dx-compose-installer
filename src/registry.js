@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // "Use another image registry": the HCL images (and charts) come from the company's own registry (Harbor, Quay,
 // Artifactory, Nexus...) instead of hclcr.io, the HCL Harbor. Usual in air-gapped environments, where the security

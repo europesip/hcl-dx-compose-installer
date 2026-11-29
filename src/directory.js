@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // The directory of DX (#52): the OpenLDAP of the labs with demo users (default), a corporate LDAP that already exists,
 // or Microsoft Active Directory. Output layer: the engine (core.js, frozen) still gets dir "ad" for an existing

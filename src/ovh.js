@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // OVHcloud options: flavors, approximate prices and the time each one takes to create.
 // Prices: Public Cloud, hourly billing, EUR without VAT, November 2026 (OVHcloud public catalogue, ovhSubsidiary=FR),

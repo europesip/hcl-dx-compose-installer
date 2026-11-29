@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // AWS: estimate, credentials, create the environment (the installer server runs server/aws/*.sh and
 // streams their output), use it and delete it.

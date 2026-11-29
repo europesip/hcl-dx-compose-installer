@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (c) 2026 EUROPESIP
 # Creates an Amazon EKS cluster ready for the HCL DX Compose installation:
 #   - managed node group (NODES x NODE_TYPE) in its own VPC (eksctl), one NAT gateway;

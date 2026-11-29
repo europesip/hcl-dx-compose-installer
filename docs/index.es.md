@@ -4,7 +4,7 @@
 
 Un asistente web, de EuropeSIP, que convierte unas pocas respuestas en una **instalación de HCL DX Compose lista para
 ejecutar**: scripts rellenos con tus valores, los custom values de cada chart de Helm, los secretos, un `RUNBOOK.md`
-paso a paso y, para el webinar, el guion del presentador. Es código abierto (MIT) y no es un producto de HCL.
+paso a paso y, para el webinar, el guion del presentador. Es código abierto (AGPL-3.0) y no es un producto de HCL.
 
 ![La página de bienvenida del instalador](images/welcome.es.jpg)
 
@@ -85,5 +85,5 @@ sus laboratorios en tu propio entorno, con el guion del presentador en Word y PD
   [Versiones](https://github.com/europesip/hcl-dx-compose-installer/releases) ·
   [Hoja de ruta](https://github.com/orgs/europesip/projects/1).
 
-Licencia: [MIT](https://github.com/europesip/hcl-dx-compose-installer/blob/main/LICENSE). Servicios profesionales y
+Licencia: [AGPL-3.0-only](https://github.com/europesip/hcl-dx-compose-installer/blob/main/LICENSE). Servicios profesionales y
 contacto: [EuropeSIP](https://www.europesip.com/es/europesip/contacto).

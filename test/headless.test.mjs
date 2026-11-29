@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // Unit tests of the headless mode (#23): the library (src/headless.js) and the CLI (bin/dx-installer.mjs).
 import {test} from "node:test";

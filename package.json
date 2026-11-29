@@ -3,7 +3,7 @@
   "version": "2.16.0",
   "private": true,
   "description": "Web installer for HCL DX Compose: guides you from the environment (your cluster, a local PC or AWS) to a ready-to-run installation (scripts, RUNBOOK.md and, for the webinar, a Word script)",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
     "./headless": "./src/headless.js",

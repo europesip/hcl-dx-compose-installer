@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // AWS options: sizes, approximate prices and the time each one takes to create.
 // Prices: on-demand, Linux, eu-west-1 (Ireland), USD, November 2026, without taxes or data transfer.

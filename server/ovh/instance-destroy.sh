@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (c) 2026 EUROPESIP
 # Deletes everything instance-create.sh created for NAME in the Public Cloud project OVH_PROJECT_ID: the instance
 # dx-installer-NAME (its disk goes with it), its security group and its SSH key, all found by that exact name, and a

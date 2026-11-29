@@ -9,6 +9,15 @@ es la misma que en la 2.0.x.
 
 ## Sin publicar
 
+**Licencia: de MIT a AGPL-3.0-only** (#74). Desde esta versión todo el repositorio (página, motor, servidor, chart,
+imagen, aplicación de escritorio, documentación) tiene licencia GNU Affero General Public License v3.0 only: `LICENSE`
+lleva el texto oficial de la AGPL-3.0, `NOTICE` el copyright `Copyright (c) 2026 EUROPESIP (Europe SIP Communications,
+S.L.)`, y todas las cabeceras SPDX, `package.json`, el chart (`artifacthub.io/license`), la etiqueta de la imagen, el
+README, la documentación, el pie de la página y el aviso legal lo indican. **Las versiones hasta la 2.16.0 incluida
+siguen con licencia MIT.** Usar el instalador para tus propias instalaciones no cambia; quien distribuya una versión
+modificada, o la ofrezca a otros a través de la red, debe publicar su código fuente con la misma licencia. Las licencias
+de terceros no cambian.
+
 Aplicación de escritorio para Windows: **DX Installer Wizard, by EUROPESIP** (#61).
 
 - **La página y la generación de la instalación se ejecutan dentro de la aplicación** (`desktop/`, Wails v3 como DX

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (c) 2026 EUROPESIP
 # Deletes the EKS cluster NAME and everything eks-create.sh created for it: the volumes of the
 # installation (EBS disks), the load balancer, the EFS file system, the node group, the VPC and the

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // A small "Is it safe?" note next to every place that asks for credentials (Harbor, OpenRouter, AWS, Azure, OVHcloud, Red Hat)
 import {useState} from "react";

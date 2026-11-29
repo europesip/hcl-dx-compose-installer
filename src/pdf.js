@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // The webinar script in PDF: renders the document model of script.js with pdfmake, in the browser.
 import pdfMake from "pdfmake/build/pdfmake";

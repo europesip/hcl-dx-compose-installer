@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // The webinar script as a document model, rendered to Word (word.js) and PDF (pdf.js) with the same content.
 // Blocks: {t: "h1"|"h2"|"h3"|"p"|"bullets"|"code"|"table"|"callout"|"break"|"toc"|"slide"}, plus the cover.
@@ -66,7 +66,7 @@ const T = {
     genP: [
       "This document and the installation zip that goes with it were generated automatically by the DX Installer Wizard, a wizard that EUROPESIP developed to run these labs, from the options chosen in it.",
       "From the data entered for the webinar demo (the type of installation, the access URL, the stages, the AI provider, the credentials...), the installer builds every file of the installation and this document, with the guidelines to deliver the lab step by step. Another environment or other options give another document, always consistent with its zip.",
-      "The installer is open source (MIT licence), runs in your own machine or cluster, and can be used for any PoC, demo or test installation of HCL DX Compose:",
+      "The installer is open source (AGPL-3.0 licence), runs in your own machine or cluster, and can be used for any PoC, demo or test installation of HCL DX Compose:",
     ],
     genShots: ["The welcome page of the installer", "The quick deploys: Everything, Custom and Webinar · Hands-on labs"],
     pgT: "The PostgreSQL table script",
@@ -165,7 +165,7 @@ const T = {
     genP: [
       "Este documento y el ZIP de instalación que lo acompaña se han generado automáticamente con el DX Installer Wizard, un asistente que EUROPESIP ha desarrollado para hacer estos laboratorios, a partir de las opciones escogidas en él.",
       "En base a los datos introducidos para la demostración del webinar (tipo de instalación, URL de acceso, etapas, proveedor de IA, credenciales...), el instalador genera todos los ficheros de la instalación y este documento, con las pautas para dar el laboratorio paso a paso. Otro entorno u otras opciones dan otro documento, siempre coherente con su ZIP.",
-      "El instalador es de código abierto (licencia MIT), se ejecuta en tu propia máquina o clúster y sirve para cualquier PoC, demo o instalación de pruebas de HCL DX Compose:",
+      "El instalador es de código abierto (licencia AGPL-3.0), se ejecuta en tu propia máquina o clúster y sirve para cualquier PoC, demo o instalación de pruebas de HCL DX Compose:",
     ],
     genShots: ["La página de bienvenida del instalador", "Los despliegues rápidos: Todo, Personalizado y Webinar · Laboratorios prácticos"],
     pgT: "El script de tablas de PostgreSQL",

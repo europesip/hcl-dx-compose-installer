@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 EUROPESIP
 // The installation as stages, the numbering shown everywhere in the installer (HCL feedback for the
 // webinar of 12 November 2026): 0 Prerequisites · 1 Base DX installation · 2 LDAP configuration ·
