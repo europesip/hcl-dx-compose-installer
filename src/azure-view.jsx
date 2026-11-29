@@ -11,6 +11,7 @@ import {money, api} from "./aws.js";
 import {JobPanel, Ready} from "./aws-view.jsx";
 import {FULL, fmt} from "./resources.js";
 import {SecurityNote} from "./security.jsx";
+import {setLiveCloudSecrets, takePendingCloudSecrets} from "./config-file.js";
 
 const load = () => { try { return JSON.parse(localStorage.getItem("dxi-azure") || "{}"); } catch { return {}; } };
 const save = v => { try { localStorage.setItem("dxi-azure", JSON.stringify(v)); } catch { /* */ } };
@@ -24,7 +25,9 @@ export function EnvAzure({t, lang, form, set, go, back, info}){
   const saved = load();
   const [kind, setKind] = useState(KIND[form.azureKind] || "azure-vm");
   const cliAllowed = !!info?.azureCli;
-  const [creds, setCreds] = useState({mode: cliAllowed ? "cli" : "sp", tenantId: "", clientId: "", clientSecret: "", subscriptionId: ""});
+  // credentials: only in memory; an imported configuration (#66) may hand some in, and the export may read them
+  const [creds, setCreds] = useState(() => { const c = {mode: cliAllowed ? "cli" : "sp", tenantId: "", clientId: "", clientSecret: "", subscriptionId: "", ...takePendingCloudSecrets("azure")}; return c.mode === "cli" && !cliAllowed ? {...c, mode: "sp"} : c; });
+  useEffect(() => { setLiveCloudSecrets("azure", creds); }, [creds]);
   const [rg, setRg] = useState(saved.resourceGroup || "");
   const [who, setWho] = useState(null), [checking, setChecking] = useState(false), [checkErr, setCheckErr] = useState("");
   const [p, setP] = useState(() => ({name: saved.name || "dx-compose-poc", ...AZURE_KINDS[kind].defaults, allowedCidr: ""}));

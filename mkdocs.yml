@@ -20,6 +20,7 @@ nav:
   - Requirements: requirements.md
   - Docker and Helm: deploy.md
   - Headless mode: headless.md
+  - Export and import the configuration: config-file.md
   - How it works: how-it-works.md
   - DX Core vs Web Engine: core-vs-webengine.md
   - "Directory: LDAP and Active Directory": directory.md
@@ -40,6 +41,7 @@ nav:
       - Requisitos: requirements.es.md
       - Docker y Helm: deploy.es.md
       - Modo headless: headless.es.md
+      - Exportar e importar la configuración: config-file.es.md
       - Cómo funciona: how-it-works.es.md
       - DX Core frente al Web Engine: core-vs-webengine.es.md
       - "Directorio: LDAP y Active Directory": directory.es.md

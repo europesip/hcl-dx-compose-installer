@@ -65,6 +65,11 @@ Examples: [`docs/headless-examples/`](https://github.com/europesip/hcl-dx-compos
 
 The full list, with types and defaults: `dx-installer schema`.
 
+The **Configuration › Export** button of the web page writes this same format (`dx-installer-config.json`), so a file
+exported from the page is an answers file. Its extra keys `exported`, `cloud` and `encryptedSecrets` are not answers
+and are ignored here (`encryptedSecrets` with a warning: only the page decrypts it). See
+[Export and import the configuration](config-file.md).
+
 ## Secrets
 
 **`secrets: "omit"` (default).** The answers must not carry any credential (`HCL_HARBOR_TOKEN`, API keys, passwords):

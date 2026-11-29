@@ -66,6 +66,11 @@ una errata no pase desapercibida. Ejemplos: [`docs/headless-examples/`](https://
 
 La lista completa, con tipos y valores por defecto: `dx-installer schema`.
 
+El botón **Configuración › Exportar** de la página web escribe este mismo formato (`dx-installer-config.json`), así que
+un fichero exportado desde la página es un fichero de respuestas. Sus claves extra `exported`, `cloud` y
+`encryptedSecrets` no son respuestas y aquí se ignoran (`encryptedSecrets` con un aviso: solo la página lo descifra).
+Ver [Exportar e importar la configuración](config-file.es.md).
+
 ## Secretos
 
 **`secrets: "omit"` (por defecto).** Las respuestas no pueden llevar ninguna credencial (`HCL_HARBOR_TOKEN`, claves de

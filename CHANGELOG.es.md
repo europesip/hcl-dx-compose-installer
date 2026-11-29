@@ -9,6 +9,22 @@ es la misma que en la 2.0.x.
 
 ## 2.16.0 · 2026-11-29
 
+Exportar e importar la configuración (#66).
+
+- **Configuración › Exportar / Importar** (cabecera de la página): las respuestas en `dx-installer-config.json`, en el
+  formato de respuestas del modo headless (`schemaVersion` 1, solo los valores distintos de los de por defecto), así
+  que el mismo fichero sirve en la página y con `dx-installer generate --answers`. Los ajustes de las pantallas de la
+  nube van en `cloud` (región y nombre en AWS, grupo de recursos y nombre en Azure, proyecto, región y nombre en
+  OVHcloud), nunca sus credenciales. Sin secretos por defecto: se puede compartir y subir a Git.
+- **Secretos solo si se piden, cifrados con una frase de paso** en el navegador (WebCrypto: PBKDF2-SHA256 con 600 000
+  iteraciones y sal aleatoria, AES-256-GCM con IV aleatorio, `encryptedSecrets.formatVersion` 1): registro de HCL,
+  claves de IA, contraseñas, la clave privada TLS y las credenciales de la nube escritas en la sesión; nunca en texto
+  plano. La CLI ignora `encryptedSecrets` con un aviso.
+- **Importar** arrastrando el fichero o eligiéndolo: se comprueba con el esquema de respuestas, la frase de paso solo
+  se pide si el fichero tiene secretos (una incorrecta da un error claro; también se puede importar sin ellos) y se
+  ve la lista de cambios antes de aplicar. Nuevos `src/answers.js` (el esquema y sus comprobaciones, compartidos por
+  la página y el modo headless) y `src/config-file.js`. Ver [Exportar e importar la configuración](docs/config-file.es.md).
+
 OVHcloud Public Cloud como destino de infraestructura, junto a AWS y Azure (#64).
 
 - **Instancia de OVHcloud (k3s) y OVHcloud Managed Kubernetes (MKS).** *Crea un entorno* › *En la nube: OVHcloud*:

@@ -6,7 +6,8 @@
 
 - **Datos de la instalación:** la instalación (scripts, RUNBOOK, guion de Word) se genera **en tu
   navegador**. Lo que escribes en los pasos de la instalación, credenciales incluidas, no se envía a
-  ningún servidor. Tus elecciones se recuerdan en tu navegador (nunca las credenciales).
+  ningún servidor. Tus elecciones se recuerdan en tu navegador (nunca las credenciales); para llevarlas a
+  otro sitio, expórtalas ([Exportar e importar la configuración](config-file.es.md)).
 - **Claves de AWS:** solo se envían cuando pides al instalador crear o borrar un entorno de AWS. Van al
   servidor del propio instalador (el pod o contenedor que tú ejecutas), que se las pasa al AWS CLI solo
   para esa operación. Nunca se escriben en disco ni en los logs.

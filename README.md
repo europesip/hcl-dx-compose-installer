@@ -129,6 +129,7 @@ More questions: **[FAQ](docs/faq.md)**. Something fails: **[Frequent errors](doc
 | [Third-party software](docs/third-party.md) | OpenLDAP, PostgreSQL, LiteLLM, MCP, OpenBao, Argo CD and Keycloak: the peculiarities and tricks found in the lab |
 | [Security](docs/security.md) | Where each credential goes, limited outbound access, the original image, good practice |
 | [How it works](docs/how-it-works.md) | Your data, the code, development and CI |
+| [Export and import the configuration](docs/config-file.md) | Your answers in `dx-installer-config.json`: to another PC or a colleague, or with the command line; secrets only on request, encrypted with a passphrase |
 | [Headless mode](docs/headless.md) | The engine as a Node library and a command line tool, without the web page: for a Backstage template, a CI job or a script |
 | [How we work](docs/workflow.md) | Issues, the project board, pull requests and specs |
 | [HCL DX Compose labs](https://github.com/europesip/hcl-dx-compose-labs) | The guides to learn every step by hand |
