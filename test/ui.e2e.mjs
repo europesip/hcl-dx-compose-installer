@@ -40,7 +40,7 @@ await shot("4-details"); await next();
 // a user outside EUROPESIP/HCL with PostgreSQL in stage 3: the dialog about the table script
 await p.waitForSelector("text=PostgreSQL necesita un script de HCL"); await shot("4b-pg-dialog"); await p.click("button:has-text('Entendido')");
 await shot("5-download-webinar");
-if (!(await p.textContent("main")).includes("table script from HCL")) throw new Error("the download page should remind the PostgreSQL script");
+if (!(await p.textContent("main")).includes("script de tablas de HCL")) throw new Error("the download page should remind the PostgreSQL script");
 const files = [await save("a:has-text('Instalación (.zip)')"), await save("a:has-text('Guion del webinar (Word)')"), await save("a:has-text('Guion del webinar (PDF)')"), await save("a:has-text('Cada paso con su comando')")];
 
 // 1b. Export and import of the configuration (#66): without secrets, then with them encrypted; wrong passphrase
