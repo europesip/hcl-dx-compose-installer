@@ -95,7 +95,7 @@ script in Word and PDF.
 Typing credentials for the cloud or other systems (HCL registry, OpenRouter, Red Hat, AWS, Azure, OVHcloud) is always a risk, all the
 more in a third-party tool. We know, and that is why:
 
-- **The code is public and free** (MIT): anyone can check that credentials are not sent or stored anywhere.
+- **The code is public and open source** (MIT): anyone can check that credentials are not sent or stored anywhere.
 - **The installation is generated in your browser.** Registry, OpenRouter and password values never leave it; they go
   into the scripts of your zip.
 - **AWS, Azure, OVHcloud and Red Hat credentials go only to your own installer**, for the operation you ask for: never to disk or logs.

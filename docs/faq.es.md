@@ -10,8 +10,8 @@ instalar y descargar una instalación lista para ejecutar (scripts rellenos con 
 No. Está pensado para **pruebas de concepto, desarrollo y entornos de pruebas**. Para producción hacen falta ajuste y
 dimensionamiento; EUROPESIP y los partners de HCL lo ofrecen como servicio.
 
-**¿Es gratuito?**
-Sí, es código abierto con [licencia MIT](https://github.com/europesip/hcl-dx-compose-installer/blob/main/LICENSE). HCL DX Compose es un producto de HCL: necesitas tu propia cuenta de
+**¿Es de código abierto?**
+Sí, con [licencia MIT](https://github.com/europesip/hcl-dx-compose-installer/blob/main/LICENSE). HCL DX Compose es un producto de HCL: necesitas tu propia cuenta de
 HCL para descargar sus imágenes y charts de hclcr.io.
 
 **¿Qué necesito?**
@@ -20,7 +20,7 @@ IA, una clave de API de OpenRouter. Para ejecutar el propio instalador: Docker, 
 
 **No tengo Kubernetes. ¿Qué entorno elijo?**
 - **Tu PC con Windows y WSL2** (recomendado): un k3s de un nodo que aprovecha al máximo tu máquina. Al menos 24 GB de RAM
-  y 8 núcleos; los portátiles modernos suelen ser suficientes. Gratis.
+  y 8 núcleos; los portátiles modernos suelen ser suficientes. Sin cuenta en la nube.
 - **Una máquina Linux**: si ya tienes un servidor Linux o una VM con al menos 24 GB de RAM y 8 núcleos.
 - **AWS**: si no te importa pagarlo o quieres que el entorno sea accesible desde Internet. Una instancia EC2
   (~0,89 USD/hora), Amazon EKS (~1,08 USD/hora) o ROSA (~2 USD/hora, experimental).

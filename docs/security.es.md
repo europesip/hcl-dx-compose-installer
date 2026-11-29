@@ -4,7 +4,7 @@
 
 Introducir credenciales de acceso a la nube o a otros sistemas (el registro de HCL, OpenRouter, Red Hat, AWS, Azure, OVHcloud…) es
 **siempre un riesgo de seguridad**, y más en un producto de terceros como este asistente. En EUROPESIP somos conscientes
-de ello. Por eso el código del instalador es **público y gratuito** ([MIT](https://github.com/europesip/hcl-dx-compose-installer/blob/main/LICENSE)): cualquiera puede comprobar qué
+de ello. Por eso el código del instalador es **público y de código abierto** ([MIT](https://github.com/europesip/hcl-dx-compose-installer/blob/main/LICENSE)): cualquiera puede comprobar qué
 hace con cada valor, y que nada se envía ni se guarda donde no debe.
 
 ## Adónde va cada valor

@@ -46,6 +46,8 @@ OVHcloud Public Cloud as an infrastructure target, next to AWS and Azure (#64).
   `OVH_CONF_LOGIN=true`, the server's own `~/.ovh.conf`. The API client `server/ovh/ovh.py` uses only the Python
   standard library: no new tool in the image. New server endpoints `/api/ovh/check` and `/api/ovh/scripts.zip`;
   `OVH_ENABLED=false` (chart `ovh.enabled=false`) hides the OVHcloud functions.
+- **European sovereign cloud.** The OVHcloud card and the OVHcloud screen carry a *European sovereign cloud* badge
+  (with the EU flag) with its reason: a European company, data centres in the EU, not subject to the US CLOUD Act.
 - Tested on OVHcloud, DE1: instance and MKS created and deleted with the scripts and from the page, nothing named
   `dx-installer-*` left in the project.
 
@@ -57,6 +59,14 @@ The Webinar preset as hands-on labs (#68):
   separate video (new videos for advanced features not covered in the webinar, for example HCL DX Leap or Foundry,
   will be added there). The same links on the first page of the webinar script (Word and PDF) and in its references,
   and a "Webinar and labs" section in the README and the docs index (the showroom link stays).
+
+Release fixes:
+
+- Product texts (README, docs, page) say the code is public and **open source** (MIT); the local WSL2 option says
+  "no cloud account needed", and *Create an environment* says that on your machine it uses your own resources and in
+  the cloud the provider bills what you create.
+- New screenshots (README, docs, and the welcome and deployment pictures of the webinar script in Word and PDF) with
+  the current name *DX Installer Wizard, by EuropeSIP* and the *Configuration* button, in English and Spanish.
 
 ## 2.15.0 · 2026-11-29
 

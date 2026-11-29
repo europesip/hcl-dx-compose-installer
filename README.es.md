@@ -96,7 +96,7 @@ practiques sus laboratorios en tu propio entorno: `prepare.sh` antes de la sesi�
 Introducir credenciales de la nube o de otros sistemas (registro de HCL, OpenRouter, Red Hat, AWS, Azure, OVHcloud) siempre es un riesgo,
 y más en una herramienta de terceros. Lo sabemos, y por eso:
 
-- **El código es público y gratuito** (MIT): cualquiera puede comprobar que las credenciales no se envían ni se guardan
+- **El código es público y de código abierto** (MIT): cualquiera puede comprobar que las credenciales no se envían ni se guardan
   en ninguna parte.
 - **La instalación se genera en tu navegador.** Los valores del registro, de OpenRouter y las contraseñas no salen de
   él; van a los scripts de tu zip.
