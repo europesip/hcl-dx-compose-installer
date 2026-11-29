@@ -22,10 +22,10 @@ assistant, an OpenRouter API key. To run the installer itself: Docker, or a Kube
 - **Your Windows PC with WSL2** (recommended): a single-node k3s that makes the most of your machine. At least 24 GB of
   RAM and 8 cores; modern laptops are usually enough. No cloud account needed.
 - **A Linux machine**: if you already have a Linux server or VM with at least 24 GB of RAM and 8 cores.
-- **AWS**: if you don't mind paying for it or want the environment reachable from the Internet. A single EC2 instance
+- **AWS**: if you prefer the AWS cloud or want the environment reachable from the Internet. A single EC2 instance
   (~0.89 USD/hour), Amazon EKS (~1.08 USD/hour) or ROSA (~2 USD/hour, experimental).
 
-**How do I stop paying for AWS?**
+**How do I remove the AWS environment when I finish?**
 Delete the environment when you finish: from the page (**Delete everything now**) or with the `*-destroy.sh` script.
 Everything the installer creates carries the tag `dx-installer=<name>`, and the scripts check that nothing is left.
 See [AWS environments](aws.md).
