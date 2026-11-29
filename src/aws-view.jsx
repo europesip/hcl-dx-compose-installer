@@ -8,6 +8,7 @@ import {Nav, Card, Title, H2, Choice, Button, Field, Input, Secret, Select, Chec
 import {AWS_KINDS, EC2_TYPES, REGIONS, estimate, money, api} from "./aws.js";
 import {FULL, fmt} from "./resources.js";
 import {SecurityNote} from "./security.jsx";
+import {setLiveCloudSecrets, takePendingCloudSecrets} from "./config-file.js";
 
 const STEPS = {create: {ec2: 7, eks: 8, rosa: 9, "azure-vm": 7, aks: 7, "ovh-instance": 7, mks: 8}, destroy: {ec2: 4, eks: 5, rosa: 4, "azure-vm": 4, aks: 3, "ovh-instance": 4, mks: 5}};
 const load = () => { try { return JSON.parse(localStorage.getItem("dxi-aws") || "{}"); } catch { return {}; } };
@@ -16,7 +17,9 @@ const save = v => { try { localStorage.setItem("dxi-aws", JSON.stringify(v)); } 
 export function EnvAws({t, lang, form, set, go, back, info}){
   const saved = load();
   const [kind, setKind] = useState(form.awsKind || "ec2");
-  const [creds, setCreds] = useState({accessKeyId: "", secretAccessKey: "", sessionToken: "", rhAuth: "sa", rhClientId: "", rhClientSecret: "", rhcsToken: ""});
+  // credentials: only in memory; an imported configuration (#66) may hand some in, and the export may read them
+  const [creds, setCreds] = useState(() => ({accessKeyId: "", secretAccessKey: "", sessionToken: "", rhAuth: "sa", rhClientId: "", rhClientSecret: "", rhcsToken: "", ...takePendingCloudSecrets("aws")}));
+  useEffect(() => { setLiveCloudSecrets("aws", creds); }, [creds]);
   const [region, setRegion] = useState(saved.region || "eu-west-1");
   const [who, setWho] = useState(null), [checking, setChecking] = useState(false), [checkErr, setCheckErr] = useState("");
   const [p, setP] = useState(() => ({name: saved.name || "dx-compose-poc", ...AWS_KINDS[kind].defaults, allowedCidr: ""}));

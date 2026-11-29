@@ -11,6 +11,7 @@ import {money, api} from "./aws.js";
 import {JobPanel, Ready} from "./aws-view.jsx";
 import {FULL, fmt} from "./resources.js";
 import {SecurityNote} from "./security.jsx";
+import {setLiveCloudSecrets, takePendingCloudSecrets} from "./config-file.js";
 
 const load = () => { try { return JSON.parse(localStorage.getItem("dxi-ovh") || "{}"); } catch { return {}; } };
 const save = v => { try { localStorage.setItem("dxi-ovh", JSON.stringify(v)); } catch { /* */ } };
@@ -24,7 +25,9 @@ export function EnvOvh({t, lang, form, set, go, back, info}){
   const saved = load();
   const [kind, setKind] = useState(KIND[form.ovhKind] || "ovh-instance");
   const confAllowed = !!info?.ovhConf;
-  const [creds, setCreds] = useState({mode: confAllowed ? "conf" : "keys", endpoint: "ovh-eu", applicationKey: "", applicationSecret: "", consumerKey: "", projectId: saved.projectId || ""});
+  // credentials: only in memory; an imported configuration (#66) may hand some in, and the export may read them
+  const [creds, setCreds] = useState(() => { const c = {mode: confAllowed ? "conf" : "keys", endpoint: "ovh-eu", applicationKey: "", applicationSecret: "", consumerKey: "", projectId: saved.projectId || "", ...takePendingCloudSecrets("ovh")}; return c.mode === "conf" && !confAllowed ? {...c, mode: "keys"} : c; });
+  useEffect(() => { setLiveCloudSecrets("ovh", creds); }, [creds]);
   const [who, setWho] = useState(null), [checking, setChecking] = useState(false), [checkErr, setCheckErr] = useState("");
   const [p, setP] = useState(() => ({name: saved.name || "dx-compose-poc", ...OVH_KINDS[kind].defaults, region: saved.region || "DE1", allowedCidr: ""}));
   const [accept, setAccept] = useState(false);

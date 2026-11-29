@@ -6,7 +6,8 @@
 
 - **Installation details:** the installation (scripts, RUNBOOK, Word script) is generated **in your
   browser**. What you type in the steps of the installation, credentials included, is not sent to any
-  server. Your choices are remembered in your browser (never the credentials).
+  server. Your choices are remembered in your browser (never the credentials); to take them elsewhere, export them
+  ([Export and import the configuration](config-file.md)).
 - **AWS keys:** they are sent only when you ask the installer to create or delete an AWS environment.
   They go to the installer's own server (the pod or container you run), which passes them to the AWS
   CLI for that operation only. They are never written to disk or to the logs.

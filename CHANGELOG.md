@@ -9,6 +9,22 @@ installation is the same as in 2.0.x.
 
 ## 2.16.0 · 2026-11-29
 
+Export and import of the configuration (#66).
+
+- **Configuration › Export / Import** (header of the page): the answers in `dx-installer-config.json`, in the answers
+  format of the headless mode (`schemaVersion` 1, only the values that differ from the defaults), so the same file
+  works in the page and with `dx-installer generate --answers`. The settings of the cloud screens go in `cloud`
+  (AWS region and name, Azure resource group and name, OVHcloud project, region and name), never their credentials.
+  Without secrets by default: safe to share and to commit.
+- **Secrets only on request, encrypted with a passphrase** in the browser (WebCrypto: PBKDF2-SHA256 with 600 000
+  iterations and a random salt, AES-256-GCM with a random IV, `encryptedSecrets.formatVersion` 1): HCL registry, AI
+  keys, passwords, the TLS private key and the cloud credentials typed in the session; never in plain text. The CLI
+  ignores `encryptedSecrets` with a warning.
+- **Import** by drag and drop or file picker: checked with the answers schema, the passphrase asked only when the
+  file has secrets (a wrong one gives a clear error; the file can also be imported without them), and the list of
+  changes before applying. New `src/answers.js` (the schema and its checks, shared by the page and the headless
+  mode) and `src/config-file.js`. See [Export and import the configuration](docs/config-file.md).
+
 OVHcloud Public Cloud as an infrastructure target, next to AWS and Azure (#64).
 
 - **OVHcloud instance (k3s) and OVHcloud Managed Kubernetes (MKS).** *Create an environment* › *In the cloud:

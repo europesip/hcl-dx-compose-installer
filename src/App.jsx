@@ -13,6 +13,7 @@ import {Welcome, EnvQuestion, EnvOwn, EnvCreate, EnvLocal, Deploy, DeployCustom,
 import {EnvAws} from "./aws-view.jsx";
 import {EnvAzure} from "./azure-view.jsx";
 import {EnvOvh} from "./ovh-view.jsx";
+import {ConfigButton} from "./config-view.jsx";
 
 const PHASE = {welcome: 0, env: 1, "env-own": 1, "env-create": 1, "env-wsl": 1, "env-linux": 1, "env-aws": 1, "env-azure": 1, "env-ovh": 1, deploy: 2, "deploy-custom": 2, details: 3, download: 4};
 const store = {
@@ -28,6 +29,7 @@ export default function App(){
   const [history, setHistory] = useState(() => store.get("dxi-history", []));
   const [envPick, setEnvPick] = useState(() => store.get("dxi-envpick", ""));
   const [info, setInfo] = useState(null);   // the server (null: not asked yet, false: no server)
+  const [imported, setImported] = useState(0);   // bumped by a configuration import (#66): the view opens again with it
 
   useEffect(() => { document.documentElement.lang = lang; document.title = t.app; try { localStorage.setItem("dxi-lang", lang); } catch { /* */ } }, [lang]);
   useEffect(() => { const keep = {...form}; for (const k of NO_STORE) delete keep[k]; store.set("dxi-form", keep); }, [form]);
@@ -57,7 +59,8 @@ export default function App(){
           </button>
           <span className="hidden h-6 w-px bg-slate-200 dark:bg-navy-700 sm:block" />
           <span className="hidden truncate text-sm font-semibold text-slate-700 dark:text-slate-200 sm:block">{t.app}</span>
-          <div className="ml-auto flex rounded-lg border border-slate-200 p-0.5 text-xs font-semibold dark:border-navy-700" role="group" aria-label="Language">
+          <div className="ml-auto"><ConfigButton t={t} form={form} set={set} version={APP_VERSION} onImported={() => setImported(n => n + 1)} /></div>
+          <div className="flex rounded-lg border border-slate-200 p-0.5 text-xs font-semibold dark:border-navy-700" role="group" aria-label="Language">
             {["en", "es"].map(l => (
               <button key={l} type="button" onClick={() => setLangState(l)} aria-pressed={lang === l}
                 className={cx("rounded-md px-2.5 py-1 uppercase", lang === l ? "brand-gradient text-white" : "text-slate-500 hover:text-slate-900 dark:hover:text-white")}>{l}</button>
@@ -68,7 +71,7 @@ export default function App(){
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
-        <View key={view} {...ctx} view={view} />
+        <View key={`${view}-${imported}`} {...ctx} view={view} />
       </main>
 
       <footer className="border-t border-slate-200 py-6 text-xs text-slate-500 dark:border-navy-800 dark:text-slate-500">

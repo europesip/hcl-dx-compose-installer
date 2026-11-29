@@ -4,7 +4,7 @@
 // and downloads the zips, the Word script and RUNBOOK.md. Also checks the API of the server.
 //   node test/ui.e2e.mjs http://localhost:8080/ /tmp/out
 import {chromium} from "playwright";
-import {mkdirSync} from "node:fs";
+import {mkdirSync, readFileSync} from "node:fs";
 const [url, out = "/tmp/installer-e2e"] = process.argv.slice(2); mkdirSync(out, {recursive: true});
 const b = await chromium.launch();
 const ctx = await b.newContext({acceptDownloads: true, viewport: {width: 1280, height: 900}, locale: "es-ES"});
@@ -42,6 +42,28 @@ await p.waitForSelector("text=PostgreSQL necesita un script de HCL"); await shot
 await shot("5-download-webinar");
 if (!(await p.textContent("main")).includes("table script from HCL")) throw new Error("the download page should remind the PostgreSQL script");
 const files = [await save("a:has-text('Instalación (.zip)')"), await save("a:has-text('Guion del webinar (Word)')"), await save("a:has-text('Guion del webinar (PDF)')"), await save("a:has-text('Cada paso con su comando')")];
+
+// 1b. Export and import of the configuration (#66): without secrets, then with them encrypted; wrong passphrase
+const dlg = "[role=dialog]";
+const saveAs = async (selector, name) => { const [d] = await Promise.all([p.waitForEvent("download"), p.click(selector)]); await d.saveAs(out + "/" + name); return readFileSync(out + "/" + name, "utf8"); };
+await p.click("header button[title='Exportar o importar la configuración']");
+const plain = await saveAs(`${dlg} button:has-text('Descargar dx-installer-config.json')`, "dx-installer-config.json");
+if (plain.includes("harbor-token-123") || !plain.includes("dx-demo.apps.example.com") || plain.includes("encryptedSecrets")) throw new Error("the export without secrets is wrong");
+await p.click(`${dlg} >> text=Incluir los secretos`);
+for (const i of await p.$$(`${dlg} input[type=password]`)) await i.fill("una frase de paso larga");
+const enc = await saveAs(`${dlg} button:has-text('Descargar dx-installer-config.json')`, "dx-installer-config-secrets.json");
+if (enc.includes("harbor-token-123") || !enc.includes("encryptedSecrets")) throw new Error("the secrets must be encrypted");
+await shot("5b-config-export");
+await p.evaluate(() => localStorage.clear()); await p.reload();
+await p.click("header button[title='Exportar o importar la configuración']");
+await p.click(`${dlg} button:has-text('Importar')`);
+await p.setInputFiles("[data-testid=config-file]", out + "/dx-installer-config-secrets.json");
+await p.fill(`${dlg} input[type=password]`, "otra frase de paso"); await p.click(`${dlg} button:has-text('Descifrar')`);
+await p.waitForSelector(`${dlg} >> text=Frase de paso incorrecta`);
+await p.fill(`${dlg} input[type=password]`, "una frase de paso larga"); await p.click(`${dlg} button:has-text('Descifrar')`);
+await p.waitForSelector("[data-testid=config-changes] >> text=HCL_HARBOR_TOKEN"); await shot("5c-config-import");
+await p.click(`${dlg} button:has-text('Aplicar')`);
+if (!(await p.evaluate(() => localStorage.getItem("dxi-form") || "")).includes("dx-demo.apps.example.com")) throw new Error("the import was not applied");
 
 // 2. WSL PoC, everything
 await p.evaluate(() => localStorage.clear()); await p.reload();
