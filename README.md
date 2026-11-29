@@ -23,14 +23,31 @@ A guided web installer for proofs of concept and test environments, by <a href="
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/environment.en.jpg" alt="Choose where to create the environment"><br><sub><b>Your environment</b>: your PC, a Linux machine or AWS</sub></td>
+<td width="50%"><img src="docs/images/environment.en.jpg" alt="Choose where to create the environment"><br><sub><b>Your environment</b>: your PC, a Linux machine, AWS or Azure</sub></td>
 <td width="50%"><img src="docs/images/aws.en.jpg" alt="AWS options with a price estimate"><br><sub><b>AWS</b>: price estimate, live progress, delete it when you finish</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/azure.en.jpg" alt="Azure options with a price estimate"><br><sub><b>Azure</b>: a VM with k3s or AKS in your resource group, price estimate, delete it when you finish</sub></td>
+<td width="50%"></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/images/deployment.en.jpg" alt="Quick deployments"><br><sub><b>Quick deployments</b>: Everything, Custom or Webinar</sub></td>
 <td width="50%"><img src="docs/images/download.en.jpg" alt="Download the installation"><br><sub><b>Download</b>: zip, RUNBOOK and the webinar script</sub></td>
 </tr>
 </table>
+
+## ☁️ Create the infrastructure in the cloud
+
+No cluster yet? The installer can create one for you, show the live progress and delete it with one click when you finish.
+It costs money while it exists.
+
+| Cloud | Options | What you give the installer | Guide |
+|---|---|---|---|
+| **AWS** | EC2 + k3s (one machine), EKS, ROSA (OpenShift) | An access key, used only for that operation | [AWS environments](docs/aws.md) |
+| **Azure** | VM + k3s (one machine, like EC2), AKS | A service principal with Contributor on **one existing resource group**; everything is created inside it and tagged, and deleting it leaves the group empty | [Azure environments](docs/azure.md) |
+
+Both give you a kubeconfig, the StorageClasses DX needs (`dx-deploy-rwo` / `dx-deploy-rwx`) and access limited to your IP.
+Then you install DX on it with the generated folder, exactly as on any other cluster.
 
 ## Get the installer running
 

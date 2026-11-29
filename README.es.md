@@ -23,14 +23,31 @@ Un instalador web guiado para pruebas de concepto y entornos de pruebas, de <a h
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/environment.es.jpg" alt="Elige dónde crear el entorno"><br><sub><b>Tu entorno</b>: tu PC, una máquina Linux o AWS</sub></td>
+<td width="50%"><img src="docs/images/environment.es.jpg" alt="Elige dónde crear el entorno"><br><sub><b>Tu entorno</b>: tu PC, una máquina Linux, AWS o Azure</sub></td>
 <td width="50%"><img src="docs/images/aws.es.jpg" alt="Opciones de AWS con estimación de precio"><br><sub><b>AWS</b>: estimación de precio, progreso en directo, bórralo al terminar</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/azure.es.jpg" alt="Opciones de Azure con estimación de precio"><br><sub><b>Azure</b>: una VM con k3s o AKS en tu grupo de recursos, estimación de precio, bórralo al terminar</sub></td>
+<td width="50%"></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/images/deployment.es.jpg" alt="Despliegues rápidos"><br><sub><b>Despliegues rápidos</b>: Todo, Personalizado o Webinar</sub></td>
 <td width="50%"><img src="docs/images/download.es.jpg" alt="Descarga la instalación"><br><sub><b>Descarga</b>: zip, RUNBOOK y el guion del webinar</sub></td>
 </tr>
 </table>
+
+## ☁️ Crear la infraestructura en la nube
+
+¿Aún no tienes clúster? El instalador puede crearte uno, enseñarte el progreso en directo y borrarlo con un clic al
+terminar. Cuesta dinero mientras existe.
+
+| Nube | Opciones | Qué le das al instalador | Guía |
+|---|---|---|---|
+| **AWS** | EC2 + k3s (una máquina), EKS, ROSA (OpenShift) | Una clave de acceso, usada solo para esa operación | [Entornos en AWS](docs/aws.es.md) |
+| **Azure** | VM + k3s (una máquina, como EC2), AKS | Una entidad de servicio con Contributor sobre **un grupo de recursos que ya existe**; todo se crea dentro y etiquetado, y al borrarlo el grupo queda vacío | [Entornos en Azure](docs/azure.es.md) |
+
+Los dos te dan un kubeconfig, las StorageClasses que necesita DX (`dx-deploy-rwo` / `dx-deploy-rwx`) y acceso limitado a tu
+IP. Después instalas DX con la carpeta generada, igual que en cualquier otro clúster.
 
 ## Pon en marcha el instalador
 
