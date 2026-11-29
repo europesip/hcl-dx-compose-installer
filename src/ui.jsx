@@ -139,6 +139,17 @@ export function Code({children, lang = "bash", copyLabel = "Copy", copiedLabel =
   );
 }
 
+// The flag of Europe as an image: flag emoji are not drawn on Windows, nor on Linux without an emoji font
+export function EuFlag({className = "h-3 w-[1.125rem]"}){
+  const stars = Array.from({length: 12}, (_, i) => { const a = i * Math.PI / 6; return [9 + 4 * Math.sin(a), 6 - 4 * Math.cos(a)]; });
+  return (
+    <svg viewBox="0 0 18 12" className={cx("inline-block shrink-0 rounded-[2px]", className)} role="img" aria-label="EU">
+      <rect width="18" height="12" fill="#003399" />
+      {stars.map(([x, y], i) => <circle key={i} cx={x.toFixed(2)} cy={y.toFixed(2)} r="0.62" fill="#FFCC00" />)}
+    </svg>
+  );
+}
+
 export function Badge({children, tone = "slate"}){
   const t = {slate: "bg-slate-100 text-slate-700 dark:bg-navy-800 dark:text-slate-300", blue: "bg-brand-blue/10 text-brand-blue dark:bg-brand-blue/20 dark:text-blue-300",
     green: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300", amber: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"}[tone];

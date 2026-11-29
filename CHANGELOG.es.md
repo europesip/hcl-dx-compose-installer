@@ -7,6 +7,33 @@ Para volver a una versión anterior, ejecuta su imagen (`ghcr.io/europesip/hcl-d
 con `image.tag` en esa versión si la fijaste). Las opciones nuevas vienen desactivadas: sin ellas, la instalación generada
 es la misma que en la 2.0.x.
 
+## 2.16.0 · 2026-11-29
+
+OVHcloud Public Cloud como destino de infraestructura, junto a AWS y Azure (#64).
+
+- **Instancia de OVHcloud (k3s) y OVHcloud Managed Kubernetes (MKS).** *Crea un entorno* › *En la nube: OVHcloud*:
+  una instancia de Public Cloud con k3s, Longhorn y las StorageClasses `dx-deploy-rwo` / `dx-deploy-rwx` (el
+  equivalente de EC2 y de la VM de Azure, b3-64 por defecto), o un clúster MKS (plan gratuito, 2 × b3-32) con Cinder
+  (`dx-deploy-rwo`), un servidor NFS sobre un volumen Cinder (`dx-deploy-rwx`, provisionador nfs-ganesha) y Traefik
+  detrás de un Public Cloud Load Balancer. Estimación de precio en EUR (catálogo público de OVHcloud), regiones
+  europeas del proyecto (DE1 por defecto), log en directo, kubeconfig que funciona desde fuera, borrado desde la
+  página. Scripts en `server/ovh/` (`instance-create.sh`, `instance-destroy.sh`, `mks-create.sh`, `mks-destroy.sh`),
+  también desde un terminal con `~/.ovh.conf`. Ver [Entornos en OVHcloud](docs/ovh.es.md).
+- **Un proyecto, nombres en lugar de etiquetas.** Todo va en un proyecto de Public Cloud y se llama
+  `dx-installer-<nombre>` (también el grupo de nodos de MKS, así sus nodos llevan ese nombre; el balanceador y los
+  volúmenes que crea el clúster llevan el id del clúster); los scripts de borrado eliminan solo lo que lleva exactamente esos nombres, así que
+  se puede usar un proyecto con otras máquinas. El grupo de seguridad de la instancia permite SSH y la API de
+  Kubernetes solo desde tu IP y la del instalador (se crea con un usuario temporal de OpenStack del proyecto, que se
+  borra al terminar el script); la API de MKS usa restricciones de IP.
+- **Credenciales.** Una application key, un secret y una consumer key de la API (limitadas a `/cloud/project/<id>/*`)
+  y el id del proyecto, escritos en la página (enmascarados en el log, nunca guardados) o, solo si el servidor se
+  arranca con `OVH_CONF_LOGIN=true`, el `~/.ovh.conf` del propio servidor. El cliente de la API `server/ovh/ovh.py`
+  solo usa la biblioteca estándar de Python: ninguna herramienta nueva en la imagen. Nuevos endpoints del servidor
+  `/api/ovh/check` y `/api/ovh/scripts.zip`; `OVH_ENABLED=false` (chart `ovh.enabled=false`) oculta las funciones de
+  OVHcloud.
+- Probado en OVHcloud, DE1: instancia y MKS creados y borrados con los scripts y desde la página, sin nada llamado
+  `dx-installer-*` en el proyecto después.
+
 ## 2.15.0 · 2026-11-29
 
 Microsoft Azure como destino de infraestructura, junto a AWS (#62).

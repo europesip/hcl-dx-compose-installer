@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 EUROPESIP
 # DX Installer Wizard: the React page and a small Node server, with the tools that create the
-# AWS and Azure environments (aws, eksctl, rosa, oc, az, kubectl, helm, ssh), and the headless CLI (bin/dx-installer.mjs).
+# AWS, Azure and OVHcloud environments (aws, eksctl, rosa, oc, az, python3 for the OVHcloud API, kubectl, helm, ssh), and the
+# headless CLI (bin/dx-installer.mjs).
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -22,7 +23,7 @@ ARG KUBECTL_VERSION=v1.35.5
 ARG HELM_VERSION=v4.3.1
 ARG AZURE_CLI_VERSION=2.93.0
 LABEL org.opencontainers.image.title="DX Installer Wizard" \
-      org.opencontainers.image.description="Web installer for HCL DX Compose: from the environment (your cluster, a PC, AWS or Azure) to a ready-to-run installation" \
+      org.opencontainers.image.description="Web installer for HCL DX Compose: from the environment (your cluster, a PC, AWS, Azure or OVHcloud) to a ready-to-run installation" \
       org.opencontainers.image.source="https://github.com/europesip/hcl-dx-compose-installer" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.version="${VERSION}"

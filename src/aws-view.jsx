@@ -9,7 +9,7 @@ import {AWS_KINDS, EC2_TYPES, REGIONS, estimate, money, api} from "./aws.js";
 import {FULL, fmt} from "./resources.js";
 import {SecurityNote} from "./security.jsx";
 
-const STEPS = {create: {ec2: 7, eks: 8, rosa: 9, "azure-vm": 7, aks: 7}, destroy: {ec2: 4, eks: 5, rosa: 4, "azure-vm": 4, aks: 3}};
+const STEPS = {create: {ec2: 7, eks: 8, rosa: 9, "azure-vm": 7, aks: 7, "ovh-instance": 7, mks: 8}, destroy: {ec2: 4, eks: 5, rosa: 4, "azure-vm": 4, aks: 3, "ovh-instance": 4, mks: 5}};
 const load = () => { try { return JSON.parse(localStorage.getItem("dxi-aws") || "{}"); } catch { return {}; } };
 const save = v => { try { localStorage.setItem("dxi-aws", JSON.stringify(v)); } catch { /* */ } };
 
@@ -261,14 +261,15 @@ export function JobPanel({t, job, kind, showLog, setShowLog, cancel}){
   );
 }
 
-// The environment is ready: how to use it and how to delete it (AWS and Azure)
+// The environment is ready: how to use it and how to delete it (AWS, Azure and OVHcloud)
 export function Ready({t, lang, env, onDelete, job, canDelete, cloud = "aws"}){
   const file = f => `/api/jobs/${env.jobId}/files/${f}`;
   const has = f => (env.files || []).includes(f);
   const C = {copyLabel: t.copy, copiedLabel: t.copied};
-  const destroy = {ec2: "ec2-destroy.sh", eks: "eks-destroy.sh", rosa: "rosa-destroy.sh", "azure-vm": "vm-destroy.sh", aks: "aks-destroy.sh"}[env.type];
-  const azure = cloud === "azure";
-  const where = azure ? `RESOURCE_GROUP=${env.resourceGroup}` : `REGION=${env.region}`;
+  const destroy = {ec2: "ec2-destroy.sh", eks: "eks-destroy.sh", rosa: "rosa-destroy.sh", "azure-vm": "vm-destroy.sh", aks: "aks-destroy.sh",
+    "ovh-instance": "instance-destroy.sh", mks: "mks-destroy.sh"}[env.type];
+  const azure = cloud === "azure", ovh = cloud === "ovh";
+  const where = azure ? `RESOURCE_GROUP=${env.resourceGroup}` : ovh ? `OVH_PROJECT_ID=<project id> REGION=${env.region}` : `REGION=${env.region}`;
   return (
     <div className="mt-5 grid gap-5 lg:grid-cols-2 rise">
       <Card>
@@ -277,7 +278,7 @@ export function Ready({t, lang, env, onDelete, job, canDelete, cloud = "aws"}){
           <div><div className="font-semibold text-slate-900 dark:text-white">{t.envReady}</div><div className="font-mono text-xs text-slate-500">{env.name} · {env.region}</div></div>
         </div>
         <dl className="space-y-2 text-sm">
-          {[["DX", `https://${env.dxHost}`], ["Ingress", env.ingress || "OpenShift router"], ["StorageClasses", `${env.scRwo} / ${env.scRwx}`], env.publicIp && ["IP", env.publicIp], env.loadBalancer && azure && [t.azLb, env.loadBalancer],
+          {[["DX", `https://${env.dxHost}`], ["Ingress", env.ingress || "OpenShift router"], ["StorageClasses", `${env.scRwo} / ${env.scRwx}`], env.publicIp && ["IP", env.publicIp], env.loadBalancer && (azure || ovh) && [t.azLb, env.loadBalancer],
             env.nodes && [t.nodes, env.nodes], env.resourceGroup && [t.azRg, env.resourceGroup], env.nodeResourceGroup && [t.azNodeRg, env.nodeResourceGroup]].filter(Boolean).map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4"><dt className="text-slate-500">{k}</dt><dd className="break-all text-right font-mono text-xs text-slate-900 dark:text-white">{v}</dd></div>
           ))}
@@ -297,8 +298,8 @@ export function Ready({t, lang, env, onDelete, job, canDelete, cloud = "aws"}){
         <H2>{t.deleteIt}</H2>
         <p className="text-sm text-slate-600 dark:text-slate-400">{t.deleteItT}</p>
         <Button variant="danger" onClick={onDelete} className="mt-3" title={canDelete ? "" : t.awsCreds} disabled={job?.status === "running" || !canDelete}><IconTrash className="h-4 w-4" />{t.deleteNow}</Button>
-        <p className="mt-6 text-sm text-slate-600 dark:text-slate-400">{azure ? t.azDeleteLocal : t.deleteLocal}</p>
-        <a href={`/api/${cloud}/scripts.zip`} className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-brand-blue hover:underline dark:text-blue-300"><IconDownload className="h-4 w-4" />{azure ? t.azDlScripts : t.dlScripts}</a>
+        <p className="mt-6 text-sm text-slate-600 dark:text-slate-400">{azure ? t.azDeleteLocal : ovh ? t.ovhDeleteLocal : t.deleteLocal}</p>
+        <a href={`/api/${cloud}/scripts.zip`} className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-brand-blue hover:underline dark:text-blue-300"><IconDownload className="h-4 w-4" />{azure ? t.azDlScripts : ovh ? t.ovhDlScripts : t.dlScripts}</a>
         <Code {...C}>{`unzip dx-compose-${cloud}-scripts.zip && cd ${cloud}\nNAME=${env.name} ${where} ./${destroy}`}</Code>
         <div className="mt-4"><Badge tone="amber">{lang === "es" ? "Coste mientras exista" : "It costs money while it exists"}</Badge></div>
       </Card>

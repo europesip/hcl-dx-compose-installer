@@ -27,6 +27,7 @@ nav:
   - DX Core phase 2: dx-core-phase2.md
   - AWS environments: aws.md
   - Azure environments: azure.md
+  - OVHcloud environments: ovh.md
   - "Air-gapped: own registry": air-gapped.md
   - "Advanced CI/CD: OpenBao": openbao.md
   - Third-party software: third-party.md
@@ -46,6 +47,7 @@ nav:
       - DX Core, fase 2: dx-core-phase2.es.md
       - Entornos en AWS: aws.es.md
       - Entornos en Azure: azure.es.md
+      - Entornos en OVHcloud: ovh.es.md
       - "Air-gapped: registro propio": air-gapped.es.md
       - "CI/CD avanzado: OpenBao": openbao.es.md
       - Software de terceros: third-party.es.md

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 EUROPESIP
 // DX Installer Wizard · server: the web page (the build in dist/) and a small API that runs the
-// AWS scripts of server/aws and the Azure scripts of server/azure (create or delete an environment) and
-// streams their output to the page.
+// AWS scripts of server/aws, the Azure scripts of server/azure and the OVHcloud scripts of server/ovh (create or
+// delete an environment) and streams their output to the page.
 //
 // The installation itself (files, steps, RUNBOOK.md, the zip and the Word script) is generated in the
 // browser. The AWS credentials typed in the page are used only for the script they start: they go to
 // that process's environment and are never written to disk or logged. An Azure service principal goes the
-// same way; the Azure CLI keeps its sign-in in a folder of its own for that job, deleted when the job ends.
+// same way; the Azure CLI keeps its sign-in in a folder of its own for that job, deleted when the job ends. The
+// OVHcloud API keys go the same way as the AWS ones (the process environment of that job only).
 import http from "node:http";
 import {spawn, execFile} from "node:child_process";
 import {randomUUID, timingSafeEqual} from "node:crypto";
@@ -19,7 +20,7 @@ import {zipBytes} from "../src/zip.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DIST = resolve(process.env.DIST_DIR || join(HERE, "..", "dist"));
-const AWS_DIR = join(HERE, "aws"), AZURE_DIR = join(HERE, "azure");
+const AWS_DIR = join(HERE, "aws"), AZURE_DIR = join(HERE, "azure"), OVH_DIR = join(HERE, "ovh");
 const WORK = resolve(process.env.WORK_DIR || "/tmp/dx-installer");
 const PORT = Number(process.env.PORT || 8080);
 const VERSION = process.env.APP_VERSION || JSON.parse(await readFile(join(HERE, "..", "package.json"), "utf8")).version;
@@ -29,7 +30,12 @@ const AZURE_ENABLED = process.env.AZURE_ENABLED !== "false";
 // principal typed in the page. Off by default: anyone who can open the page could use that login.
 const AZURE_CLI_LOGIN = AZURE_ENABLED && process.env.AZURE_CLI_LOGIN === "true";
 const AZURE_CLI_DIR = process.env.AZURE_CONFIG_DIR || join(process.env.HOME || "/tmp", ".azure");
-const CLOUD = AWS_ENABLED || AZURE_ENABLED;   // without both, the server makes no outbound connection
+const OVH_ENABLED = process.env.OVH_ENABLED !== "false";
+// The OVHcloud API keys of the machine that runs the server (its ~/.ovh.conf, or OVH_CONF), instead of keys typed in
+// the page. Off by default: anyone who can open the page could use them.
+const OVH_CONF_LOGIN = OVH_ENABLED && process.env.OVH_CONF_LOGIN === "true";
+const OVH_CONF = process.env.OVH_CONF || join(process.env.HOME || "/tmp", ".ovh.conf");
+const CLOUD = AWS_ENABLED || AZURE_ENABLED || OVH_ENABLED;   // without any of them, the server makes no outbound connection
 const AUTH_USER = process.env.AUTH_USER || "", AUTH_PASSWORD = process.env.AUTH_PASSWORD || "";
 await mkdir(WORK, {recursive: true});
 
@@ -57,14 +63,34 @@ const SECURITY = {
 // ---------------------------------------------------------------------------------------------
 const jobs = new Map();
 const KINDS = {ec2: ["ec2-create.sh", "ec2-destroy.sh"], eks: ["eks-create.sh", "eks-destroy.sh"], rosa: ["rosa-create.sh", "rosa-destroy.sh"],
-  "azure-vm": ["vm-create.sh", "vm-destroy.sh"], aks: ["aks-create.sh", "aks-destroy.sh"]};
-const AZURE_KINDS = ["azure-vm", "aks"];
+  "azure-vm": ["vm-create.sh", "vm-destroy.sh"], aks: ["aks-create.sh", "aks-destroy.sh"],
+  "ovh-instance": ["instance-create.sh", "instance-destroy.sh"], mks: ["mks-create.sh", "mks-destroy.sh"]};
+const AZURE_KINDS = ["azure-vm", "aks"], OVH_KINDS = ["ovh-instance", "mks"];
 const RE = {
   name: /^[a-z][a-z0-9-]{1,30}[a-z0-9]$/, region: /^[a-z]{2}(-[a-z]+)+-\d$/, type: /^[a-z][a-z0-9-]*\.[0-9]*[a-z0-9]+$/,
   cidr: /^((\d{1,3}\.){3}\d{1,3}\/\d{1,2})(,(\d{1,3}\.){3}\d{1,3}\/\d{1,2}){0,4}$/, int: /^\d{1,4}$/, key: /^[A-Z0-9]{16,128}$/, secret: /^[A-Za-z0-9/+=]{16,128}$/,
   guid: /^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$/, azSecret: /^[\x21-\x7e]{8,256}$/, azSize: /^Standard_[A-Za-z0-9_]{2,40}$/,
   rg: /^[-\w.()]{0,89}[-\w()]$/, location: /^[a-z][a-z0-9]{2,40}$/,
+  ovhKey: /^[A-Za-z0-9]{8,64}$/, ovhProject: /^[0-9a-f]{32}$/, ovhRegion: /^[A-Z][A-Z0-9-]{1,20}$/, ovhFlavor: /^[a-z][a-z0-9]*-\d{1,4}$/,
 };
+const OVH_ENDPOINTS = ["ovh-eu", "ovh-ca", "ovh-us"];
+
+// OVHcloud credentials of one script run: the API keys typed in the page, or, when the server allows it, the
+// ~/.ovh.conf of the server's machine; and the Public Cloud project
+function ovhEnv(creds){
+  const env = {};
+  if (creds.mode === "conf") {
+    if (!OVH_CONF_LOGIN) throw new Error("this installer does not allow its own OVHcloud credentials: type the API keys");
+    env.OVH_CONF = OVH_CONF;
+  } else {
+    if (!RE.ovhKey.test(creds.applicationKey || "") || !RE.ovhKey.test(creds.applicationSecret || "") || !RE.ovhKey.test(creds.consumerKey || "")) throw new Error("invalid OVHcloud API keys");
+    Object.assign(env, {OVH_APPLICATION_KEY: creds.applicationKey, OVH_APPLICATION_SECRET: creds.applicationSecret, OVH_CONSUMER_KEY: creds.consumerKey});
+  }
+  const ep = creds.endpoint || "ovh-eu";
+  if (!OVH_ENDPOINTS.includes(ep)) throw new Error("invalid OVHcloud endpoint");
+  if (!RE.ovhProject.test(creds.projectId || "")) throw new Error("invalid Public Cloud project id");
+  return {...env, OVH_ENDPOINT: ep, OVH_PROJECT_ID: creds.projectId};
+}
 
 // Azure sign-in of one script run: a service principal (in an AZURE_CONFIG_DIR of its own, deleted afterwards)
 // or, when the server allows it, the Azure CLI login of the server's machine
@@ -89,9 +115,10 @@ function publicJob(j){
 
 function startJob({kind, action, params = {}, creds = {}}){
   const scripts = KINDS[kind]; if (!scripts) throw new Error("unknown kind");
-  const azure = AZURE_KINDS.includes(kind);
-  if (!azure && !AWS_ENABLED) throw new Error("the AWS functions are disabled in this installer");
+  const azure = AZURE_KINDS.includes(kind), ovh = OVH_KINDS.includes(kind);
+  if (!azure && !ovh && !AWS_ENABLED) throw new Error("the AWS functions are disabled in this installer");
   if (azure && !AZURE_ENABLED) throw new Error("the Azure functions are disabled in this installer");
+  if (ovh && !OVH_ENABLED) throw new Error("the OVHcloud functions are disabled in this installer");
   if (!["create", "destroy"].includes(action)) throw new Error("unknown action");
   const name = String(params.name || ""), region = String(params.region || "");
   if (!RE.name.test(name)) throw new Error("invalid name");
@@ -104,6 +131,10 @@ function startJob({kind, action, params = {}, creds = {}}){
     if (region && !RE.location.test(region)) throw new Error("invalid location");
     Object.assign(env, azureEnv(creds, join(WORK, "az", id)), {RESOURCE_GROUP: rg, ...(region ? {LOCATION: region} : {})});
     if (params.instanceType) { if (!RE.azSize.test(params.instanceType)) throw new Error("invalid VM size"); env.VM_SIZE = env.NODE_TYPE = params.instanceType; }
+  } else if (ovh) {
+    if (!RE.ovhRegion.test(region)) throw new Error("invalid region");
+    Object.assign(env, ovhEnv(creds), {REGION: region});
+    if (params.instanceType) { if (!RE.ovhFlavor.test(params.instanceType)) throw new Error("invalid flavor"); env.FLAVOR = params.instanceType; }
   } else {
     if (!RE.region.test(region)) throw new Error("invalid region");
     if (!RE.key.test(creds.accessKeyId || "") || !RE.secret.test(creds.secretAccessKey || "")) throw new Error("invalid AWS credentials");
@@ -129,12 +160,13 @@ function startJob({kind, action, params = {}, creds = {}}){
     }
   }
 
-  const script = join(azure ? AZURE_DIR : AWS_DIR, scripts[action === "create" ? 0 : 1]);
+  const script = join(azure ? AZURE_DIR : ovh ? OVH_DIR : AWS_DIR, scripts[action === "create" ? 0 : 1]);
   // The ROSA CLI keeps its Red Hat login in a file: one per job, deleted when the job ends
   if (kind === "rosa") env.OCM_CONFIG = join(WORK, "ocm", `${id}.json`);
   const j = {id, kind, action, name, region: region || env.RESOURCE_GROUP || "", status: "running", steps: [], lines: [], result: null, error: "", started: Date.now(), ended: 0, files: [], clients: new Set()};
   jobs.set(id, j);
-  const secrets = [creds.secretAccessKey, creds.sessionToken, creds.rhcsToken, creds.rhClientSecret, env.AZURE_CLIENT_SECRET].filter(Boolean);
+  const secrets = [creds.secretAccessKey, creds.sessionToken, creds.rhcsToken, creds.rhClientSecret, env.AZURE_CLIENT_SECRET,
+    env.OVH_APPLICATION_SECRET, env.OVH_CONSUMER_KEY, env.OVH_PROJECT_ID].filter(Boolean);
   const emit = (type, data) => { for (const c of j.clients) c.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`); };
   const onLine = raw => {
     let line = raw; for (const s of secrets) line = line.split(s).join("********");
@@ -195,9 +227,9 @@ let myIp = "";
 
 async function api(req, res, url){
   const path = url.pathname;
-  if (path === "/api/info") return send(res, 200, {version: VERSION, aws: AWS_ENABLED, azure: AZURE_ENABLED, azureCli: AZURE_CLI_LOGIN});
+  if (path === "/api/info") return send(res, 200, {version: VERSION, aws: AWS_ENABLED, azure: AZURE_ENABLED, azureCli: AZURE_CLI_LOGIN, ovh: OVH_ENABLED, ovhConf: OVH_CONF_LOGIN});
   if (path === "/api/myip") {
-    if (!CLOUD) return send(res, 404, {error: "disabled"});   // without AWS and Azure the server makes no outbound connection
+    if (!CLOUD) return send(res, 404, {error: "disabled"});   // without AWS, Azure and OVHcloud the server makes no outbound connection
     // The public IP of the browser (through the Ingress: X-Forwarded-For / X-Real-IP). When the page is
     // used on the same network or machine (a private address), the public IP of this server is the same one.
     const isPublic = ip => /^\d{1,3}(\.\d{1,3}){3}$/.test(ip) && !/^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip);
@@ -247,6 +279,21 @@ async function api(req, res, url){
         resourceGroup: rg, location: JSON.parse(g.stdout).location});
     } finally { if (env.AZURE_CLIENT_ID) await rm(dir, {recursive: true, force: true}).catch(() => {}); }
   }
+  if (path === "/api/ovh/check" && req.method === "POST") {
+    if (!OVH_ENABLED) return send(res, 403, {error: "disabled"});
+    const b = await readJson(req);
+    let env;
+    try { env = {PATH: process.env.PATH, HOME: join(WORK, "home"), LANG: "C.UTF-8", ...ovhEnv(b.creds || {})}; } catch (e) { return send(res, 400, {error: e.message}); }
+    const py = join(OVH_DIR, "ovh.py");
+    const last = r => (r.stderr || r.err.message).split("\n").filter(l => l.trim()).slice(-1)[0].replace(/^ERROR:\s*/, "");
+    const p = await run("python3", [py, "-q", "[x.get('description') or '', x['status']]", "GET", "$P"], env);
+    if (p.err) return send(res, 400, {error: last(p)});
+    const [description, status] = p.stdout.trim().split("\n");
+    const r = await run("python3", [py, "GET", "$P/region"], env);
+    const k = await run("python3", [py, "GET", "$P/capabilities/kube/regions"], env);
+    const list = x => (x.err ? "" : x.stdout || "").split("\n").map(l => l.trim()).filter(l => RE.ovhRegion.test(l));   // one region per line
+    return send(res, 200, {project: description, projectId: env.OVH_PROJECT_ID, status, regions: list(r), mksRegions: list(k)});
+  }
   if (path === "/api/jobs" && req.method === "POST") {
     try { return send(res, 200, publicJob(startJob(await readJson(req)))); }
     catch (e) { return send(res, 400, {error: e.message}); }
@@ -279,10 +326,10 @@ async function api(req, res, url){
       return send(res, 200, await readFile(p), {"Content-Type": "application/octet-stream", "Content-Disposition": `attachment; filename="${f}"`});
     }
   }
-  const zm = path.match(/^\/api\/(aws|azure)\/scripts\.zip$/);
+  const zm = path.match(/^\/api\/(aws|azure|ovh)\/scripts\.zip$/);
   if (zm) {
-    const cloud = zm[1], dir = cloud === "aws" ? AWS_DIR : AZURE_DIR;
-    const names = (await readdir(dir)).filter(f => f.endsWith(".sh")).sort();
+    const cloud = zm[1], dir = {aws: AWS_DIR, azure: AZURE_DIR, ovh: OVH_DIR}[cloud];
+    const names = (await readdir(dir)).filter(f => f.endsWith(".sh") || f.endsWith(".py")).sort();
     const files = await Promise.all(names.map(async n => ({name: `${cloud}/${n}`, text: await readFile(join(dir, n), "utf8"), mode: n === "lib.sh" || n.endsWith("-userdata.sh") ? 0o100644 : 0o100755})));
     return send(res, 200, zipBytes(files), {"Content-Type": "application/zip", "Content-Disposition": `attachment; filename="dx-compose-${cloud}-scripts.zip"`});
   }
@@ -316,7 +363,7 @@ const server = http.createServer(async (req, res) => {
     if (!res.headersSent) send(res, 500, {error: "internal error"});
   }
 });
-server.listen(PORT, () => console.log(`DX Installer Wizard ${VERSION} on :${PORT} (AWS ${AWS_ENABLED ? "enabled" : "disabled"}, Azure ${AZURE_ENABLED ? (AZURE_CLI_LOGIN ? "enabled, with the server's az login" : "enabled") : "disabled"})`));
+server.listen(PORT, () => console.log(`DX Installer Wizard ${VERSION} on :${PORT} (AWS ${AWS_ENABLED ? "enabled" : "disabled"}, Azure ${AZURE_ENABLED ? (AZURE_CLI_LOGIN ? "enabled, with the server's az login" : "enabled") : "disabled"}, OVHcloud ${OVH_ENABLED ? (OVH_CONF_LOGIN ? "enabled, with the server's ovh.conf" : "enabled") : "disabled"})`));
 for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => {
   for (const j of jobs.values()) if (j.status === "running" && j.pid) try { process.kill(-j.pid, "SIGTERM"); } catch { /* gone */ }
   server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref();

@@ -44,7 +44,7 @@ export function estimate(kind, p = {}){
   }
   return {hour, day: hour * 24, month: hour * 730, lines};
 }
-export const money = (v, lang) => new Intl.NumberFormat(lang === "es" ? "es-ES" : "en-US", {style: "currency", currency: "USD", maximumFractionDigits: v < 10 ? 2 : 0}).format(v);
+export const money = (v, lang, currency = "USD") => new Intl.NumberFormat(lang === "es" ? "es-ES" : "en-US", {style: "currency", currency, maximumFractionDigits: v < 10 ? 2 : 0}).format(v);
 
 // The page talks to the installer server (server/index.mjs)
 export async function api(path, opts = {}){

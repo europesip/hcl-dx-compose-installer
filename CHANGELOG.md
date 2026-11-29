@@ -7,6 +7,32 @@ To go back to an earlier release, run its image (`ghcr.io/europesip/hcl-dx-compo
 with `image.tag` set to that version if you pinned it). The new options are off by default: without them, the generated
 installation is the same as in 2.0.x.
 
+## 2.16.0 · 2026-11-29
+
+OVHcloud Public Cloud as an infrastructure target, next to AWS and Azure (#64).
+
+- **OVHcloud instance (k3s) and OVHcloud Managed Kubernetes (MKS).** *Create an environment* › *In the cloud:
+  OVHcloud*: one Public Cloud instance with k3s, Longhorn and the StorageClasses `dx-deploy-rwo` / `dx-deploy-rwx`
+  (the counterpart of EC2 and the Azure VM, b3-64 by default), or an MKS cluster (free plan, 2 × b3-32) with Cinder
+  (`dx-deploy-rwo`), an NFS server on a Cinder volume (`dx-deploy-rwx`, nfs-ganesha provisioner) and Traefik behind a
+  Public Cloud Load Balancer. Price estimate in EUR (OVHcloud public catalogue), European regions of the project
+  (DE1 by default), live log, kubeconfig that works from outside, deletion from the page. Scripts in `server/ovh/`
+  (`instance-create.sh`, `instance-destroy.sh`, `mks-create.sh`, `mks-destroy.sh`), also usable from a terminal with
+  `~/.ovh.conf`. See [OVHcloud environments](docs/ovh.md).
+- **One project, names instead of tags.** Everything goes into one Public Cloud project and is named
+  `dx-installer-<name>` (the MKS node pool too, so its nodes are named after it; the load balancer and the volumes the
+  cluster creates carry the cluster's id); the destroy scripts delete only what carries exactly those names, so a project with
+  other machines can be used safely. The instance's security group allows SSH and the Kubernetes API only from your IP
+  and the installer's (made with a temporary OpenStack user of the project, deleted when the script ends); the MKS API
+  uses IP restrictions.
+- **Credentials.** An API application key, secret and consumer key (restricted to `/cloud/project/<id>/*`) and the
+  project id, typed in the page (masked in the log, never stored) or, only when the server runs with
+  `OVH_CONF_LOGIN=true`, the server's own `~/.ovh.conf`. The API client `server/ovh/ovh.py` uses only the Python
+  standard library: no new tool in the image. New server endpoints `/api/ovh/check` and `/api/ovh/scripts.zip`;
+  `OVH_ENABLED=false` (chart `ovh.enabled=false`) hides the OVHcloud functions.
+- Tested on OVHcloud, DE1: instance and MKS created and deleted with the scripts and from the page, nothing named
+  `dx-installer-*` left in the project.
+
 ## 2.15.0 · 2026-11-29
 
 Microsoft Azure as an infrastructure target, next to AWS (#62).

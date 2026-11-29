@@ -2,7 +2,7 @@
 // Copyright (c) 2026 EUROPESIP
 // The views of the installer, one per screen
 import {useEffect, useMemo, useState} from "react";
-import {Modal, Nav, Card, Title, H2, Choice, Button, Field, Input, Textarea, Secret, Select, Check, Toggle, Segmented, Callout, Code, Badge, cx,
+import {Modal, Nav, Card, Title, H2, Choice, Button, Field, Input, Textarea, Secret, Select, Check, Toggle, Segmented, Callout, Code, Badge, EuFlag, cx,
         IconServer, IconPlus, IconLaptop, IconLinux, IconCloud, IconLayers, IconSliders, IconPresent, IconDownload, IconDoc, IconZip, IconSpark, IconCheck, Spinner} from "./ui.jsx";
 import {applyPreset, gates, normalise, NAME_KEYS, depsOf} from "./state.js";
 import {ownChecks, wslCmds, linuxCmds, LAB0_GUIDE} from "./guides.js";
@@ -185,11 +185,16 @@ export function EnvCreate({t, form, set, go, back}){
   return (
     <div>
       <Title sub={t.createSub}>{t.createTitle}</Title>
-      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         <Choice selected={pick === "wsl"} onClick={() => set({envSource: "wsl"})} icon={<IconLaptop />} title={t.cWsl} badge={t.recommended}>{t.cWslT}</Choice>
         <Choice selected={pick === "linux"} onClick={() => set({envSource: "linux"})} icon={<IconLinux />} title={t.cLinux}>{t.cLinuxT}</Choice>
         <Choice selected={pick === "aws"} onClick={() => set({envSource: "aws"})} icon={<IconCloud />} title={t.cAws}>{t.cAwsT}</Choice>
         <Choice selected={pick === "azure"} onClick={() => set({envSource: "azure"})} icon={<IconCloud />} title={t.cAzure}>{t.cAzureT}</Choice>
+        <Choice selected={pick === "ovh"} onClick={() => set({envSource: "ovh"})} icon={<IconCloud />} title={t.cOvh}>
+          {t.cOvhT}
+          <span className="mt-3 block" title={t.ovhSovT}><Badge tone="blue"><EuFlag className="mr-1.5 h-3 w-[1.125rem]" />{t.ovhSovBadge}</Badge></span>
+          <span className="mt-1.5 block text-xs text-slate-500 dark:text-slate-400">{t.ovhSovT}</span>
+        </Choice>
       </div>
       <Nav t={t} back={back} next={() => go("env-" + pick)} nextDisabled={!pick} />
     </div>
@@ -786,7 +791,7 @@ export function summaryRows(t, form, gen, lang){
   const s = gen.s, d = depsOf(form);
   const stages = [...new Set((gen.webinar ? gen.demo : gen.steps).map(x => x.stage))].map(n => stageLabel(n, lang));
   return [
-    [t.sumEnv, (t.envNames[form.envSource] || "—") + (form.envSource === "aws" ? ` (${form.awsKind.toUpperCase()})` : form.envSource === "azure" ? ` (${form.azureKind === "aks" ? "AKS" : "VM + k3s"})` : "")],
+    [t.sumEnv, (t.envNames[form.envSource] || "—") + (form.envSource === "aws" ? ` (${form.awsKind.toUpperCase()})` : form.envSource === "azure" ? ` (${form.azureKind === "aks" ? "AKS" : "VM + k3s"})` : form.envSource === "ovh" ? ` (${form.ovhKind === "mks" ? "MKS" : "instance + k3s"})` : "")],
     [t.sumDeploy, t.deployNames[form.preset] || "—"],
     [t.rtTitle, form.DX_RUNTIME === "core" ? t.rtCore : t.rtCompose],
     [t.sumHost, `https://${s.DX_HOST || "—"}`],
