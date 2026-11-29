@@ -58,6 +58,12 @@ aws:
 azure:
   enabled: true
 
+# Create and delete OVHcloud environments from the page (a Public Cloud instance with k3s, Managed Kubernetes) in a
+# Public Cloud project, with API keys typed in the page. The pod then needs outbound access to the OVHcloud API (see
+# networkPolicy.egress). false hides the option and the API.
+ovh:
+  enabled: true
+
 # Space for the AWS jobs (SSH key, kubeconfig and logs of the environments created from the page).
 # An emptyDir: it is lost when the pod restarts (the AWS resources are found again by their tag).
 workDir:
@@ -91,8 +97,8 @@ affinity: {}
 priorityClassName: ""
 
 # Only lets in traffic to the pod port (from anywhere, or from the namespaces/pods you list).
-# Outbound: DNS and HTTPS/SSH to the Internet when aws.enabled or azure.enabled (the cloud APIs, the new
-# instance or VM, the Kubernetes API of the new cluster on 6443); nothing when both are disabled.
+# Outbound: DNS and HTTPS/SSH to the Internet when aws.enabled, azure.enabled or ovh.enabled (the cloud APIs, the
+# new instance or VM, the Kubernetes API of the new cluster on 6443); nothing when all of them are disabled.
 networkPolicy:
   enabled: false
   from: []                     # e.g. [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: traefik}}}]

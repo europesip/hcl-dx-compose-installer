@@ -29,7 +29,7 @@ outside its scope.
                           values · secrets · BUILD-INFO.txt       stages 0-5 + extras, checks after each step
 ```
 
-1. **Answers.** Where to install (your cluster, a PC with WSL2, a Linux machine, AWS EC2/EKS/ROSA, Azure VM/AKS), what to install
+1. **Answers.** Where to install (your cluster, a PC with WSL2, a Linux machine, AWS EC2/EKS/ROSA, Azure VM/AKS, OVHcloud instance/MKS), what to install
    (*Everything*, *Custom* or *Webinar*), the names and the credentials.
 2. **Generated folder.** Everything is generated **in your browser** (or in your Node process, headless): no
    credential is sent to any server. The folder is self-contained: every file is already filled in.
@@ -58,7 +58,7 @@ outside its scope.
 | Piece | What it is |
 |---|---|
 | Web page | React + Tailwind CSS, English and Spanish; generates the folder in the browser |
-| Server | Node: serves the page and runs the AWS and Azure create/delete scripts with live output (only when they are used) |
+| Server | Node: serves the page and runs the AWS, Azure and OVHcloud create/delete scripts with live output (only when they are used) |
 | Engine | `src/engine/` + `src/bundle.js`: files, steps, `install.sh`, RUNBOOK |
 | Headless | `src/headless.js` + `bin/dx-installer.mjs`: the engine without the page ([Headless mode](headless.md)) |
 | Packaging | Image `ghcr.io/europesip/hcl-dx-compose-installer` and Helm chart `oci://ghcr.io/europesip/charts/hcl-dx-compose-installer` |

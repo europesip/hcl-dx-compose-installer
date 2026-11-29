@@ -2,7 +2,7 @@
 
 **English** · [Español](security.es.md) · [README](https://github.com/europesip/hcl-dx-compose-installer#readme)
 
-Typing access credentials for the cloud or other systems (the HCL registry, OpenRouter, Red Hat, AWS, Azure…) is **always a
+Typing access credentials for the cloud or other systems (the HCL registry, OpenRouter, Red Hat, AWS, Azure, OVHcloud…) is **always a
 security risk**, all the more in a third-party product such as this wizard. At EUROPESIP we are aware of it. That is
 why the code of the installer is **public and free** ([MIT](https://github.com/europesip/hcl-dx-compose-installer/blob/main/LICENSE)): anyone can check what it does with each
 value, and that nothing is sent or stored anywhere it should not be.
@@ -16,23 +16,24 @@ value, and that nothing is sent or stored anywhere it should not be.
 | The same credentials with **Use the secrets manager (OpenBao)** | **Not typed in the installer** (only the Harbor user). The operator enters them in OpenBao or when `install.sh` asks; External Secrets Operator creates the Kubernetes Secrets. See [Advanced CI/CD: OpenBao](openbao.md) | In OpenBao, inside your cluster |
 | AWS keys, Red Hat token or service account | Only to the **server of this installer** (the container or pod you run), and only when you ask it to create or delete an AWS environment. It passes them to the AWS / ROSA CLI for that operation | No. Never on disk or in the logs; they are masked in the output and forgotten when the operation ends |
 | Azure service principal (tenant, client ID, client secret) | Only to the **server of this installer**, when you check the sign-in or create or delete an Azure environment. It passes them to the Azure CLI for that operation | Not by the installer: masked in the output. The Azure CLI keeps the sign-in of that operation in a folder of its own, in the work directory of the server (an `emptyDir` in the chart), deleted when the operation ends |
+| OVHcloud API keys (application key, application secret, consumer key) and the project id | Only to the **server of this installer**, when you check the access or create or delete an OVHcloud environment. It passes them to `server/ovh/ovh.py` (the OVHcloud API client) in the environment of that process only | No. Never on disk or in the logs; they are masked in the output (the project id too) and forgotten when the operation ends. The temporary OpenStack user the instance scripts create for the security group is deleted when the script ends |
 
 You can check it yourself:
 - The page is served with a Content-Security-Policy with `connect-src 'self'`: the browser blocks any request to a
   server other than the installer itself. Your browser's developer tools (Network tab) show every request.
-- The server is one file, [`server/index.mjs`](https://github.com/europesip/hcl-dx-compose-installer/blob/main/server/index.mjs), and the AWS and Azure scripts are in
-  [`server/aws`](https://github.com/europesip/hcl-dx-compose-installer/tree/main/server/aws) and [`server/azure`](https://github.com/europesip/hcl-dx-compose-installer/tree/main/server/azure).
+- The server is one file, [`server/index.mjs`](https://github.com/europesip/hcl-dx-compose-installer/blob/main/server/index.mjs), and the AWS, Azure and OVHcloud scripts are in
+  [`server/aws`](https://github.com/europesip/hcl-dx-compose-installer/tree/main/server/aws) [`server/azure`](https://github.com/europesip/hcl-dx-compose-installer/tree/main/server/azure) and [`server/ovh`](https://github.com/europesip/hcl-dx-compose-installer/tree/main/server/ovh).
 
 ## Run it with limited outbound access
 
-The installer only needs to connect to the Internet for the AWS and Azure functions. Without them, nothing leaves it.
+The installer only needs to connect to the Internet for the AWS, Azure and OVHcloud functions. Without them, nothing leaves it.
 
-- **Kubernetes:** `--set aws.enabled=false --set azure.enabled=false --set networkPolicy.enabled=true`. The NetworkPolicy of the chart then allows
-  **no outbound traffic at all**: the pod cannot connect anywhere. With the AWS or Azure functions on, it allows only DNS and
+- **Kubernetes:** `--set aws.enabled=false --set azure.enabled=false --set ovh.enabled=false --set networkPolicy.enabled=true`. The NetworkPolicy of the chart then allows
+  **no outbound traffic at all**: the pod cannot connect anywhere. With the AWS, Azure or OVHcloud functions on, it allows only DNS and
   HTTPS, SSH and 6443 (the cloud APIs, the new instance or VM and its Kubernetes API).
-- **Docker:** `-e AWS_ENABLED=false -e AZURE_ENABLED=false` hides the AWS and Azure functions and the server never makes a connection. You can also
+- **Docker:** `-e AWS_ENABLED=false -e AZURE_ENABLED=false -e OVH_ENABLED=false` hides the cloud functions and the server never makes a connection. You can also
   block the outbound traffic of the container with your firewall.
-- **Even stricter:** create the AWS or Azure environment from your own machine with the scripts ([AWS](aws.md), [Azure](azure.md)), and use the page
+- **Even stricter:** create the cloud environment from your own machine with the scripts ([AWS](aws.md), [Azure](azure.md), [OVHcloud](ovh.md)), and use the page
   only to generate the installation.
 
 ## Use the original image
@@ -51,6 +52,7 @@ docker build -t dx-installer . && docker run --rm -p 8080:8080 dx-installer
 |---|---|
 | **AWS** | Temporary credentials (a session token from AWS IAM Identity Center or `aws sts get-session-token`), or an IAM user created only for this and deleted afterwards |
 | **Azure** | A service principal created only for this, with the Contributor role only on the resource group and a secret that expires soon (`az ad sp credential reset --years 1` or less), deleted afterwards |
+| **OVHcloud** | An API application and a consumer key created only for this, restricted to `/cloud/project/<id>/*` and valid for a short time (one day), revoked afterwards |
 | **Red Hat** | The device code (nothing to paste), or a service account created only for this and deleted with the cluster |
 | **OpenRouter** | A key only for this PoC, with a spending limit, deleted when you finish |
 | **HCL registry** | Regenerate your CLI secret at hclcr.io when you finish (then update the `regcred` pull secret of the cluster) |

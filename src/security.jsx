@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 EUROPESIP
-// A small "Is it safe?" note next to every place that asks for credentials (Harbor, OpenRouter, AWS, Azure, Red Hat)
+// A small "Is it safe?" note next to every place that asks for credentials (Harbor, OpenRouter, AWS, Azure, OVHcloud, Red Hat)
 import {useState} from "react";
 import {cx} from "./ui.jsx";
 
@@ -19,7 +19,7 @@ export function SecurityNote({t, lang, kind, className}){
       {open && (
         <div className="mt-2 space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-slate-700 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-slate-200 rise">
           <p>{s.risk}</p>
-          <p>{kind === "aws" || kind === "redhat" || kind === "azure" ? s.whereServer : s.whereBrowser}</p>
+          <p>{kind === "aws" || kind === "redhat" || kind === "azure" || kind === "ovh" ? s.whereServer : s.whereBrowser}</p>
           <p>{s.image}</p>
           <p><b>{s.tipTitle}</b> {s.tips[kind]}</p>
           <a href={DOC[lang] || DOC.en} target="_blank" rel="noreferrer" className="font-semibold text-brand-blue underline dark:text-blue-300">{s.more} ↗</a>
