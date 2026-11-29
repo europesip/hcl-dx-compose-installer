@@ -103,7 +103,7 @@ encima del anterior (tus datos se conservan).
 npm ci
 desktop/scripts/prepare.sh       # npm run build + copia la página y el paquete del servidor en desktop/assets
 cd desktop && scripts/build.sh   # dist/dx-installer-wizard-windows-amd64.exe y el binario de Linux en modo navegador
-makensis -DVERSION=2.17.0 -DEXE=dist/dx-installer-wizard-windows-amd64.exe -DOUT=dist/dx-installer-wizard-setup-windows-amd64.exe build/windows/installer.nsi
+makensis -DVERSION=2.17.0 -DEXE=dist/dx-installer-wizard-windows-amd64.exe -DOUT=dist/dx-installer-wizard-setup-windows-amd64.exe "$PWD/build/windows/installer.nsi"
 ```
 
 Go 1.26+ y Node.js 22+; sin cgo (Wails v3), así que la versión de Windows se compila desde Linux, como en el job

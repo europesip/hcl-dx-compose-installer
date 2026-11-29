@@ -99,7 +99,7 @@ version for the image, the chart and the app. **Updates inside the app** (as in 
 npm ci
 desktop/scripts/prepare.sh       # npm run build + copies the page and the server bundle into desktop/assets
 cd desktop && scripts/build.sh   # dist/dx-installer-wizard-windows-amd64.exe and the Linux browser-mode binary
-makensis -DVERSION=2.17.0 -DEXE=dist/dx-installer-wizard-windows-amd64.exe -DOUT=dist/dx-installer-wizard-setup-windows-amd64.exe build/windows/installer.nsi
+makensis -DVERSION=2.17.0 -DEXE=dist/dx-installer-wizard-windows-amd64.exe -DOUT=dist/dx-installer-wizard-setup-windows-amd64.exe "$PWD/build/windows/installer.nsi"
 ```
 
 Go 1.26+ and Node.js 22+; no cgo (Wails v3), so the Windows build is cross-compiled from Linux, as in the CI job
