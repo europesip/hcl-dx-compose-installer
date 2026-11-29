@@ -7,6 +7,31 @@ Para volver a una versión anterior, ejecuta su imagen (`ghcr.io/europesip/hcl-d
 con `image.tag` en esa versión si la fijaste). Las opciones nuevas vienen desactivadas: sin ellas, la instalación generada
 es la misma que en la 2.0.x.
 
+## 2.15.0 · 2026-11-29
+
+Microsoft Azure como destino de infraestructura, junto a AWS (#62).
+
+- **VM de Azure (k3s) y Azure AKS.** *Crea un entorno* › *En la nube: Azure*: una máquina virtual con k3s, Longhorn y
+  las StorageClasses `dx-deploy-rwo` / `dx-deploy-rwx` (el equivalente de EC2, Standard_D16s_v7 por defecto), o un
+  clúster de Azure Kubernetes Service con Azure Disk (`dx-deploy-rwo`), Azure Files NFS (`dx-deploy-rwx`) y Traefik
+  detrás de un balanceador público (el equivalente de EKS, 2 × Standard_D8s_v7). Estimación de precio (West Europe), log
+  en directo, kubeconfig que funciona desde fuera y borrado desde la página. Scripts en `server/azure/`
+  (`vm-create.sh`, `vm-destroy.sh`, `aks-create.sh`, `aks-destroy.sh`), que también se usan desde un terminal con
+  `az login`. Ver [Entornos de Azure](docs/azure.es.md).
+- **Un grupo de recursos, mínimo privilegio.** Todo va en un grupo de recursos que ya existe y lleva la etiqueta
+  `dx-installer=<nombre>`: basta una entidad de servicio con el rol Contributor sobre ese grupo. El grupo de seguridad de
+  red de la VM solo permite el SSH y la API de Kubernetes desde tu IP y la del instalador; la API de AKS usa rangos de IP
+  autorizados. AKS guarda sus nodos, discos y balanceador en un grupo de recursos de nodos con el nombre del entorno,
+  que se borra con el clúster.
+- **Acceso.** Una entidad de servicio escrita en la página (enmascarada en el log; el Azure CLI guarda el acceso de ese
+  trabajo en una carpeta propia que se borra al terminar) o, solo si el servidor se arranca con `AZURE_CLI_LOGIN=true`,
+  el `az login` del propio servidor. Nuevos endpoints `/api/azure/check` y `/api/azure/scripts.zip`;
+  `AZURE_ENABLED=false` (en el chart `azure.enabled=false`) oculta las funciones de Azure; la NetworkPolicy permite la
+  salida cuando AWS o Azure están activos.
+- **Imagen:** el Azure CLI 2.93.0 (repositorio de paquetes de Microsoft, fijado con `AZURE_CLI_VERSION`).
+- Probado en Azure, West Europe: VM y AKS creados y borrados con los scripts y desde la página, sin dejar nada en el
+  grupo de recursos.
+
 ## 2.14.0 · 2026-11-26
 
 Traefik es el controlador de Ingress que se instala por defecto, y dos correcciones encontradas en la prueba completa de

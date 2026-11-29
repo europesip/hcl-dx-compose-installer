@@ -33,7 +33,7 @@ export const SCHEMA_VERSION = 1;
 
 const UI_ONLY = ["envConfirmed"];   // state of the pages, not an answer
 const ENUMS = {
-  envSource: ["", "own", "wsl", "linux", "aws"], awsKind: ["ec2", "eks", "rosa"], platform: ["kubernetes", "openshift", "poc"],
+  envSource: ["", "own", "wsl", "linux", "aws", "azure"], awsKind: ["ec2", "eks", "rosa"], azureKind: ["vm", "aks"], platform: ["kubernetes", "openshift", "poc"],
   INGRESS_KIND: ["traefik", "nginx", "other"], TRAEFIK_SERVICE: ["LoadBalancer", "NodePort", "ClusterIP"], helm: ["3", "4"], preset: ["all", "custom", "webinar", "basic"],
   dir: ["openldap", "ldap", "ad", "none"], db: ["postgres", "oracle", "none"], IQ_LLM: ["claude", "qwen"],
   LLM_PROVIDER: ["openrouter", "bedrock", "anthropic"], openbaoMode: ["install", "existing"], DX_RUNTIME: ["compose", "core"],

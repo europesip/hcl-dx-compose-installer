@@ -9,8 +9,9 @@ import {dirConfig, EXT_DIRS} from "./directory.js";
 
 export const DEFAULTS = {
   // Environment
-  envSource: "",                     // own | wsl | linux | aws
+  envSource: "",                     // own | wsl | linux | aws | azure
   awsKind: "ec2",                    // ec2 | eks | rosa
+  azureKind: "vm",                   // vm (one virtual machine with k3s) | aks
   envConfirmed: false,
   platform: "kubernetes",            // kubernetes | openshift | poc
   DX_HOST: "",

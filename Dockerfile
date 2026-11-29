@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 EUROPESIP
 # DX Installer Wizard: the React page and a small Node server, with the tools that create the
-# AWS environments (aws, eksctl, rosa, oc, kubectl, helm, ssh), and the headless CLI (bin/dx-installer.mjs).
+# AWS and Azure environments (aws, eksctl, rosa, oc, az, kubectl, helm, ssh), and the headless CLI (bin/dx-installer.mjs).
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -20,11 +20,13 @@ ARG ROSA_VERSION=1.2.66
 ARG OC_VERSION=4.19.50
 ARG KUBECTL_VERSION=v1.35.5
 ARG HELM_VERSION=v4.3.1
+ARG AZURE_CLI_VERSION=2.93.0
 LABEL org.opencontainers.image.title="DX Installer Wizard" \
-      org.opencontainers.image.description="Web installer for HCL DX Compose: from the environment (your cluster, a PC or AWS) to a ready-to-run installation" \
+      org.opencontainers.image.description="Web installer for HCL DX Compose: from the environment (your cluster, a PC, AWS or Azure) to a ready-to-run installation" \
       org.opencontainers.image.source="https://github.com/europesip/hcl-dx-compose-installer" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.version="${VERSION}"
+# The Azure CLI comes from the Microsoft package repository (it brings its own Python), pinned to AZURE_CLI_VERSION
 RUN set -eux; \
     apt-get update; apt-get install -y --no-install-recommends ca-certificates curl unzip openssh-client python3 libnss-wrapper openssl; \
     ln -s "$(find /usr/lib -name libnss_wrapper.so | head -1)" /usr/local/lib/libnss_wrapper.so; \
@@ -37,8 +39,13 @@ RUN set -eux; \
     curl -fsSL --retry 8 --retry-all-errors --retry-delay 15 -o /usr/local/bin/kubectl "https://dl.k8s.io/release/$KUBECTL_VERSION/bin/linux/$g/kubectl"; \
     curl -fsSL --retry 8 --retry-all-errors --retry-delay 15 "https://get.helm.sh/helm-$HELM_VERSION-linux-$g.tar.gz" | tar xz --strip-components=1 -C /usr/local/bin "linux-$g/helm"; \
     chmod 755 /usr/local/bin/*; \
+    install -d -m 755 /etc/apt/keyrings; \
+    curl -fsSL --retry 8 --retry-all-errors --retry-delay 15 -o /etc/apt/keyrings/microsoft.asc https://packages.microsoft.com/keys/microsoft.asc; \
+    echo "deb [arch=$g signed-by=/etc/apt/keyrings/microsoft.asc] https://packages.microsoft.com/repos/azure-cli/ bookworm main" > /etc/apt/sources.list.d/azure-cli.list; \
+    apt-get update; apt-get install -y --no-install-recommends "azure-cli=$AZURE_CLI_VERSION-1~bookworm"; \
     apt-get purge -y unzip; apt-get autoremove -y; rm -rf /var/lib/apt/lists/* /usr/local/aws-cli/v2/*/dist/awscli/examples; \
-    aws --version; eksctl version; rosa version; oc version --client; kubectl version --client; helm version --short
+    aws --version; eksctl version; rosa version; oc version --client; kubectl version --client; helm version --short; \
+    az version --output tsv --query '"azure-cli"'
 WORKDIR /app
 COPY package.json ./
 # the engine and the headless CLI (#23, #32): "node bin/dx-installer.mjs generate ...", e.g. in a Job that installs a

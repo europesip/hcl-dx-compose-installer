@@ -2,7 +2,7 @@
 
 [English](security.md) · **Español** · [README](https://github.com/europesip/hcl-dx-compose-installer/blob/main/README.es.md)
 
-Introducir credenciales de acceso a la nube o a otros sistemas (el registro de HCL, OpenRouter, Red Hat, AWS…) es
+Introducir credenciales de acceso a la nube o a otros sistemas (el registro de HCL, OpenRouter, Red Hat, AWS, Azure…) es
 **siempre un riesgo de seguridad**, y más en un producto de terceros como este asistente. En EUROPESIP somos conscientes
 de ello. Por eso el código del instalador es **público y gratuito** ([MIT](https://github.com/europesip/hcl-dx-compose-installer/blob/main/LICENSE)): cualquiera puede comprobar qué
 hace con cada valor, y que nada se envía ni se guarda donde no debe.
@@ -15,24 +15,25 @@ hace con cada valor, y que nada se envía ni se guarda donde no debe.
 | La contraseña de bind de tu LDAP / Active Directory | **No se escribe en el instalador** y nunca se guarda en el zip: `install.sh` la pide (o lee `DIR_BIND_PASSWORD`) y crea el Secret de Kubernetes; con OpenBao se guarda allí. Ver [Directorio](directory.es.md) | En un Secret de Kubernetes (o en OpenBao), dentro de tu clúster |
 | Las mismas credenciales con **Usar el gestor de secretos (OpenBao)** | **No se escriben en el instalador** (solo el usuario de Harbor). El operador las da de alta en OpenBao o cuando `install.sh` las pide; External Secrets Operator crea los Secrets de Kubernetes. Ver [CI/CD avanzado: OpenBao](openbao.es.md) | En OpenBao, dentro de tu clúster |
 | Claves de AWS, token o cuenta de servicio de Red Hat | Solo al **servidor de este instalador** (el contenedor o pod que tú ejecutas), y solo cuando le pides crear o borrar un entorno de AWS. Se las pasa al CLI de AWS / ROSA para esa operación | No. Nunca en disco ni en los logs; se enmascaran en la salida y se olvidan al terminar la operación |
+| Entidad de servicio de Azure (tenant, ID de cliente, secreto de cliente) | Solo al **servidor de este instalador**, cuando compruebas el acceso o le pides crear o borrar un entorno de Azure. Se la pasa al Azure CLI para esa operación | El instalador no: se enmascara en la salida. El Azure CLI guarda el acceso de esa operación en una carpeta propia, en el directorio de trabajo del servidor (un `emptyDir` en el chart), que se borra al terminar la operación |
 
 Puedes comprobarlo tú mismo:
 - La página se sirve con una Content-Security-Policy con `connect-src 'self'`: el navegador bloquea cualquier petición a
   un servidor que no sea el propio instalador. Las herramientas de desarrollo de tu navegador (pestaña Red) muestran
   cada petición.
-- El servidor es un único fichero, [`server/index.mjs`](https://github.com/europesip/hcl-dx-compose-installer/blob/main/server/index.mjs), y los scripts de AWS están en
-  [`server/aws`](https://github.com/europesip/hcl-dx-compose-installer/tree/main/server/aws).
+- El servidor es un único fichero, [`server/index.mjs`](https://github.com/europesip/hcl-dx-compose-installer/blob/main/server/index.mjs), y los scripts de AWS y de Azure están en
+  [`server/aws`](https://github.com/europesip/hcl-dx-compose-installer/tree/main/server/aws) y [`server/azure`](https://github.com/europesip/hcl-dx-compose-installer/tree/main/server/azure).
 
 ## Ejecutarlo con la salida a Internet limitada
 
-El instalador solo necesita conectarse a Internet para las funciones de AWS. Sin ellas, nada sale de él.
+El instalador solo necesita conectarse a Internet para las funciones de AWS y de Azure. Sin ellas, nada sale de él.
 
-- **Kubernetes:** `--set aws.enabled=false --set networkPolicy.enabled=true`. La NetworkPolicy del chart no permite
-  entonces **ningún tráfico de salida**: el pod no puede conectarse a ningún sitio. Con las funciones de AWS activas,
-  permite solo DNS y HTTPS, SSH y 6443 (las APIs de AWS, la nueva instancia y su API de Kubernetes).
-- **Docker:** `-e AWS_ENABLED=false` oculta las funciones de AWS y el servidor no abre ninguna conexión. También puedes
+- **Kubernetes:** `--set aws.enabled=false --set azure.enabled=false --set networkPolicy.enabled=true`. La NetworkPolicy del chart no permite
+  entonces **ningún tráfico de salida**: el pod no puede conectarse a ningún sitio. Con las funciones de AWS o de Azure
+  activas, permite solo DNS y HTTPS, SSH y 6443 (las APIs de la nube, la nueva instancia o VM y su API de Kubernetes).
+- **Docker:** `-e AWS_ENABLED=false -e AZURE_ENABLED=false` oculta las funciones de AWS y de Azure y el servidor no abre ninguna conexión. También puedes
   bloquear el tráfico de salida del contenedor con tu cortafuegos.
-- **Aún más estricto:** crea el entorno de AWS desde tu propia máquina con los [scripts](aws.es.md), y usa la página solo
+- **Aún más estricto:** crea el entorno de AWS o de Azure desde tu propia máquina con los scripts ([AWS](aws.es.md), [Azure](azure.es.md)), y usa la página solo
   para generar la instalación.
 
 ## Usa la imagen original
@@ -50,6 +51,7 @@ docker build -t dx-installer . && docker run --rm -p 8080:8080 dx-installer
 | Credencial | Recomendado |
 |---|---|
 | **AWS** | Credenciales temporales (un session token de AWS IAM Identity Center o de `aws sts get-session-token`), o un usuario IAM creado solo para esto y borrado después |
+| **Azure** | Una entidad de servicio creada solo para esto, con el rol Contributor únicamente sobre el grupo de recursos y un secreto que caduque pronto (`az ad sp credential reset --years 1` o menos), borrada después |
 | **Red Hat** | El código de dispositivo (no hay que pegar nada), o una cuenta de servicio creada solo para esto y borrada con el clúster |
 | **OpenRouter** | Una clave solo para esta PoC, con límite de gasto, borrada al terminar |
 | **Registro de HCL** | Regenera tu CLI secret en hclcr.io al terminar (y actualiza después el pull secret `regcred` del clúster) |
