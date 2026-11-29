@@ -157,5 +157,9 @@ y `OUT/.lb-ip`.
 
 ## Probado
 
-europe-southwest1 (Madrid), noviembre de 2026, con el Google Cloud CLI 594.0.1: las pruebas y los tiempos medidos están
-en la pull request de [#65](https://github.com/europesip/hcl-dx-compose-installer/issues/65).
+europe-southwest1 (Madrid), noviembre de 2026, con el Google Cloud CLI 594.0.1: la VM (k3s 1.35, prueba RWX de Longhorn,
+kubeconfig desde fuera, ~5 min en crearse, ~3,5 min en borrarse) y GKE 1.36 (2 × n2-standard-8, volúmenes de Persistent
+Disk y NFS compartidos entre nodos, IP pública del balanceador, ~10 min en crearse, ~7-8 min en borrarse), creados y
+borrados con sus scripts y desde la página, sin dejar nada con su nombre o etiqueta en el proyecto. La etapa 0 de una
+carpeta generada (detección de Traefik, namespaces, CA, OpenLDAP en un volumen persistente) funcionó en los dos. Las
+pruebas están en la pull request de [#65](https://github.com/europesip/hcl-dx-compose-installer/issues/65).

@@ -22,7 +22,7 @@ const LB_RULE = 0.0216;         // network load balancer: forwarding rule, per h
 const GKE_FEE = 0.086;          // GKE cluster management fee per hour (the free tier credit covers one zonal cluster per billing account)
 
 export const GCP_KINDS = {
-  "gcp-vm": {defaults: {instanceType: "n2-standard-16", diskGb: 200, region: "europe-southwest1"}, minutes: 7, tested: true},
+  "gcp-vm": {defaults: {instanceType: "n2-standard-16", diskGb: 200, region: "europe-southwest1"}, minutes: 6, tested: true},
   gke: {defaults: {instanceType: "n2-standard-8", nodes: 2, region: "europe-southwest1"}, minutes: 10, tested: true},
 };
 

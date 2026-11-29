@@ -155,5 +155,9 @@ run it again with the same `OUT` folder: it keeps the name and IP of the load ba
 
 ## Tested
 
-europe-southwest1 (Madrid), November 2026, with the Google Cloud CLI 594.0.1: see the pull request of
-[#65](https://github.com/europesip/hcl-dx-compose-installer/issues/65) for the evidence and the measured times.
+europe-southwest1 (Madrid), November 2026, with the Google Cloud CLI 594.0.1: the VM (k3s 1.35, Longhorn RWX test,
+kubeconfig from outside, ~5 min to create, ~3.5 min to delete) and GKE 1.36 (2 × n2-standard-8, Persistent Disk and NFS
+volumes shared between nodes, public load balancer IP, ~10 min to create, ~7-8 min to delete), created and deleted with
+their scripts and from the page, nothing named or labelled for them left in the project. Stage 0 of a generated folder
+(Traefik detection, namespaces, CAs, OpenLDAP on a persistent volume) ran on both. See the pull request of
+[#65](https://github.com/europesip/hcl-dx-compose-installer/issues/65) for the evidence.
