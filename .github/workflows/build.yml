@@ -156,6 +156,12 @@ jobs:
           AZURE_CLIENT_ID: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_CLIENT_ID || '' }}
           AZURE_CLIENT_SECRET: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.AZURE_CLIENT_SECRET || '' }}
         run: desktop/scripts/sign-windows.sh desktop/dist/dx-installer-wizard-windows-amd64.exe
+      - name: Browser-mode test of the Azure python3-venv card (faked prerequisite, #76)
+        run: |
+          mkdir -p /tmp/desk-save2
+          DXI_HOME=/tmp/desk-home2 DXI_TEST_SAVE_DIR=/tmp/desk-save2 DXI_TEST_AZURE_PREREQ=no-venv desktop/dist/dx-installer-wizard-linux-amd64 --no-browser --port 47992 > /tmp/desk2.log 2>&1 &
+          for i in $(seq 1 20); do grep -q '?k=' /tmp/desk2.log && break; sleep 0.5; done
+          AZURE_PREREQ_TEST=1 node test/desktop.e2e.mjs "$(grep -o 'http://127.0.0.1:47992/?k=[0-9a-f]*' /tmp/desk2.log)" /tmp/desk-save2 /tmp/desk-shots
       - name: Windows installer (per user, NSIS)
         run: |
           makensis -V2 -DVERSION="${V%%-*}" -DEXE="$PWD/desktop/dist/dx-installer-wizard-windows-amd64.exe" \

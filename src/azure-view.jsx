@@ -12,7 +12,7 @@ import {JobPanel, Ready} from "./aws-view.jsx";
 import {FULL, fmt} from "./resources.js";
 import {SecurityNote} from "./security.jsx";
 import {setLiveCloudSecrets, takePendingCloudSecrets} from "./config-file.js";
-import {DesktopCloudCard} from "./desktop-view.jsx";
+import {DesktopCloudCard, AzurePrereqCard} from "./desktop-view.jsx";
 
 const load = () => { try { return JSON.parse(localStorage.getItem("dxi-azure") || "{}"); } catch { return {}; } };
 const save = v => { try { localStorage.setItem("dxi-azure", JSON.stringify(v)); } catch { /* */ } };
@@ -141,6 +141,8 @@ export function EnvAzure({t, lang, form, set, go, back, info}){
           );
         })}
       </div>
+
+      {info && info.desktop && <AzurePrereqCard lang={lang} />}
 
       {noServer && info && info.desktop ? <DesktopCloudCard lang={lang} /> : noServer ? (
         <Card className="mt-5">

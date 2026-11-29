@@ -69,7 +69,7 @@ elif python3 -c 'import ensurepip, venv' 2>/dev/null; then
     && ln -sfn "$tools/azure-cli-$azv/bin/az" "$bin/az" && echo "az $azv: installed" \
     || echo "WARNING: the Azure CLI could not be installed; the Azure functions will not work"
 else
-  echo "WARNING: no Azure CLI and no python3-venv: the Azure functions need one of them, e.g.:"
-  echo "  sudo apt-get install -y python3-venv   (then start the cloud functions again)"
+  echo "WARNING: no Azure CLI and no python3-venv: the Azure CLI cannot be installed without sudo. Run once:"
+  echo "  sudo apt-get install -y python3-venv   (the Azure screen of the app opens a WSL terminal for it; then Check again)"
 fi
 echo "::step:: Tools ready"

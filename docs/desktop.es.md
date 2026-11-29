@@ -57,9 +57,20 @@ si no, la primera de WSL 2 (nunca la de Docker Desktop). **Iniciar las funciones
 3. arranca el servidor en `127.0.0.1` con un puerto aleatorio y un token que solo conoce la aplicación, y las pantallas
    *En la nube* lo usan.
 
-El **Azure CLI** no tiene una descarga de un solo fichero: va a un entorno virtual de Python si la distribución tiene
-`python3-venv` (`sudo apt-get install -y python3-venv` en Ubuntu); si no, el registro del panel lo dice y la
-comprobación de Azure responde que falta `az`. `python3`, `ssh`, `curl` y `tar` vienen con Ubuntu.
+El **Azure CLI** no tiene una descarga de un solo fichero: va en un entorno virtual de Python, que necesita el paquete
+`python3-venv`. **El Ubuntu 24.04 que instala WSL por defecto no lo trae**, e instalar un paquete necesita `sudo`, que la
+aplicación nunca usa. Por eso, en la aplicación, la pantalla **En la nube: Azure** comprueba la distribución y, si no
+están ni `az` ni `python3-venv`, muestra **Falta el Azure CLI en WSL** con:
+
+- **Abrir un terminal de WSL para ejecutar: sudo apt-get install -y python3-venv**: se abre un terminal de WSL que
+  ejecuta ese comando fijo (solo actualiza la lista de paquetes si el primer intento falla). Escribe allí tu contraseña
+  de Linux (la que elegiste al crear tu usuario de WSL): la aplicación nunca la ve.
+- **Comprobar de nuevo**: si ya está `python3-venv`, la aplicación (re)inicia las funciones de la nube, que instalan el
+  Azure CLI en `~/.dx-installer-wizard/tools` (unos minutos, síguelo en el panel de arriba); la tarjeta desaparece
+  cuando `az` responde.
+
+En una distribución sin `apt-get`, la tarjeta pide instalar el módulo venv de Python (o el Azure CLI) con su gestor de
+paquetes. `python3`, `ssh`, `curl` y `tar` vienen con Ubuntu.
 
 El servidor se detiene al pulsar **Detener** o al cerrar la aplicación (la aplicación mantiene un fichero de latido;
 sin él el servidor se para en 30 segundos, aunque la aplicación se haya matado). Si cierras la aplicación mientras se

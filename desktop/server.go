@@ -181,6 +181,14 @@ func (s *server) desktopAPI(w http.ResponseWriter, r *http.Request) {
 	case "POST /backend/stop":
 		s.bm.Stop()
 		writeJSON(w, 200, s.bm.snapshot())
+	case "GET /azure/prereq":
+		writeJSON(w, 200, s.bm.azurePrereqs())
+	case "POST /azure/prereq/terminal":
+		if err := s.bm.openVenvTerminal(); err != nil {
+			httpErr(w, err)
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "command": venvInstallCommand})
 	case "POST /save":
 		s.save(w, r)
 	case "POST /save-folder":

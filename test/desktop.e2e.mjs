@@ -73,6 +73,21 @@ if (process.env.START_CLOUD === "1") {
   console.log(JSON.stringify(r));
   if (!r.info.aws || r.aws[0] !== 400 || !r.aws[1].error) fail("the AWS check should answer a clean error without real credentials");
 }
+// Azure screen without the Azure CLI nor python3-venv in WSL (#76): with AZURE_PREREQ_TEST=1 and the app started with
+// DXI_TEST_AZURE_PREREQ=no-venv (a faked check), the card, the terminal button and Check again
+if (process.env.AZURE_PREREQ_TEST === "1") {
+  await p.goto(url); await p.evaluate(() => localStorage.clear()); await p.reload();
+  await p.click("text=Get started"); await p.check("#dxi-disclaimer-accept"); await p.click("[role=dialog] button:has-text('Continue')");
+  await p.click("text=No, help me create one"); await next();
+  await p.click("text=In the cloud: Azure"); await next();
+  await p.waitForSelector("[data-testid=azure-prereq] >> text=The Azure CLI is missing in WSL");
+  await p.waitForSelector("[data-testid=azure-prereq] >> text=sudo apt-get install -y python3-venv");
+  await p.screenshot({path: `${out}/3-azure-prereq.png`});
+  await p.click("[data-testid=azure-prereq] button:has-text('Open WSL terminal to run: sudo apt-get install -y python3-venv')");
+  await p.waitForSelector("[data-testid=azure-prereq] >> text=Terminal opened");
+  await p.click("[data-testid=azure-prereq] button:has-text('Check again')");
+  await p.waitForSelector("[data-testid=azure-prereq]", {state: "detached"});
+}
 if (errs.length) fail("page errors: " + errs.join(" | "));
 console.log("desktop e2e OK");
 await b.close();

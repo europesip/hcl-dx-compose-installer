@@ -54,6 +54,13 @@ Aplicación de escritorio para Windows: **DX Installer Wizard, by EUROPESIP** (#
   «el script de tablas de HCL (versión preliminar)» en lugar del inglés «table script from HCL (early release)». El
   test golden contra el asistente congelado de los labs sigue en verde (compara los ficheros y comandos de los labs,
   no estas notas).
+- **Aplicación de escritorio: el requisito python3-venv del Azure CLI** (#76). El Ubuntu 24.04 que instala WSL por
+  defecto no trae `python3-venv`, así que el Azure CLI no se podía instalar sin `sudo` y la comprobación de Azure solo
+  decía que faltaba `az`. Ahora la pantalla de Azure de la aplicación comprueba la distribución
+  (`GET /api/desktop/azure/prereq`) y lo explica, con **Abrir un terminal de WSL para ejecutar: sudo apt-get install -y
+  python3-venv** (un terminal de WSL con ese comando fijo: el usuario escribe allí su propia contraseña, la aplicación
+  nunca la maneja) y **Comprobar de nuevo**, que (re)inicia las funciones de la nube para que instalen el Azure CLI.
+  Mensaje más claro también en `desktop/wsl/setup-tools.sh`.
 
 ## 2.16.0 · 2026-11-29
 
