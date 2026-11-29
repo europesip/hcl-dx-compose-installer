@@ -40,6 +40,11 @@ const trustedPublisher = "Europe SIP Communications, S.L."
 
 const maxUpdateSize = 300 << 20
 
+// setupUpdateArgs: how the in-app update runs the new setup (installer.nsi): /S silent, into the folder of the current
+// installation; /RELAUNCH starts the new version when it ends. The setup waits until this app has ended (it closes it
+// after a while when it has not) before it copies the files.
+var setupUpdateArgs = []string{"/S", "/RELAUNCH"}
+
 type updateArtifact struct {
 	URL        string `json:"url"`
 	Filename   string `json:"filename"`
@@ -386,6 +391,19 @@ func (u *updater) install() error {
 		}
 	}()
 	return nil
+}
+
+// endForUpdate ends the app for the in-app update, once the new setup is running: the setup (installer.nsi) waits
+// until this process has ended before it copies its files, so stop the WSL server and quit right away; when the app
+// does not end within grace (a window that hangs), exit anyway, so that it never keeps its .exe locked.
+func endForUpdate(stop, quit func(), exit func(int), grace time.Duration) {
+	stop()
+	go func() {
+		time.Sleep(grace)
+		log.Printf("update: the app did not end within %s: exiting", grace)
+		exit(0)
+	}()
+	quit()
 }
 
 // checkLater: the check after start (a few seconds later, so that it never slows the window down).

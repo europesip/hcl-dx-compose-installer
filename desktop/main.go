@@ -60,7 +60,7 @@ func main() {
 		log.Fatal(err)
 	}
 	bm := newBackend(dir, newRuntime())
-	srv := newServer(bm, randomToken())
+	srv := newServer(bm, randomToken()) // also reads the language of the native parts (settings.json, i18n.go)
 	srv.dataDir, srv.logPath = dir, logPath
 	cleanupOldExe()
 	srv.up = newUpdater(dir)
@@ -70,7 +70,7 @@ func main() {
 		}
 		return ""
 	}
-	srv.up.quit = func() { bm.Stop(); time.Sleep(time.Second); os.Exit(0) } // the window replaces it with app.Quit
+	srv.up.quit = func() { bm.StopWait(3 * time.Second); os.Exit(0) } // the window replaces it (endForUpdate)
 	srv.up.checkLater(8 * time.Second)
 	go func() { _ = http.Serve(ln, srv) }()
 	url := fmt.Sprintf("http://%s/?k=%s", ln.Addr().String(), srv.token)

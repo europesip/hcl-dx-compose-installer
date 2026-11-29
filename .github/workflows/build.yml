@@ -173,6 +173,8 @@ jobs:
           NO_WSL_TEST=1 node test/desktop.e2e.mjs "$(grep -o 'http://127.0.0.1:47993/?k=[0-9a-f]*' /tmp/desk3.log)" /tmp/desk-save3 /tmp/desk-shots
       - name: Windows installer (per user, NSIS)
         run: |
+          # close-app.ps1 (closes a running app before the files are copied, #85) must parse
+          pwsh -NoProfile -Command '$e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile("desktop/build/windows/close-app.ps1", [ref]$null, [ref]$e); if ($e) { $e | Out-String | Write-Error; exit 1 }'
           makensis -V2 -DVERSION="${V%%-*}" -DEXE="$PWD/desktop/dist/dx-installer-wizard-windows-amd64.exe" \
             -DOUT="$PWD/desktop/dist/dx-installer-wizard-setup-windows-amd64.exe" "$PWD/desktop/build/windows/installer.nsi"   # absolute: ${__FILEDIR__} must be absolute
       - name: Sign the installer (tags with the AZURE_* secrets only)

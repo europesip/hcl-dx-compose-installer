@@ -51,6 +51,23 @@ if (process.env.UPDATE_TEST === "1") {
   if (await p.$("[data-testid=update-banner]")) fail("Later did not hide the banner");
 }
 
+// #85: the menu bar and the native dialogs follow the EN/ES of the page (POST /api/desktop/lang, saved by the app); a
+// page without a saved choice starts in the language of the app
+{
+  const nativeLang = () => p.evaluate(() => fetch("/api/desktop/lang").then(r => r.json()).then(j => j.lang));
+  const langBtn = l => p.locator("[role=group][aria-label=Language] button", {hasText: new RegExp(`^${l}$`, "i")});
+  const until = async (want, what) => { for (let i = 0; i < 40; i++) { if (await nativeLang() === want) return; await p.waitForTimeout(100); } fail(`${what}: the app language is ${await nativeLang()}, expected ${want}`); };
+  await until("en", "page in English");
+  await langBtn("es").click();
+  await until("es", "page switched to ES");
+  await p.evaluate(() => localStorage.clear()); await p.reload();
+  await p.waitForSelector("text=Empezar");
+  if (await p.evaluate(() => document.documentElement.lang) !== "es") fail("a page without a saved choice did not start in the language of the app");
+  await langBtn("en").click();
+  await until("en", "page switched back to EN");
+  await p.waitForSelector("text=Get started");
+}
+
 // to the download page: a Linux machine, Custom, the HCL registry fields
 await p.click("text=Get started"); await p.check("#dxi-disclaimer-accept"); await p.click("[role=dialog] button:has-text('Continue')");
 await p.click("text=No, help me create one"); await next();

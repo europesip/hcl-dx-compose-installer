@@ -15,10 +15,12 @@ import {EnvAzure} from "./azure-view.jsx";
 import {EnvOvh} from "./ovh-view.jsx";
 import {EnvGcp} from "./gcp-view.jsx";
 import {ConfigButton} from "./config-view.jsx";
-import {desktopInfo} from "./desktop.js";
+import {desktopInfo, desktopCall} from "./desktop.js";
 import {DesktopNotes} from "./desktop-view.jsx";
 
 const PHASE = {welcome: 0, env: 1, "env-own": 1, "env-create": 1, "env-wsl": 1, "env-linux": 1, "env-aws": 1, "env-azure": 1, "env-ovh": 1, "env-gcp": 1, deploy: 2, "deploy-custom": 2, details: 3, download: 4};
+// the EN/ES choice saved before this page load (the effect below saves the detected one at once)
+const SAVED_LANG = (() => { try { return localStorage.getItem("dxi-lang"); } catch { return null; } })();
 const store = {
   get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* no storage */ } },
@@ -39,7 +41,10 @@ export default function App(){
   useEffect(() => { store.set("dxi-view", view); store.set("dxi-history", history); store.set("dxi-envpick", envPick); }, [view, history, envPick]);
   const [desktop, setDesktop] = useState(false);   // the desktop app (#61): its /api/desktop/info, or false in a browser
   const loadInfo = () => fetch("/api/info").then(r => r.ok ? r.json() : false).then(setInfo).catch(() => setInfo(false));
-  useEffect(() => { loadInfo(); desktopInfo().then(setDesktop); }, []);
+  useEffect(() => { loadInfo(); desktopInfo().then(d => { if (d && !SAVED_LANG && (d.lang === "en" || d.lang === "es")) setLangState(d.lang); setDesktop(d); }); }, []);
+  // the desktop app (#85): without a choice saved in the page, it starts in the language of the app (the Windows display
+  // language, or the last choice); then the menu bar and the native dialogs follow the EN/ES of the page
+  useEffect(() => { if (desktop) desktopCall("/lang", {method: "POST", body: {lang}}).catch(() => {}); }, [lang, desktop]);
   // the cloud functions of the app (#82) started or stopped: the cloud views read /api/info again
   useEffect(() => { const on = () => loadInfo(); window.addEventListener("dxi-cloud", on); return () => window.removeEventListener("dxi-cloud", on); }, []);
   useEffect(() => { window.scrollTo({top: 0, behavior: "smooth"}); }, [view]);

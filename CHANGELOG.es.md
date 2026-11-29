@@ -7,6 +7,25 @@ Para volver a una versión anterior, ejecuta su imagen (`ghcr.io/europesip/hcl-d
 con `image.tag` en esa versión si la fijaste). Las opciones nuevas vienen desactivadas: sin ellas, la instalación generada
 es la misma que en la 2.0.x.
 
+## 2.17.2 · 2026-11-29
+
+Aplicación de escritorio: dos correcciones encontradas probando la 2.17.1 en Windows 11 (#85).
+
+- **El setup cierra la aplicación abierta.** Ejecutar el setup con la aplicación abierta fallaba con *Error abriendo
+  archivo para escritura: ...\dx-installer-wizard.exe* (Anular / Reintentar / Omitir): su paso de cierre usaba el
+  PowerShell de 32 bits, que no ve la ruta de la aplicación de 64 bits. Ahora el setup y el desinstalador detectan la
+  aplicación de la carpeta de instalación (su `.exe` está bloqueado), piden cerrarla (**Aceptar** la cierra, **Cancelar**
+  sale), piden a su ventana que se cierre y la terminan tras unos segundos, y esperan a que el fichero quede libre;
+  *Reintentar / Cancelar* si sigue abierta. En modo silencioso (la actualización integrada) esperan a la aplicación y la
+  cierran solos.
+- **La actualización integrada cierra antes la aplicación.** Tras arrancar el nuevo setup, la aplicación para su servidor
+  de WSL y se cierra enseguida (y termina de todos modos a los 10 s); el setup espera a que haya terminado antes de
+  copiar los ficheros. Si el setup no puede arrancar, la aplicación sigue abierta con el error.
+- **La barra de menús y los diálogos nativos siguen el idioma de la página.** Archivo / Ver / Ayuda, *Acerca de*, todas
+  las respuestas de *Buscar actualizaciones…*, la pregunta al cerrar con trabajos de la nube y los títulos de *Guardar
+  como* y *Elige una carpeta* salen en inglés o español según la elección **EN / ES** de la página (la aplicación la
+  guarda en `settings.json`); mientras no eliges, el idioma de Windows. *Ayuda › Documentación* abre la guía en español.
+
 ## 2.17.1 · 2026-11-29
 
 Aplicación de escritorio: **las funciones de la nube (WSL) solo cuando un paso las necesita** (#82). Esta versión es

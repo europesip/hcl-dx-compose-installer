@@ -131,9 +131,9 @@ func cryptMsgClose(h windows.Handle) { _, _, _ = procCryptMsgClose.Call(uintptr(
 // applyWindowsUpdate starts the new version; the caller then ends this one.
 func applyWindowsUpdate(file, mode string) error {
 	if mode == "installer" {
-		// /S: silent, into the folder of the current installation (the setup reads it from the registry); /RELAUNCH:
-		// the setup starts the new version when it ends. The setup also closes this copy if it is still running.
-		c := exec.Command(file, "/S", "/RELAUNCH")
+		// setupUpdateArgs (update.go): silent, the same folder, the new version started at the end. The caller ends this
+		// copy right after (endForUpdate); the setup waits until its .exe is released before it copies the files.
+		c := exec.Command(file, setupUpdateArgs...)
 		c.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NEW_PROCESS_GROUP | windows.DETACHED_PROCESS}
 		return c.Start()
 	}

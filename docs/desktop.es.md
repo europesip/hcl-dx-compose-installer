@@ -30,7 +30,10 @@ de las funciones de la nube.
    `dx-installer-wizard-windows-amd64.exe`).
 2. Ejecútalo. Se instala solo para tu usuario, sin permisos de administrador, en
    `%LOCALAPPDATA%\Programs\DX Installer Wizard`, con acceso directo en el menú Inicio y una entrada en *Aplicaciones
-   instaladas*.
+   instaladas*. Si la aplicación está abierta, el setup (y el desinstalador) pide cerrarla, la cierra y sigue (#85).
+
+La barra de menús y los diálogos nativos (*Guardar como*, *Ayuda › Buscar actualizaciones…*, *Acerca de*) siguen la
+elección **EN / ES** de la página; mientras no eliges, la aplicación usa el idioma de Windows.
 
 > Los ficheros de las releases están firmados con Authenticode: Windows muestra el editor **Europe SIP Communications,
 > S.L.** (botón derecho › *Propiedades › Firmas digitales*). Un fichero sin esa firma no viene de EUROPESIP.
@@ -139,7 +142,8 @@ misma versión para la imagen, el chart y la aplicación.
    Communications, S.L.** (el editor está fijado en la aplicación, nunca se toma del manifiesto). Cualquier diferencia
    detiene la actualización y el aviso dice por qué.
 4. Después, en una copia instalada con el setup, ejecuta el nuevo setup en silencio encima (`/S /RELAUNCH`: misma
-   carpeta, misma entrada del menú Inicio) y la nueva versión arranca sola; en el `.exe` portable, sustituye el `.exe`
+   carpeta, misma entrada del menú Inicio): la aplicación se cierra enseguida (y para su servidor de WSL), el setup espera a
+   que termine, cerrándola tras unos segundos si hace falta, y la nueva versión arranca sola; en el `.exe` portable, sustituye el `.exe`
    (el anterior queda como `.exe.old` hasta el siguiente arranque) y lo arranca.
 
 Tus datos se conservan: `%APPDATA%\dx-installer-wizard`, las respuestas de la página (mismo origen) y las herramientas

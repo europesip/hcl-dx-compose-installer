@@ -8,12 +8,12 @@ package main
 import (
 	"context"
 	_ "embed"
-	"fmt"
 	"log"
 	"net/http"
 	"os"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -28,12 +28,11 @@ var appIcon []byte
 var instanceKey = [32]byte{0x44, 0x58, 0x49, 0x57, 0x2d, 0x45, 0x55, 0x52, 0x4f, 0x50, 0x45, 0x53, 0x49, 0x50, 0x2d, 0x31,
 	0x3c, 0x71, 0x9e, 0x05, 0xa2, 0x6b, 0x18, 0xd4, 0x5f, 0x83, 0x2a, 0xe7, 0x90, 0x0b, 0xc6, 0x34}
 
-const docsURL = "https://github.com/europesip/hcl-dx-compose-installer/blob/main/docs/desktop.md"
-
 // wailsUI: the native dialogs of the app window.
 type wailsUI struct {
-	app *application.App
-	win func() *application.WebviewWindow
+	app  *application.App
+	win  func() *application.WebviewWindow
+	lang func() string // the language of the page (#85)
 }
 
 func cancelled(err error) bool {
@@ -41,7 +40,8 @@ func cancelled(err error) bool {
 }
 
 func (u wailsUI) SaveFile(name string) (string, error) {
-	d := u.app.Dialog.SaveFile().SetFilename(name).CanCreateDirectories(true)
+	d := u.app.Dialog.SaveFile()
+	d.SetOptions(&application.SaveFileDialogOptions{Title: tr(u.lang(), "dialog.save"), Filename: name, CanCreateDirectories: true})
 	if w := u.win(); w != nil {
 		d.AttachToWindow(w)
 	}
@@ -54,9 +54,10 @@ func (u wailsUI) SaveFile(name string) (string, error) {
 
 func (u wailsUI) ChooseFolder(title string) (string, error) {
 	d := u.app.Dialog.OpenFile().CanChooseDirectories(true).CanChooseFiles(false).CanCreateDirectories(true)
-	if title != "" {
-		d.SetTitle(title)
+	if title == "" {
+		title = tr(u.lang(), "dialog.folder")
 	}
+	d.SetTitle(title)
 	if w := u.win(); w != nil {
 		d.AttachToWindow(w)
 	}
@@ -98,25 +99,40 @@ func runWindow(startURL string, srv *server, bm *backend) error {
 		// the page comes from the local server of this run (see main.go): streaming answers (the job output) need it
 		Assets: application.AssetOptions{Handler: http.NotFoundHandler()},
 	})
-	srv.native = wailsUI{app: app, win: getWin}
-	srv.up.quit = func() { bm.Stop(); app.Quit() }
+	lang := srv.lang.get
+	srv.native = wailsUI{app: app, win: getWin, lang: lang}
+	// the in-app update: the setup is running and waits until this process has ended (installer.nsi): stop the WSL
+	// server and quit now, and exit for sure if the window does not end in time
+	srv.up.quit = func() { endForUpdate(func() { bm.StopWait(3 * time.Second) }, app.Quit, os.Exit, 10*time.Second) }
 
-	m := app.NewMenu()
-	file := m.AddSubmenu("File")
-	file.Add("Quit").SetAccelerator("Alt+F4").OnClick(func(*application.Context) { win.Close() })
-	view := m.AddSubmenu("View")
-	view.Add("Reload").SetAccelerator("F5").OnClick(func(*application.Context) { win.Reload() })
-	help := m.AddSubmenu("Help")
-	help.Add("Documentation").SetAccelerator("F1").OnClick(func(*application.Context) { _ = app.Browser.OpenURL(docsURL) })
-	help.Add("Show the log file").OnClick(func(*application.Context) { _ = srv.native.Reveal(srv.logPath) })
-	help.Add("Check for updates…").OnClick(func(*application.Context) { go checkUpdatesDialog(app, getWin, srv.up) })
-	help.AddSeparator()
-	help.Add("About DX Installer Wizard").OnClick(func(*application.Context) {
-		app.Dialog.Info().SetTitle("DX Installer Wizard").SetMessage(fmt.Sprintf(
-			"DX Installer Wizard %s, by EUROPESIP\nCommit %s, built %s\nLicence: AGPL-3.0-only\n%s\n\nHCL, HCL DX and HCL Digital Experience are trademarks of HCL Technologies. This is not an HCL product.",
-			Version, Commit, BuildDate, bm.aboutLine())).Show()
-	})
-	app.Menu.Set(m)
+	// the menu bar, in the language of the page (#85): built again when the page changes it
+	buildMenu := func(l string) *application.Menu {
+		m := app.NewMenu()
+		file := m.AddSubmenu(tr(l, "menu.file"))
+		file.Add(tr(l, "menu.quit")).SetAccelerator("Alt+F4").OnClick(func(*application.Context) { win.Close() })
+		view := m.AddSubmenu(tr(l, "menu.view"))
+		view.Add(tr(l, "menu.reload")).SetAccelerator("F5").OnClick(func(*application.Context) { win.Reload() })
+		help := m.AddSubmenu(tr(l, "menu.help"))
+		help.Add(tr(l, "menu.docs")).SetAccelerator("F1").OnClick(func(*application.Context) { _ = app.Browser.OpenURL(docsURLFor(lang())) })
+		help.Add(tr(l, "menu.log")).OnClick(func(*application.Context) { _ = srv.native.Reveal(srv.logPath) })
+		help.Add(tr(l, "menu.updates")).OnClick(func(*application.Context) { go checkUpdatesDialog(app, getWin, srv.up, lang()) })
+		help.AddSeparator()
+		help.Add(tr(l, "menu.about")).OnClick(func(*application.Context) {
+			d := app.Dialog.Info().SetTitle("DX Installer Wizard").SetMessage(tr(lang(), "about", Version, Commit, BuildDate, bm.aboutLine()))
+			if w := getWin(); w != nil {
+				d.AttachToWindow(w)
+			}
+			d.Show()
+		})
+		return m
+	}
+	app.Menu.Set(buildMenu(lang()))
+	srv.lang.onChange = func(l string) {
+		if w := getWin(); w != nil {
+			w.SetMenu(buildMenu(l))
+			log.Printf("desktop app: menu bar in %q", l)
+		}
+	}
 
 	win = app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:               "main",
@@ -143,11 +159,11 @@ func runWindow(startURL string, srv *server, bm *backend) error {
 			return
 		}
 		e.Cancel()
-		q := app.Dialog.Question().SetTitle("DX Installer Wizard").AttachToWindow(win).
-			SetMessage(fmt.Sprintf("%d cloud job(s) still running. Closing the app stops them half-way and can leave resources in the cloud. Close anyway?", n))
-		yes := q.AddButton("Close anyway")
+		l := lang()
+		q := app.Dialog.Question().SetTitle("DX Installer Wizard").AttachToWindow(win).SetMessage(tr(l, "close.jobs", n))
+		yes := q.AddButton(tr(l, "close.anyway"))
 		yes.OnClick(func() { closing.Store(true); bm.Stop(); win.Close() })
-		no := q.AddButton("Keep the app open")
+		no := q.AddButton(tr(l, "close.keep"))
 		no.SetAsCancel()
 		q.SetDefaultButton(no)
 		q.Show()
@@ -158,7 +174,7 @@ func runWindow(startURL string, srv *server, bm *backend) error {
 
 // checkUpdatesDialog: Help › Check for updates. It checks now and answers with a native dialog; with a new version, it
 // offers to install it (the banner of the page offers the same).
-func checkUpdatesDialog(app *application.App, win func() *application.WebviewWindow, up *updater) {
+func checkUpdatesDialog(app *application.App, win func() *application.WebviewWindow, up *updater, l string) {
 	s := up.check(context.Background())
 	info := func(msg string) {
 		d := app.Dialog.Info().SetTitle("DX Installer Wizard").SetMessage(msg)
@@ -169,26 +185,25 @@ func checkUpdatesDialog(app *application.App, win func() *application.WebviewWin
 	}
 	switch {
 	case !s.Enabled:
-		info("Updates are off in this copy: " + s.Why + ".")
+		info(tr(l, "update.off", s.Why))
 	case s.Error != "" && !s.Available:
-		info(s.Error)
+		info(tr(l, "update.failed", strings.TrimPrefix(s.Error, "could not check for updates: ")))
 	case !s.Available:
-		info(fmt.Sprintf("You have the latest version (%s).", s.Current))
+		info(tr(l, "update.latest", s.Current))
 	case !s.CanInstall:
-		info(fmt.Sprintf("Version %s is available (you have %s). Download it from %s", s.Version, s.Current, s.ReleaseURL))
+		info(tr(l, "update.download", s.Version, s.Current, s.ReleaseURL))
 	default:
-		q := app.Dialog.Question().SetTitle("DX Installer Wizard").
-			SetMessage(fmt.Sprintf("Version %s is available (you have %s).\n\nInstall it now? The app downloads it, checks its SHA-256 and its signature (%s), installs it and restarts. Your data and answers are kept.", s.Version, s.Current, trustedPublisher))
+		q := app.Dialog.Question().SetTitle("DX Installer Wizard").SetMessage(tr(l, "update.ask", s.Version, s.Current, trustedPublisher))
 		if w := win(); w != nil {
 			q.AttachToWindow(w)
 		}
-		yes := q.AddButton("Install and restart")
+		yes := q.AddButton(tr(l, "update.install"))
 		yes.OnClick(func() {
 			if err := up.install(); err != nil {
-				info(err.Error())
+				info(tr(l, "update.installError", err.Error()))
 			}
 		})
-		no := q.AddButton("Later")
+		no := q.AddButton(tr(l, "update.later"))
 		no.SetAsCancel()
 		q.SetDefaultButton(yes)
 		q.Show()
