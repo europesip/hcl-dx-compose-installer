@@ -13,8 +13,7 @@ desktop app). Please check that the problem still happens with the latest releas
 
 **Do not open a public issue, discussion or pull request for a security problem.** Report it privately, by one of:
 
-- **GitHub private vulnerability reporting:** the **Security** tab of the repository → **Report a vulnerability**
- , or
+- **GitHub private vulnerability reporting:** the **Security** tab of the repository → **Report a vulnerability**, or
 - **e-mail to info@europesip.com**, with "Security" in the subject.
 
 Please include what is affected (version, image tag or desktop app, how it runs), the steps to reproduce it, the
