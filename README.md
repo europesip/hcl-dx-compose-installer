@@ -50,7 +50,23 @@ It costs money while it exists.
 All of them give you a kubeconfig, the StorageClasses DX needs (`dx-deploy-rwo` / `dx-deploy-rwx`) and access limited to your IP.
 Then you install DX on it with the generated folder, exactly as on any other cluster.
 
+## Ways to run the installer
+
+The same page and the same engine, four ways. Pick the one that fits who uses it:
+
+| Way | Advantages | Recommended for |
+|-----|------------|-----------------|
+| **Desktop app (Windows)** · [details](docs/desktop.md) | A double click, its own window, native *Save as* and *Save as a folder*; generating the installation needs nothing else. Creating cloud environments and running `install.sh` use the WSL 2 of Windows (the app shows how to enable it; it installs nothing by itself) | **Windows users who just want to try it** |
+| **Docker / Podman** (`docker run`) | One command on any system with a container runtime; nothing installed; every cloud tool inside the image | **Linux and macOS users, and quick trials** |
+| **Kubernetes (Helm chart)** · [details](docs/deploy.md) | Always on, shared by a team, behind a login, with the cloud functions (AWS, Azure, OVHcloud) on the server | **Companies and partners** |
+| **Headless (CLI / library)** · [details](docs/headless.md) | No page: `dx-installer generate --answers` or the Node library, for CI pipelines and Backstage templates | **Automation** |
+
 ## Get the installer running
+
+**Option 0 · On Windows, the desktop app**: download `dx-installer-wizard-setup-windows-amd64.exe` from the
+[releases](https://github.com/europesip/hcl-dx-compose-installer/releases) and run it (per user, no administrator
+rights). See **[Desktop app](docs/desktop.md)**.
+
 
 **Option 1 · On your Windows or Mac machine, with Docker**
 
@@ -129,6 +145,7 @@ More questions: **[FAQ](docs/faq.md)**. Something fails: **[Frequent errors](doc
 | [Third-party software](docs/third-party.md) | OpenLDAP, PostgreSQL, LiteLLM, MCP, OpenBao, Argo CD and Keycloak: the peculiarities and tricks found in the lab |
 | [Security](docs/security.md) | Where each credential goes, limited outbound access, the original image, good practice |
 | [How it works](docs/how-it-works.md) | Your data, the code, development and CI |
+| [Desktop app for Windows](docs/desktop.md) | The Windows app: the page and the folder generation inside the app, the cloud functions in WSL 2, data, removal, signature |
 | [Export and import the configuration](docs/config-file.md) | Your answers in `dx-installer-config.json`: to another PC or a colleague, or with the command line; secrets only on request, encrypted with a passphrase |
 | [Headless mode](docs/headless.md) | The engine as a Node library and a command line tool, without the web page: for a Backstage template, a CI job or a script |
 | [How we work](docs/workflow.md) | Issues, the project board, pull requests and specs |

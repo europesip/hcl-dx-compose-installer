@@ -12,6 +12,7 @@ import {JobPanel, Ready} from "./aws-view.jsx";
 import {FULL, fmt} from "./resources.js";
 import {SecurityNote} from "./security.jsx";
 import {setLiveCloudSecrets, takePendingCloudSecrets} from "./config-file.js";
+import {DesktopCloudCard} from "./desktop-view.jsx";
 
 const load = () => { try { return JSON.parse(localStorage.getItem("dxi-azure") || "{}"); } catch { return {}; } };
 const save = v => { try { localStorage.setItem("dxi-azure", JSON.stringify(v)); } catch { /* */ } };
@@ -141,7 +142,7 @@ export function EnvAzure({t, lang, form, set, go, back, info}){
         })}
       </div>
 
-      {noServer ? (
+      {noServer && info && info.desktop ? <DesktopCloudCard lang={lang} /> : noServer ? (
         <Card className="mt-5">
           <Callout tone="info">{t.azNoBackend}</Callout>
           <Code {...{copyLabel: t.copy, copiedLabel: t.copied}}>{`git clone https://github.com/europesip/hcl-dx-compose-installer.git && cd hcl-dx-compose-installer/server/azure\naz login\nNAME=${p.name} RESOURCE_GROUP=${rg || "rg-dx-poc"} ./${kind === "aks" ? "aks" : "vm"}-create.sh\nNAME=${p.name} RESOURCE_GROUP=${rg || "rg-dx-poc"} ./${kind === "aks" ? "aks" : "vm"}-destroy.sh   # ${lang === "es" ? "al terminar" : "when you finish"}`}</Code>

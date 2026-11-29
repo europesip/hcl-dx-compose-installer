@@ -9,6 +9,28 @@ es la misma que en la 2.0.x.
 
 ## Sin publicar
 
+Aplicación de escritorio para Windows: **DX Installer Wizard, by EUROPESIP** (#61).
+
+- **La página y la generación de la instalación se ejecutan dentro de la aplicación** (`desktop/`, Wails v3 como DX
+  Transfer Studio): la misma página React y el mismo motor JS, servidos por la aplicación en `127.0.0.1` con una clave
+  de sesión que solo tiene su ventana. Las descargas abren el *Guardar como* nativo; **Guardar como carpeta…**
+  descomprime `dx-install/` en la carpeta que elijas; **Ejecutar install.sh en WSL** abre allí un terminal de WSL.
+- **Funciones de la nube en WSL 2**: la aplicación detecta WSL (`wsl.exe --list --verbose`), muestra `wsl --install`
+  si falta (no instala nada por su cuenta) y, con **Iniciar las funciones de la nube**, copia el paquete del servidor
+  en `~/.dx-installer-wizard` de la distribución, instala allí sin `sudo` las herramientas que falten (Node.js,
+  kubectl, helm, eksctl, rosa, oc, AWS CLI en las versiones de la imagen, SHA-256 en `desktop/wsl/tools.lock`; el
+  Azure CLI con `python3-venv` si está) y ejecuta `server/index.mjs` en `127.0.0.1` con un token; `/api` va a él. Se
+  detiene con **Detener**, al cerrar la aplicación o 30 s después de matarla (fichero de latido). Si se cierra con un
+  trabajo de la nube en marcha, pregunta antes.
+- `server/index.mjs`: nuevos `HOST` (dirección en la que escucha) y `API_TOKEN` (`X-DXI-Token` obligatorio en `/api`),
+  opcionales; sin ellos nada cambia para la imagen y el chart.
+- CI: nuevo job `desktop` (`.exe` de Windows compilado sin cgo, instalador NSIS por usuario, prueba en modo navegador
+  `test/desktop.e2e.mjs`, firma Authenticode con Azure Artifact Signing en los tags si existen los secretos `AZURE_*`,
+  ficheros añadidos a la release del tag). Docker/Podman sigue siendo la alternativa.
+- README: **Formas de ejecutar el instalador** (aplicación de escritorio, Docker/Podman, Helm, headless) y
+  [Aplicación de escritorio para Windows](docs/desktop.es.md). Las actualizaciones desde la aplicación (`update.json`)
+  quedan para más adelante.
+
 - **Textos neutros para la nube de AWS.** *En la nube: AWS* y las preguntas frecuentes dicen ahora «Si prefieres la
   nube de AWS…» en lugar de hablar de gastar o pagar; la pregunta sobre AWS es ahora «¿Cómo elimino el entorno de AWS
   al terminar?». El aviso legal sobre la creación de infraestructura no cambia.

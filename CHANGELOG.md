@@ -9,6 +9,27 @@ installation is the same as in 2.0.x.
 
 ## Unreleased
 
+Desktop app for Windows: **DX Installer Wizard, by EUROPESIP** (#61).
+
+- **The page and the generation of the installation run inside the app** (`desktop/`, Wails v3 like DX Transfer
+  Studio): the same React page and JS engine, served by the app on `127.0.0.1` with a session key only its window has.
+  Downloads open the native *Save as*; **Save as a folder…** unpacks `dx-install/` into a folder you choose; **Run
+  install.sh in WSL** opens a WSL terminal there.
+- **Cloud functions in WSL 2**: the app detects WSL (`wsl.exe --list --verbose`), shows `wsl --install` when it is
+  missing (it installs nothing by itself) and, on **Start the cloud functions**, copies the server bundle into
+  `~/.dx-installer-wizard` of the distribution, installs the missing tools there without `sudo` (Node.js, kubectl,
+  helm, eksctl, rosa, oc, AWS CLI at the image versions, SHA-256 in `desktop/wsl/tools.lock`; the Azure CLI through
+  `python3-venv` when present) and runs `server/index.mjs` on `127.0.0.1` with a token; `/api` goes to it. It stops
+  with **Stop**, when the app closes, or 30 s after the app is killed (heartbeat file). Closing with a cloud job
+  running asks first.
+- `server/index.mjs`: new optional `HOST` (address to listen on) and `API_TOKEN` (`X-DXI-Token` required on `/api`);
+  without them nothing changes for the image and the chart.
+- CI: new job `desktop` (Windows `.exe` cross-compiled without cgo, NSIS per-user installer, browser-mode test
+  `test/desktop.e2e.mjs`, Authenticode signature with Azure Artifact Signing on tags when the `AZURE_*` secrets exist,
+  files attached to the release of the tag). Docker/Podman stays the alternative.
+- README: **Ways to run the installer** (desktop app, Docker/Podman, Helm, headless) and
+  [Desktop app for Windows](docs/desktop.md). In-app updates (`update.json`) are a follow-up.
+
 - **Neutral wording for the AWS cloud.** *In the cloud: AWS* and the FAQ now say "If you prefer the AWS cloud…"
   instead of talking about spending or paying; the FAQ question about AWS is now "How do I remove the AWS environment
   when I finish?". The legal warning about creating infrastructure is unchanged.
