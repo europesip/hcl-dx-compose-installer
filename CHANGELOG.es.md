@@ -29,6 +29,9 @@ Microsoft Azure como destino de infraestructura, junto a AWS (#62).
   `AZURE_ENABLED=false` (en el chart `azure.enabled=false`) oculta las funciones de Azure; la NetworkPolicy permite la
   salida cuando AWS o Azure están activos.
 - **Imagen:** el Azure CLI 2.93.0 (repositorio de paquetes de Microsoft, fijado con `AZURE_CLI_VERSION`).
+- **Corrección, headless:** el comentario que lleva `secrets.env` cuando quedan valores por rellenar contenía el texto
+  `PUT-YOUR-`, así que `install.sh` seguía diciendo *Values still to fill in* aunque se hubieran rellenado todos. Se
+  encontró al ejecutar la etapa 0 de una carpeta generada en la VM de Azure.
 - Probado en Azure, West Europe: VM y AKS creados y borrados con los scripts y desde la página, sin dejar nada en el
   grupo de recursos.
 

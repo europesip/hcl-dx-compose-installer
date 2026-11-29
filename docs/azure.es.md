@@ -6,7 +6,7 @@ El instalador puede crear el entorno de Kubernetes para HCL DX Compose en **Micr
 máquina virtual con k3s (el equivalente de la opción EC2) o un clúster de **Azure Kubernetes Service (AKS)** (el
 equivalente de EKS). En la página: *No tengo Kubernetes* › *En la nube: Azure*.
 
-![Opciones de Azure con estimación de precio](images/azure.en.jpg)
+![Opciones de Azure con estimación de precio](images/azure.es.jpg)
 
 ## Qué crea cada opción
 

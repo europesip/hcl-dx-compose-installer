@@ -14,8 +14,8 @@ const LB = 0.025;                // Standard load balancer, first 5 rules
 const FILES_NFS = 100 * 0.16 / 730;   // one Premium NFS share (at least 100 GiB)
 
 export const AZURE_KINDS = {
-  "azure-vm": {defaults: {instanceType: "Standard_D16s_v7", diskGb: 200}, minutes: 10, tested: true},
-  aks: {defaults: {instanceType: "Standard_D8s_v7", nodes: 2}, minutes: 15, tested: true},
+  "azure-vm": {defaults: {instanceType: "Standard_D16s_v7", diskGb: 200}, minutes: 8, tested: true},
+  aks: {defaults: {instanceType: "Standard_D8s_v7", nodes: 2}, minutes: 10, tested: true},
 };
 
 export function estimateAzure(kind, p = {}){

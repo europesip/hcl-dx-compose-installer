@@ -28,6 +28,9 @@ Microsoft Azure as an infrastructure target, next to AWS (#62).
   own `az login`. New server endpoints `/api/azure/check` and `/api/azure/scripts.zip`; `AZURE_ENABLED=false` (chart
   `azure.enabled=false`) hides the Azure functions; the NetworkPolicy allows egress when AWS or Azure is enabled.
 - **Image:** the Azure CLI 2.93.0 (Microsoft package repository, pinned with `AZURE_CLI_VERSION`).
+- **Fix, headless:** the comment that `secrets.env` carries when values are left to fill in contained the text
+  `PUT-YOUR-`, so `install.sh` kept saying *Values still to fill in* after every value was filled. Found while running
+  stage 0 of a generated folder on the Azure VM.
 - Tested on Azure, West Europe: VM and AKS created and deleted with the scripts and from the page, nothing left in the
   resource group.
 
