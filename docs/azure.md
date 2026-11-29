@@ -113,6 +113,8 @@ load balancer, public IPs) and waits until that group is gone. The resource grou
 ## Tested
 
 West Europe, November 2026, with the Azure CLI 2.93.0: the VM (k3s 1.35, Longhorn RWX test, kubeconfig from outside,
-~6 min) and AKS 1.36 (2 × Standard_D8s_v7, Azure Disk and Azure Files NFS volumes, public load balancer IP, ~8 min),
-created and deleted with their scripts and from the page, nothing left in the resource group. See the pull request of
+~5.5 min) and AKS 1.36 (2 × Standard_D8s_v7, Azure Disk and Azure Files NFS volumes, public load balancer IP, ~7 min),
+created and deleted with their scripts and from the page, nothing left in the resource group. Stage 0 of a generated
+folder (Traefik detection, cluster and StorageClass check, namespaces, OpenLDAP on a persistent volume) ran on both.
+Deleting the VM takes under a minute; deleting AKS took between 6 and 27 minutes (Azure's own time). See the pull request of
 [#62](https://github.com/europesip/hcl-dx-compose-installer/issues/62) for the evidence.

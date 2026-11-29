@@ -14,7 +14,7 @@ whoami_azure
 
 NRG=$(tsv aks show -g "$RESOURCE_GROUP" -n "$NAME" --query nodeResourceGroup 2>/dev/null || true)
 if [ -n "$NRG" ]; then
-  step "Deleting the cluster $NAME and its node resource group $NRG (~5-10 min)"
+  step "Deleting the cluster $NAME and its node resource group $NRG (~5-30 min, Azure's own time)"
   az_ aks delete -g "$RESOURCE_GROUP" -n "$NAME" --yes -o none
   log "deleted the cluster $NAME"
 else

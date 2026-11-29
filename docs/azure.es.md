@@ -113,6 +113,9 @@ balanceador, IP públicas) y espera a que ese grupo desaparezca. El grupo de rec
 ## Probado
 
 West Europe, noviembre de 2026, con el Azure CLI 2.93.0: la VM (k3s 1.35, prueba RWX de Longhorn, kubeconfig desde
-fuera, ~6 min) y AKS 1.36 (2 × Standard_D8s_v7, volúmenes Azure Disk y Azure Files NFS, IP pública del balanceador,
-~8 min), creados y borrados con sus scripts y desde la página, sin dejar nada en el grupo de recursos. Las evidencias
+fuera, ~5,5 min) y AKS 1.36 (2 × Standard_D8s_v7, volúmenes Azure Disk y Azure Files NFS, IP pública del balanceador,
+~7 min), creados y borrados con sus scripts y desde la página, sin dejar nada en el grupo de recursos. La etapa 0 de una
+carpeta generada (detección de Traefik, comprobación del clúster y de las StorageClasses, namespaces, OpenLDAP en un
+volumen persistente) se ejecutó en los dos. Borrar la VM tarda menos de un minuto; borrar AKS tardó entre 6 y 27
+minutos (el tiempo propio de Azure). Las evidencias
 están en el pull request de [#62](https://github.com/europesip/hcl-dx-compose-installer/issues/62).
