@@ -7,7 +7,7 @@
 <p align="center"><b>From zero to a working HCL DX Compose, step by step.</b><br>
 A guided web installer for proofs of concept and test environments, by <a href="https://www.europesip.com">EUROPESIP</a>.</p>
 
-<p align="center"><b>English</b> · <a href="README.es.md">Español</a> · <a href="docs/faq.md">FAQ</a> · <a href="docs/troubleshooting.md">Frequent errors</a> · <a href="docs/deploy.md">Docker and Helm</a> · <a href="docs/aws.md">AWS</a> · <a href="docs/how-it-works.md">How it works</a> · <a href="CHANGELOG.md">Releases</a></p>
+<p align="center"><b>English</b> · <a href="README.es.md">Español</a> · <a href="docs/faq.md">FAQ</a> · <a href="docs/troubleshooting.md">Frequent errors</a> · <a href="docs/deploy.md">Docker and Helm</a> · <a href="docs/aws.md">AWS</a> · <a href="docs/azure.md">Azure</a> · <a href="docs/how-it-works.md">How it works</a> · <a href="CHANGELOG.md">Releases</a></p>
 
 <p align="center"><img src="docs/images/welcome.en.jpg" alt="The welcome page of the installer" width="860"></p>
 
@@ -15,7 +15,7 @@ A guided web installer for proofs of concept and test environments, by <a href="
 
 - 🧭 **Guides you, one screen at a time**, in English or Spanish (it starts in your browser's language).
 - ☸️ **Gets your environment ready.** It checks your cluster, or creates one for you: on your PC (WSL2), on a Linux
-  machine, or on AWS (EC2 + k3s, EKS, ROSA) with a cost estimate and one-click deletion.
+  machine, on AWS (EC2 + k3s, EKS, ROSA) or on Azure (VM + k3s, AKS), with a cost estimate and one-click deletion.
 - 🚀 **Installs what you choose:** Everything, Custom, or the **Webinar · Showroom** demo, in clear stages:
   0 Prerequisites · 1 Base DX · 2 LDAP · 3 External database · 4 AI Assistant · 5 Search.
 - 📦 **Hands you a ready-to-run installation:** scripts filled in with your values, a RUNBOOK and, for the webinar,
@@ -23,14 +23,31 @@ A guided web installer for proofs of concept and test environments, by <a href="
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/environment.en.jpg" alt="Choose where to create the environment"><br><sub><b>Your environment</b>: your PC, a Linux machine or AWS</sub></td>
+<td width="50%"><img src="docs/images/environment.en.jpg" alt="Choose where to create the environment"><br><sub><b>Your environment</b>: your PC, a Linux machine, AWS or Azure</sub></td>
 <td width="50%"><img src="docs/images/aws.en.jpg" alt="AWS options with a price estimate"><br><sub><b>AWS</b>: price estimate, live progress, delete it when you finish</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/azure.en.jpg" alt="Azure options with a price estimate"><br><sub><b>Azure</b>: a VM with k3s or AKS in your resource group, price estimate, delete it when you finish</sub></td>
+<td width="50%"></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/images/deployment.en.jpg" alt="Quick deployments"><br><sub><b>Quick deployments</b>: Everything, Custom or Webinar</sub></td>
 <td width="50%"><img src="docs/images/download.en.jpg" alt="Download the installation"><br><sub><b>Download</b>: zip, RUNBOOK and the webinar script</sub></td>
 </tr>
 </table>
+
+## ☁️ Create the infrastructure in the cloud
+
+No cluster yet? The installer can create one for you, show the live progress and delete it with one click when you finish.
+It costs money while it exists.
+
+| Cloud | Options | What you give the installer | Guide |
+|---|---|---|---|
+| **AWS** | EC2 + k3s (one machine), EKS, ROSA (OpenShift) | An access key, used only for that operation | [AWS environments](docs/aws.md) |
+| **Azure** | VM + k3s (one machine, like EC2), AKS | A service principal with Contributor on **one existing resource group**; everything is created inside it and tagged, and deleting it leaves the group empty | [Azure environments](docs/azure.md) |
+
+Both give you a kubeconfig, the StorageClasses DX needs (`dx-deploy-rwo` / `dx-deploy-rwx`) and access limited to your IP.
+Then you install DX on it with the generated folder, exactly as on any other cluster.
 
 ## Get the installer running
 
@@ -63,13 +80,13 @@ unzip dx-compose-install.zip && cd dx-install && ./install.sh     # or, for the 
 
 ## 🔒 Security
 
-Typing credentials for the cloud or other systems (HCL registry, OpenRouter, Red Hat, AWS) is always a risk, all the
+Typing credentials for the cloud or other systems (HCL registry, OpenRouter, Red Hat, AWS, Azure) is always a risk, all the
 more in a third-party tool. We know, and that is why:
 
 - **The code is public and free** (MIT): anyone can check that credentials are not sent or stored anywhere.
 - **The installation is generated in your browser.** Registry, OpenRouter and password values never leave it; they go
   into the scripts of your zip.
-- **AWS and Red Hat credentials go only to your own installer**, for the operation you ask for: never to disk or logs.
+- **AWS, Azure and Red Hat credentials go only to your own installer**, for the operation you ask for: never to disk or logs.
 - **You can limit its outbound access:** without the AWS functions, the pod (NetworkPolicy) or container connects to
   nothing at all.
 - **Use the original image** (`ghcr.io/europesip/hcl-dx-compose-installer`) or build it from the source.
@@ -81,7 +98,7 @@ All the details: **[Security of the installer](docs/security.md)**.
 
 - **Is it for production?** No: proofs of concept, development and tests.
 - **No Kubernetes?** The installer creates it. WSL2 on your PC is the recommended option: 24 GB of RAM and 8 cores.
-- **Does AWS cost money?** Yes, from ~0.89 USD/hour. Delete it from the page when you finish.
+- **Does AWS or Azure cost money?** Yes, from ~0.89 USD/hour on AWS and ~1.37 USD/hour on Azure. Delete it from the page when you finish.
 - **Are my credentials sent anywhere?** No: see [Security](docs/security.md).
 
 More questions: **[FAQ](docs/faq.md)**. Something fails: **[Frequent errors](docs/troubleshooting.md)**.
@@ -93,6 +110,7 @@ More questions: **[FAQ](docs/faq.md)**. Something fails: **[Frequent errors](doc
 | [Requirements](docs/requirements.md) | What you need to run the installer and the installation it generates: cluster, storage, sizing, tools, accounts |
 | [Docker and Helm](docs/deploy.md) | Every option to run the installer, authentication, what to do with the download |
 | [AWS environments](docs/aws.md) | What each AWS option creates, its price, how to delete it, ROSA and your Red Hat account |
+| [Azure environments](docs/azure.md) | The Azure VM with k3s and AKS: what they create in your resource group, the service principal (Contributor on that group), price, deletion |
 | [Directory](docs/directory.md) | Stage 2: the demo OpenLDAP, your LDAP or your Active Directory; the bind password, the connection test, Keycloak and the admin group |
 | [Advanced CI/CD: OpenBao](docs/openbao.md) | OpenBao secrets manager, Argo CD and the DX Delivery Operator: unsealing, and why a DX password change needs a helm upgrade |
 | [Third-party software](docs/third-party.md) | OpenLDAP, PostgreSQL, LiteLLM, MCP, OpenBao, Argo CD and Keycloak: the peculiarities and tricks found in the lab |

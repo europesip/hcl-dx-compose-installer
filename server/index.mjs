@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 EUROPESIP
 // DX Installer Wizard · server: the web page (the build in dist/) and a small API that runs the
-// AWS scripts of server/aws (create or delete an environment) and streams their output to the page.
+// AWS scripts of server/aws and the Azure scripts of server/azure (create or delete an environment) and
+// streams their output to the page.
 //
 // The installation itself (files, steps, RUNBOOK.md, the zip and the Word script) is generated in the
 // browser. The AWS credentials typed in the page are used only for the script they start: they go to
-// that process's environment and are never written to disk or logged.
+// that process's environment and are never written to disk or logged. An Azure service principal goes the
+// same way; the Azure CLI keeps its sign-in in a folder of its own for that job, deleted when the job ends.
 import http from "node:http";
 import {spawn, execFile} from "node:child_process";
 import {randomUUID, timingSafeEqual} from "node:crypto";
@@ -17,11 +19,17 @@ import {zipBytes} from "../src/zip.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DIST = resolve(process.env.DIST_DIR || join(HERE, "..", "dist"));
-const AWS_DIR = join(HERE, "aws");
+const AWS_DIR = join(HERE, "aws"), AZURE_DIR = join(HERE, "azure");
 const WORK = resolve(process.env.WORK_DIR || "/tmp/dx-installer");
 const PORT = Number(process.env.PORT || 8080);
 const VERSION = process.env.APP_VERSION || JSON.parse(await readFile(join(HERE, "..", "package.json"), "utf8")).version;
 const AWS_ENABLED = process.env.AWS_ENABLED !== "false";
+const AZURE_ENABLED = process.env.AZURE_ENABLED !== "false";
+// The Azure CLI login of the machine that runs the server (az login before starting it), instead of a service
+// principal typed in the page. Off by default: anyone who can open the page could use that login.
+const AZURE_CLI_LOGIN = AZURE_ENABLED && process.env.AZURE_CLI_LOGIN === "true";
+const AZURE_CLI_DIR = process.env.AZURE_CONFIG_DIR || join(process.env.HOME || "/tmp", ".azure");
+const CLOUD = AWS_ENABLED || AZURE_ENABLED;   // without both, the server makes no outbound connection
 const AUTH_USER = process.env.AUTH_USER || "", AUTH_PASSWORD = process.env.AUTH_PASSWORD || "";
 await mkdir(WORK, {recursive: true});
 
@@ -48,11 +56,30 @@ const SECURITY = {
 // Jobs: one AWS script run (create or delete), its output and its result
 // ---------------------------------------------------------------------------------------------
 const jobs = new Map();
-const KINDS = {ec2: ["ec2-create.sh", "ec2-destroy.sh"], eks: ["eks-create.sh", "eks-destroy.sh"], rosa: ["rosa-create.sh", "rosa-destroy.sh"]};
+const KINDS = {ec2: ["ec2-create.sh", "ec2-destroy.sh"], eks: ["eks-create.sh", "eks-destroy.sh"], rosa: ["rosa-create.sh", "rosa-destroy.sh"],
+  "azure-vm": ["vm-create.sh", "vm-destroy.sh"], aks: ["aks-create.sh", "aks-destroy.sh"]};
+const AZURE_KINDS = ["azure-vm", "aks"];
 const RE = {
   name: /^[a-z][a-z0-9-]{1,30}[a-z0-9]$/, region: /^[a-z]{2}(-[a-z]+)+-\d$/, type: /^[a-z][a-z0-9-]*\.[0-9]*[a-z0-9]+$/,
   cidr: /^((\d{1,3}\.){3}\d{1,3}\/\d{1,2})(,(\d{1,3}\.){3}\d{1,3}\/\d{1,2}){0,4}$/, int: /^\d{1,4}$/, key: /^[A-Z0-9]{16,128}$/, secret: /^[A-Za-z0-9/+=]{16,128}$/,
+  guid: /^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$/, azSecret: /^[\x21-\x7e]{8,256}$/, azSize: /^Standard_[A-Za-z0-9_]{2,40}$/,
+  rg: /^[-\w.()]{0,89}[-\w()]$/, location: /^[a-z][a-z0-9]{2,40}$/,
 };
+
+// Azure sign-in of one script run: a service principal (in an AZURE_CONFIG_DIR of its own, deleted afterwards)
+// or, when the server allows it, the Azure CLI login of the server's machine
+function azureEnv(creds, dir){
+  const env = {AZURE_CORE_COLLECT_TELEMETRY: "false", AZURE_CORE_ONLY_SHOW_ERRORS: "true"};
+  if ((creds.mode || "sp") === "cli") {
+    if (!AZURE_CLI_LOGIN) throw new Error("this installer does not allow its own Azure CLI login: use a service principal");
+    env.AZURE_CONFIG_DIR = AZURE_CLI_DIR;
+  } else {
+    if (!RE.guid.test(creds.tenantId || "") || !RE.guid.test(creds.clientId || "") || !RE.azSecret.test(creds.clientSecret || "")) throw new Error("invalid Azure service principal");
+    Object.assign(env, {AZURE_TENANT_ID: creds.tenantId, AZURE_CLIENT_ID: creds.clientId, AZURE_CLIENT_SECRET: creds.clientSecret, AZURE_CONFIG_DIR: dir});
+  }
+  if (creds.subscriptionId) { if (!RE.guid.test(creds.subscriptionId)) throw new Error("invalid subscription id"); env.AZURE_SUBSCRIPTION_ID = creds.subscriptionId; }
+  return env;
+}
 const FILES = ["kubeconfig", "README.txt", "cluster-admin.txt"];   // + <name>.pem
 
 function publicJob(j){
@@ -61,21 +88,29 @@ function publicJob(j){
 }
 
 function startJob({kind, action, params = {}, creds = {}}){
-  if (!AWS_ENABLED) throw new Error("the AWS functions are disabled in this installer");
   const scripts = KINDS[kind]; if (!scripts) throw new Error("unknown kind");
+  const azure = AZURE_KINDS.includes(kind);
+  if (!azure && !AWS_ENABLED) throw new Error("the AWS functions are disabled in this installer");
+  if (azure && !AZURE_ENABLED) throw new Error("the Azure functions are disabled in this installer");
   if (!["create", "destroy"].includes(action)) throw new Error("unknown action");
   const name = String(params.name || ""), region = String(params.region || "");
   if (!RE.name.test(name)) throw new Error("invalid name");
-  if (!RE.region.test(region)) throw new Error("invalid region");
   for (const j of jobs.values()) if (j.name === name && j.status === "running") throw new Error(`a job for ${name} is already running`);
-  if (!RE.key.test(creds.accessKeyId || "") || !RE.secret.test(creds.secretAccessKey || "")) throw new Error("invalid AWS credentials");
-  const env = {
-    PATH: process.env.PATH, HOME: join(WORK, "home"), USER: "installer", LANG: "C.UTF-8",
-    AWS_ACCESS_KEY_ID: creds.accessKeyId, AWS_SECRET_ACCESS_KEY: creds.secretAccessKey,
-    NAME: name, REGION: region, OUT: join(WORK, "out", name), ...NSS,
-  };
-  if (creds.sessionToken) env.AWS_SESSION_TOKEN = String(creds.sessionToken);
-  if (params.instanceType) { if (!RE.type.test(params.instanceType)) throw new Error("invalid instance type"); env.INSTANCE_TYPE = env.NODE_TYPE = params.instanceType; }
+  const id = randomUUID();
+  const env = {PATH: process.env.PATH, HOME: join(WORK, "home"), USER: "installer", LANG: "C.UTF-8", NAME: name, OUT: join(WORK, "out", name), ...NSS};
+  if (azure) {
+    const rg = String(params.resourceGroup || "");
+    if (!RE.rg.test(rg)) throw new Error("invalid resource group");
+    if (region && !RE.location.test(region)) throw new Error("invalid location");
+    Object.assign(env, azureEnv(creds, join(WORK, "az", id)), {RESOURCE_GROUP: rg, ...(region ? {LOCATION: region} : {})});
+    if (params.instanceType) { if (!RE.azSize.test(params.instanceType)) throw new Error("invalid VM size"); env.VM_SIZE = env.NODE_TYPE = params.instanceType; }
+  } else {
+    if (!RE.region.test(region)) throw new Error("invalid region");
+    if (!RE.key.test(creds.accessKeyId || "") || !RE.secret.test(creds.secretAccessKey || "")) throw new Error("invalid AWS credentials");
+    Object.assign(env, {AWS_ACCESS_KEY_ID: creds.accessKeyId, AWS_SECRET_ACCESS_KEY: creds.secretAccessKey, REGION: region});
+    if (creds.sessionToken) env.AWS_SESSION_TOKEN = String(creds.sessionToken);
+    if (params.instanceType) { if (!RE.type.test(params.instanceType)) throw new Error("invalid instance type"); env.INSTANCE_TYPE = env.NODE_TYPE = params.instanceType; }
+  }
   if (params.nodes) { if (!RE.int.test(String(params.nodes))) throw new Error("invalid nodes"); env.NODES = String(params.nodes); }
   if (params.diskGb) { if (!RE.int.test(String(params.diskGb))) throw new Error("invalid disk"); env.DISK_GB = String(params.diskGb); }
   if (params.vpcMode) { if (!["name", "default"].includes(params.vpcMode)) throw new Error("invalid VPC mode"); env.VPC_MODE = params.vpcMode; }
@@ -94,12 +129,12 @@ function startJob({kind, action, params = {}, creds = {}}){
     }
   }
 
-  const id = randomUUID(), script = join(AWS_DIR, scripts[action === "create" ? 0 : 1]);
+  const script = join(azure ? AZURE_DIR : AWS_DIR, scripts[action === "create" ? 0 : 1]);
   // The ROSA CLI keeps its Red Hat login in a file: one per job, deleted when the job ends
   if (kind === "rosa") env.OCM_CONFIG = join(WORK, "ocm", `${id}.json`);
-  const j = {id, kind, action, name, region, status: "running", steps: [], lines: [], result: null, error: "", started: Date.now(), ended: 0, files: [], clients: new Set()};
+  const j = {id, kind, action, name, region: region || env.RESOURCE_GROUP || "", status: "running", steps: [], lines: [], result: null, error: "", started: Date.now(), ended: 0, files: [], clients: new Set()};
   jobs.set(id, j);
-  const secrets = [creds.secretAccessKey, creds.sessionToken, creds.rhcsToken, creds.rhClientSecret].filter(Boolean);
+  const secrets = [creds.secretAccessKey, creds.sessionToken, creds.rhcsToken, creds.rhClientSecret, env.AZURE_CLIENT_SECRET].filter(Boolean);
   const emit = (type, data) => { for (const c of j.clients) c.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`); };
   const onLine = raw => {
     let line = raw; for (const s of secrets) line = line.split(s).join("********");
@@ -109,7 +144,8 @@ function startJob({kind, action, params = {}, creds = {}}){
     else if (line.startsWith("::result:: ")) { try { j.result = JSON.parse(line.slice(11)); } catch { /* ignore */ } }
     else { j.lines.push(line); if (j.lines.length > 5000) j.lines.splice(0, 1000); emit("line", line); }
   };
-  Promise.all([mkdir(env.HOME, {recursive: true}), mkdir(join(WORK, "ocm"), {recursive: true})]).then(() => {
+  const ownAz = env.AZURE_CONFIG_DIR && env.AZURE_CONFIG_DIR !== AZURE_CLI_DIR ? env.AZURE_CONFIG_DIR : "";
+  Promise.all([mkdir(env.HOME, {recursive: true}), mkdir(join(WORK, "ocm"), {recursive: true}), ownAz && mkdir(ownAz, {recursive: true, mode: 0o700})]).then(() => {
     const p = spawn("bash", [script], {env, cwd: WORK, detached: true, stdio: ["ignore", "pipe", "pipe"]});
     j.pid = p.pid;
     for (const s of [p.stdout, p.stderr]) {
@@ -120,6 +156,7 @@ function startJob({kind, action, params = {}, creds = {}}){
     }
     p.on("close", async code => {
       if (env.OCM_CONFIG) await rm(env.OCM_CONFIG, {force: true}).catch(() => {});
+      if (ownAz) await rm(ownAz, {recursive: true, force: true}).catch(() => {});   // the service principal sign-in of this job
       j.status = code === 0 ? "done" : (j.status === "cancelled" ? "cancelled" : "failed");
       if (code !== 0 && !j.error) j.error = j.lines.filter(l => /ERROR|error/.test(l)).slice(-1)[0] || `exit code ${code}`;
       j.ended = Date.now();
@@ -158,9 +195,9 @@ let myIp = "";
 
 async function api(req, res, url){
   const path = url.pathname;
-  if (path === "/api/info") return send(res, 200, {version: VERSION, aws: AWS_ENABLED});
+  if (path === "/api/info") return send(res, 200, {version: VERSION, aws: AWS_ENABLED, azure: AZURE_ENABLED, azureCli: AZURE_CLI_LOGIN});
   if (path === "/api/myip") {
-    if (!AWS_ENABLED) return send(res, 404, {error: "disabled"});   // without AWS the server makes no outbound connection
+    if (!CLOUD) return send(res, 404, {error: "disabled"});   // without AWS and Azure the server makes no outbound connection
     // The public IP of the browser (through the Ingress: X-Forwarded-For / X-Real-IP). When the page is
     // used on the same network or machine (a private address), the public IP of this server is the same one.
     const isPublic = ip => /^\d{1,3}(\.\d{1,3}){3}$/.test(ip) && !/^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip);
@@ -182,6 +219,33 @@ async function api(req, res, url){
     const id = JSON.parse(r.stdout);
     const vpc = await run("aws", ["ec2", "describe-vpcs", "--filters", "Name=isDefault,Values=true", "--query", "Vpcs[0].VpcId", "--output", "text"], env);
     return send(res, 200, {account: id.Account, arn: id.Arn, defaultVpc: (vpc.stdout || "").trim().startsWith("vpc-")});
+  }
+  if (path === "/api/azure/check" && req.method === "POST") {
+    if (!AZURE_ENABLED) return send(res, 403, {error: "disabled"});
+    const b = await readJson(req), dir = join(WORK, "az", randomUUID());
+    let env;
+    try { env = {PATH: process.env.PATH, HOME: join(WORK, "home"), ...azureEnv(b.creds || {}, dir)}; } catch (e) { return send(res, 400, {error: e.message}); }
+    const rg = String(b.resourceGroup || "");
+    if (!RE.rg.test(rg)) return send(res, 400, {error: "invalid resource group"});
+    const sub = env.AZURE_SUBSCRIPTION_ID ? ["--subscription", env.AZURE_SUBSCRIPTION_ID] : [];
+    // the first ERROR line of the Azure CLI (the following lines only suggest running az login), without trace ids
+    const last = r => { const ls = (r.stderr || r.err.message).split("\n").map(l => l.split(env.AZURE_CLIENT_SECRET || "\0").join("********")).filter(l => l.trim());
+      return (ls.find(l => l.startsWith("ERROR")) || ls.slice(-1)[0] || "").replace(/^ERROR:\s*/, "").replace(/\s*Trace ID:.*$/, ""); };
+    try {
+      if (env.AZURE_CLIENT_ID) {
+        await mkdir(dir, {recursive: true, mode: 0o700});
+        const l = await run("az", ["login", "--service-principal", "--username", env.AZURE_CLIENT_ID, "--password", env.AZURE_CLIENT_SECRET,
+          "--tenant", env.AZURE_TENANT_ID, "--allow-no-subscriptions", "-o", "none"], env);
+        if (l.err) return send(res, 400, {error: last(l)});
+      }
+      const a = await run("az", ["account", "show", ...sub, "-o", "json"], env);
+      if (a.err) return send(res, 400, {error: last(a)});
+      const acc = JSON.parse(a.stdout);
+      const g = await run("az", ["group", "show", "-n", rg, ...sub, "-o", "json"], env);
+      if (g.err) return send(res, 400, {error: `resource group ${rg}: ${last(g)}`});
+      return send(res, 200, {subscription: acc.name, subscriptionId: acc.id, tenantId: acc.tenantId, user: acc.user?.name || "", userType: acc.user?.type || "",
+        resourceGroup: rg, location: JSON.parse(g.stdout).location});
+    } finally { if (env.AZURE_CLIENT_ID) await rm(dir, {recursive: true, force: true}).catch(() => {}); }
   }
   if (path === "/api/jobs" && req.method === "POST") {
     try { return send(res, 200, publicJob(startJob(await readJson(req)))); }
@@ -215,10 +279,12 @@ async function api(req, res, url){
       return send(res, 200, await readFile(p), {"Content-Type": "application/octet-stream", "Content-Disposition": `attachment; filename="${f}"`});
     }
   }
-  if (path === "/api/aws/scripts.zip") {
-    const names = (await readdir(AWS_DIR)).filter(f => f.endsWith(".sh")).sort();
-    const files = await Promise.all(names.map(async n => ({name: `aws/${n}`, text: await readFile(join(AWS_DIR, n), "utf8"), mode: n === "lib.sh" || n === "ec2-userdata.sh" ? 0o100644 : 0o100755})));
-    return send(res, 200, zipBytes(files), {"Content-Type": "application/zip", "Content-Disposition": 'attachment; filename="dx-compose-aws-scripts.zip"'});
+  const zm = path.match(/^\/api\/(aws|azure)\/scripts\.zip$/);
+  if (zm) {
+    const cloud = zm[1], dir = cloud === "aws" ? AWS_DIR : AZURE_DIR;
+    const names = (await readdir(dir)).filter(f => f.endsWith(".sh")).sort();
+    const files = await Promise.all(names.map(async n => ({name: `${cloud}/${n}`, text: await readFile(join(dir, n), "utf8"), mode: n === "lib.sh" || n.endsWith("-userdata.sh") ? 0o100644 : 0o100755})));
+    return send(res, 200, zipBytes(files), {"Content-Type": "application/zip", "Content-Disposition": `attachment; filename="dx-compose-${cloud}-scripts.zip"`});
   }
   return send(res, 404, {error: "not found"});
 }
@@ -250,7 +316,7 @@ const server = http.createServer(async (req, res) => {
     if (!res.headersSent) send(res, 500, {error: "internal error"});
   }
 });
-server.listen(PORT, () => console.log(`DX Installer Wizard ${VERSION} on :${PORT} (AWS ${AWS_ENABLED ? "enabled" : "disabled"})`));
+server.listen(PORT, () => console.log(`DX Installer Wizard ${VERSION} on :${PORT} (AWS ${AWS_ENABLED ? "enabled" : "disabled"}, Azure ${AZURE_ENABLED ? (AZURE_CLI_LOGIN ? "enabled, with the server's az login" : "enabled") : "disabled"})`));
 for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => {
   for (const j of jobs.values()) if (j.status === "running" && j.pid) try { process.kill(-j.pid, "SIGTERM"); } catch { /* gone */ }
   server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref();

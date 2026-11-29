@@ -7,6 +7,33 @@ To go back to an earlier release, run its image (`ghcr.io/europesip/hcl-dx-compo
 with `image.tag` set to that version if you pinned it). The new options are off by default: without them, the generated
 installation is the same as in 2.0.x.
 
+## 2.15.0 · 2026-11-29
+
+Microsoft Azure as an infrastructure target, next to AWS (#62).
+
+- **Azure VM (k3s) and Azure AKS.** *Create an environment* › *In the cloud: Azure*: one virtual machine with k3s,
+  Longhorn and the StorageClasses `dx-deploy-rwo` / `dx-deploy-rwx` (the counterpart of EC2, Standard_D16s_v7 by
+  default), or an Azure Kubernetes Service cluster with Azure Disk (`dx-deploy-rwo`), Azure Files NFS (`dx-deploy-rwx`)
+  and Traefik behind a public load balancer (the counterpart of EKS, 2 × Standard_D8s_v7). Price estimate (West Europe),
+  live log, kubeconfig that works from outside, deletion from the page. Scripts in `server/azure/` (`vm-create.sh`,
+  `vm-destroy.sh`, `aks-create.sh`, `aks-destroy.sh`), also usable from a terminal with `az login`. See
+  [Azure environments](docs/azure.md).
+- **One resource group, least privilege.** Everything goes into a resource group that already exists and carries the
+  tag `dx-installer=<name>`: a service principal with the Contributor role on that group is enough. The VM's network
+  security group allows SSH and the Kubernetes API only from your IP and the installer's; the AKS API uses authorized
+  IP ranges. AKS keeps its nodes, disks and load balancer in a node resource group named after the environment, deleted
+  with the cluster.
+- **Sign-in.** A service principal typed in the page (masked in the log; the Azure CLI keeps that job's sign-in in a
+  folder of its own, deleted when the job ends) or, only when the server runs with `AZURE_CLI_LOGIN=true`, the server's
+  own `az login`. New server endpoints `/api/azure/check` and `/api/azure/scripts.zip`; `AZURE_ENABLED=false` (chart
+  `azure.enabled=false`) hides the Azure functions; the NetworkPolicy allows egress when AWS or Azure is enabled.
+- **Image:** the Azure CLI 2.93.0 (Microsoft package repository, pinned with `AZURE_CLI_VERSION`).
+- **Fix, headless:** the comment that `secrets.env` carries when values are left to fill in contained the text
+  `PUT-YOUR-`, so `install.sh` kept saying *Values still to fill in* after every value was filled. Found while running
+  stage 0 of a generated folder on the Azure VM.
+- Tested on Azure, West Europe: VM and AKS created and deleted with the scripts and from the page, nothing left in the
+  resource group.
+
 ## 2.14.0 · 2026-11-26
 
 Traefik is the Ingress controller installed by default, and two fixes found in the end-to-end test of 2.13.0 on AWS.

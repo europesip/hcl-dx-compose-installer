@@ -7,15 +7,15 @@
 <p align="center"><b>De cero a un HCL DX Compose funcionando, paso a paso.</b><br>
 Un instalador web guiado para pruebas de concepto y entornos de pruebas, de <a href="https://www.europesip.com">EUROPESIP</a>.</p>
 
-<p align="center"><a href="README.md">English</a> · <b>Español</b> · <a href="docs/faq.es.md">Preguntas frecuentes</a> · <a href="docs/troubleshooting.es.md">Errores frecuentes</a> · <a href="docs/deploy.es.md">Docker y Helm</a> · <a href="docs/aws.es.md">AWS</a> · <a href="docs/how-it-works.es.md">Cómo funciona</a> · <a href="CHANGELOG.es.md">Versiones</a></p>
+<p align="center"><a href="README.md">English</a> · <b>Español</b> · <a href="docs/faq.es.md">Preguntas frecuentes</a> · <a href="docs/troubleshooting.es.md">Errores frecuentes</a> · <a href="docs/deploy.es.md">Docker y Helm</a> · <a href="docs/aws.es.md">AWS</a> · <a href="docs/azure.es.md">Azure</a> · <a href="docs/how-it-works.es.md">Cómo funciona</a> · <a href="CHANGELOG.es.md">Versiones</a></p>
 
 <p align="center"><img src="docs/images/welcome.es.jpg" alt="La página de bienvenida del instalador" width="860"></p>
 
 ## Qué hace
 
 - 🧭 **Te guía pantalla a pantalla**, en español o en inglés (empieza en el idioma de tu navegador).
-- ☸️ **Prepara tu entorno.** Comprueba tu clúster, o te crea uno: en tu PC (WSL2), en una máquina Linux o en AWS
-  (EC2 + k3s, EKS, ROSA), con estimación de coste y borrado con un clic.
+- ☸️ **Prepara tu entorno.** Comprueba tu clúster, o te crea uno: en tu PC (WSL2), en una máquina Linux, en AWS
+  (EC2 + k3s, EKS, ROSA) o en Azure (VM + k3s, AKS), con estimación de coste y borrado con un clic.
 - 🚀 **Instala lo que elijas:** Todo, Personalizado o la demo **Webinar · Showroom**, en etapas claras:
   0 Pre-requisitos · 1 Base DX · 2 LDAP · 3 Base de datos externa · 4 Asistente de IA · 5 Búsqueda.
 - 📦 **Te entrega una instalación lista para ejecutar:** scripts rellenos con tus valores, un RUNBOOK y, para el webinar,
@@ -23,14 +23,31 @@ Un instalador web guiado para pruebas de concepto y entornos de pruebas, de <a h
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/environment.es.jpg" alt="Elige dónde crear el entorno"><br><sub><b>Tu entorno</b>: tu PC, una máquina Linux o AWS</sub></td>
+<td width="50%"><img src="docs/images/environment.es.jpg" alt="Elige dónde crear el entorno"><br><sub><b>Tu entorno</b>: tu PC, una máquina Linux, AWS o Azure</sub></td>
 <td width="50%"><img src="docs/images/aws.es.jpg" alt="Opciones de AWS con estimación de precio"><br><sub><b>AWS</b>: estimación de precio, progreso en directo, bórralo al terminar</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/azure.es.jpg" alt="Opciones de Azure con estimación de precio"><br><sub><b>Azure</b>: una VM con k3s o AKS en tu grupo de recursos, estimación de precio, bórralo al terminar</sub></td>
+<td width="50%"></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/images/deployment.es.jpg" alt="Despliegues rápidos"><br><sub><b>Despliegues rápidos</b>: Todo, Personalizado o Webinar</sub></td>
 <td width="50%"><img src="docs/images/download.es.jpg" alt="Descarga la instalación"><br><sub><b>Descarga</b>: zip, RUNBOOK y el guion del webinar</sub></td>
 </tr>
 </table>
+
+## ☁️ Crear la infraestructura en la nube
+
+¿Aún no tienes clúster? El instalador puede crearte uno, enseñarte el progreso en directo y borrarlo con un clic al
+terminar. Cuesta dinero mientras existe.
+
+| Nube | Opciones | Qué le das al instalador | Guía |
+|---|---|---|---|
+| **AWS** | EC2 + k3s (una máquina), EKS, ROSA (OpenShift) | Una clave de acceso, usada solo para esa operación | [Entornos en AWS](docs/aws.es.md) |
+| **Azure** | VM + k3s (una máquina, como EC2), AKS | Una entidad de servicio con Contributor sobre **un grupo de recursos que ya existe**; todo se crea dentro y etiquetado, y al borrarlo el grupo queda vacío | [Entornos en Azure](docs/azure.es.md) |
+
+Los dos te dan un kubeconfig, las StorageClasses que necesita DX (`dx-deploy-rwo` / `dx-deploy-rwx`) y acceso limitado a tu
+IP. Después instalas DX con la carpeta generada, igual que en cualquier otro clúster.
 
 ## Pon en marcha el instalador
 
@@ -63,14 +80,14 @@ unzip dx-compose-install.zip && cd dx-install && ./install.sh     # o, para el w
 
 ## 🔒 Seguridad
 
-Introducir credenciales de la nube o de otros sistemas (registro de HCL, OpenRouter, Red Hat, AWS) siempre es un riesgo,
+Introducir credenciales de la nube o de otros sistemas (registro de HCL, OpenRouter, Red Hat, AWS, Azure) siempre es un riesgo,
 y más en una herramienta de terceros. Lo sabemos, y por eso:
 
 - **El código es público y gratuito** (MIT): cualquiera puede comprobar que las credenciales no se envían ni se guardan
   en ninguna parte.
 - **La instalación se genera en tu navegador.** Los valores del registro, de OpenRouter y las contraseñas no salen de
   él; van a los scripts de tu zip.
-- **Las credenciales de AWS y Red Hat solo van a tu propio instalador**, para la operación que pidas: nunca a disco ni
+- **Las credenciales de AWS, Azure y Red Hat solo van a tu propio instalador**, para la operación que pidas: nunca a disco ni
   a los logs.
 - **Puedes limitar su salida a Internet:** sin las funciones de AWS, el pod (NetworkPolicy) o el contenedor no se
   conecta a nada.
@@ -83,7 +100,7 @@ Todo el detalle: **[Seguridad del instalador](docs/security.es.md)**.
 
 - **¿Sirve para producción?** No: pruebas de concepto, desarrollo y pruebas.
 - **¿No tienes Kubernetes?** El instalador lo crea. Lo recomendado es WSL2 en tu PC: 24 GB de RAM y 8 núcleos.
-- **¿AWS cuesta dinero?** Sí, desde ~0,89 USD/hora. Bórralo desde la página al terminar.
+- **¿AWS o Azure cuestan dinero?** Sí, desde ~0,89 USD/hora en AWS y ~1,37 USD/hora en Azure. Bórralo desde la página al terminar.
 - **¿Se envían mis credenciales a algún sitio?** No: ver [Seguridad](docs/security.es.md).
 
 Más preguntas: **[Preguntas frecuentes](docs/faq.es.md)**. Si algo falla: **[Errores frecuentes](docs/troubleshooting.es.md)**.
@@ -95,6 +112,7 @@ Más preguntas: **[Preguntas frecuentes](docs/faq.es.md)**. Si algo falla: **[Er
 | [Requisitos](docs/requirements.es.md) | Qué necesitas para ejecutar el instalador y la instalación que genera: clúster, almacenamiento, tamaño, herramientas, cuentas |
 | [Docker y Helm](docs/deploy.es.md) | Todas las opciones para ejecutar el instalador, la autenticación, qué hacer con la descarga |
 | [Entornos de AWS](docs/aws.es.md) | Qué crea cada opción de AWS, su precio, cómo borrarla, ROSA y tu cuenta de Red Hat |
+| [Entornos de Azure](docs/azure.es.md) | La VM de Azure con k3s y AKS: qué crean en tu grupo de recursos, la entidad de servicio (Contributor sobre ese grupo), precio, borrado |
 | [Directorio](docs/directory.es.md) | Etapa 2: el OpenLDAP de demo, tu LDAP o tu Active Directory; la contraseña de bind, la prueba de conexión, Keycloak y el grupo de administradores |
 | [CI/CD avanzado: OpenBao](docs/openbao.es.md) | Gestor de secretos OpenBao, Argo CD y el DX Delivery Operator: desbloqueo, y por qué cambiar una contraseña de DX necesita un helm upgrade |
 | [Software de terceros](docs/third-party.es.md) | OpenLDAP, PostgreSQL, LiteLLM, MCP, OpenBao, Argo CD y Keycloak: las peculiaridades y trucos encontrados en el laboratorio |
