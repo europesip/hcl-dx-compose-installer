@@ -31,6 +31,7 @@ nav:
   - Azure environments: azure.md
   - OVHcloud environments: ovh.md
   - Google Cloud environments: gcp.md
+  - Automatic DX installation: auto-install.md
   - "Air-gapped: own registry": air-gapped.md
   - "Advanced CI/CD: OpenBao": openbao.md
   - Third-party software: third-party.md
@@ -54,6 +55,7 @@ nav:
       - Entornos en Azure: azure.es.md
       - Entornos en OVHcloud: ovh.es.md
       - Entornos en Google Cloud: gcp.es.md
+      - Instalación automática de DX: auto-install.es.md
       - "Air-gapped: registro propio": air-gapped.es.md
       - "CI/CD avanzado: OpenBao": openbao.es.md
       - Software de terceros: third-party.es.md

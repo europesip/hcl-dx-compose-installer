@@ -147,6 +147,7 @@ done
 code=""
 for i in $(seq 1 30); do code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://$IP/" || true); [ "$code" = 404 ] && break; sleep 10; done
 log "load balancer public IP $IP (Traefik answers HTTP ${code:-nothing} on /, as expected without routes)"
+echo "::ip:: $IP"   # the page shows it at once (DNS record for the automatic DX installation, #96)
 
 HOST="dx-demo.$IP.nip.io"
 cat > "$OUT/README.txt" <<EOT

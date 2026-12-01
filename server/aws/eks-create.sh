@@ -171,6 +171,7 @@ for i in $(seq 1 60); do
 done
 [ -n "$IP" ] || die "the load balancer name $LB does not resolve yet: try again in a few minutes"
 log "load balancer $LB ($IP)"
+echo "::ip:: $IP"; echo "::lb:: $LB"   # the page shows them at once (DNS record for the automatic DX installation, #96)
 
 step "kubeconfig with its own token"
 kubectl apply -f - <<'EOF'

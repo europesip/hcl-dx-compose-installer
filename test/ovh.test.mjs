@@ -25,7 +25,7 @@ test("estimates: the defaults exist, the instance is cheaper than MKS and the to
 
 test("scripts: valid bash, SPDX header, executable, names checked first", () => {
   const names = readdirSync(DIR).filter(f => /\.(sh|py)$/.test(f)).sort();
-  assert.deepEqual(names, ["instance-create.sh", "instance-destroy.sh", "instance-userdata.sh", "lib.sh", "mks-create.sh", "mks-destroy.sh", "ovh.py"]);
+  assert.deepEqual(names, ["envs-list.sh", "instance-create.sh", "instance-destroy.sh", "instance-userdata.sh", "lib.sh", "mks-create.sh", "mks-destroy.sh", "ovh.py"]);
   for (const n of names) {
     const text = readFileSync(DIR + n, "utf8");
     if (n.endsWith(".sh")) execFileSync("bash", ["-n", DIR + n]);

@@ -19,6 +19,7 @@ import {createReadStream, existsSync} from "node:fs";
 import {join, extname, resolve, dirname} from "node:path";
 import {fileURLToPath} from "node:url";
 import {zipBytes} from "../src/zip.js";
+import {createInstalls} from "./install.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DIST = resolve(process.env.DIST_DIR || join(HERE, "..", "dist"));
@@ -46,6 +47,9 @@ const GCP_ENABLED = process.env.GCP_ENABLED !== "false";
 const GCP_CLI_LOGIN = GCP_ENABLED && process.env.GCP_CLI_LOGIN === "true";
 const GCP_CLI_DIR = process.env.CLOUDSDK_CONFIG || join(process.env.HOME || "/tmp", ".config", "gcloud");
 const CLOUD = AWS_ENABLED || AZURE_ENABLED || OVH_ENABLED || GCP_ENABLED;   // without any of them, the server makes no outbound connection
+// Route 53 records of the automatic installation (#96) with the AWS credentials of the machine that runs the server
+// (its environment or profile), instead of keys typed in the page. Off by default: anyone who can open the page could use them.
+const ROUTE53_SERVER = AWS_ENABLED && process.env.ROUTE53_SERVER_CREDENTIALS === "true";
 const AUTH_USER = process.env.AUTH_USER || "", AUTH_PASSWORD = process.env.AUTH_PASSWORD || "";
 await mkdir(WORK, {recursive: true});
 
@@ -76,6 +80,8 @@ const KINDS = {ec2: ["ec2-create.sh", "ec2-destroy.sh"], eks: ["eks-create.sh", 
   "azure-vm": ["vm-create.sh", "vm-destroy.sh"], aks: ["aks-create.sh", "aks-destroy.sh"],
   "ovh-instance": ["instance-create.sh", "instance-destroy.sh"], mks: ["mks-create.sh", "mks-destroy.sh"],
   "gcp-vm": ["vm-create.sh", "vm-destroy.sh"], gke: ["gke-create.sh", "gke-destroy.sh"]};
+// the environments the installer created in an account / project / resource group (read-only, #96)
+const LIST = {aws: "envs-list.sh", azure: "envs-list.sh", ovh: "envs-list.sh", gcp: "envs-list.sh"};
 const AZURE_KINDS = ["azure-vm", "aks"], OVH_KINDS = ["ovh-instance", "mks"], GCP_KINDS = ["gcp-vm", "gke"];
 const RE = {
   name: /^[a-z][a-z0-9-]{1,30}[a-z0-9]$/, region: /^[a-z]{2}(-[a-z]+)+-\d$/, type: /^[a-z][a-z0-9-]*\.[0-9]*[a-z0-9]+$/,
@@ -151,7 +157,7 @@ const FILES = ["kubeconfig", "README.txt", "cluster-admin.txt"];   // + <name>.p
 
 function publicJob(j){
   return {id: j.id, kind: j.kind, action: j.action, name: j.name, region: j.region, status: j.status, steps: j.steps, device: j.device,
-    result: j.result, error: j.error, started: j.started, ended: j.ended, files: j.files};
+    result: j.result, error: j.error, started: j.started, ended: j.ended, files: j.files, ip: j.ip, lb: j.lb, envs: j.envs};
 }
 
 function startJob({kind, action, params = {}, creds = {}}){
@@ -161,10 +167,11 @@ function startJob({kind, action, params = {}, creds = {}}){
   if (gcp && !GCP_ENABLED) throw new Error("the Google Cloud functions are disabled in this installer");
   if (azure && !AZURE_ENABLED) throw new Error("the Azure functions are disabled in this installer");
   if (ovh && !OVH_ENABLED) throw new Error("the OVHcloud functions are disabled in this installer");
-  if (!["create", "destroy"].includes(action)) throw new Error("unknown action");
-  const name = String(params.name || ""), region = String(params.region || "");
+  if (!["create", "destroy", "list"].includes(action)) throw new Error("unknown action");
+  if (action === "list" && kind === "rosa") throw new Error("ROSA clusters are not listed: use their name");
+  const name = action === "list" ? "list" : String(params.name || ""), region = String(params.region || "");
   if (!RE.name.test(name)) throw new Error("invalid name");
-  for (const j of jobs.values()) if (j.name === name && j.status === "running") throw new Error(`a job for ${name} is already running`);
+  if (action !== "list") for (const j of jobs.values()) if (j.name === name && j.status === "running") throw new Error(`a job for ${name} is already running`);
   const id = randomUUID();
   const env = {PATH: process.env.PATH, HOME: join(WORK, "home"), USER: "installer", LANG: "C.UTF-8", NAME: name, OUT: join(WORK, "out", name), ...NSS};
   let mask = [];
@@ -208,7 +215,9 @@ function startJob({kind, action, params = {}, creds = {}}){
     }
   }
 
-  const script = join(azure ? AZURE_DIR : ovh ? OVH_DIR : gcp ? GCP_DIR : AWS_DIR, scripts[action === "create" ? 0 : 1]);
+  const script = join(azure ? AZURE_DIR : ovh ? OVH_DIR : gcp ? GCP_DIR : AWS_DIR,
+    action === "list" ? LIST[azure ? "azure" : ovh ? "ovh" : gcp ? "gcp" : "aws"] : scripts[action === "create" ? 0 : 1]);
+  if (action === "list") env.OUT = join(WORK, "out", `list-${id}`);
   // The ROSA CLI keeps its Red Hat login in a file: one per job, deleted when the job ends
   if (kind === "rosa") env.OCM_CONFIG = join(WORK, "ocm", `${id}.json`);
   const j = {id, kind, action, name, region: region || env.RESOURCE_GROUP || "", status: "running", steps: [], lines: [], result: null, error: "", started: Date.now(), ended: 0, files: [], clients: new Set()};
@@ -222,6 +231,9 @@ function startJob({kind, action, params = {}, creds = {}}){
     else if (line.startsWith("::device-url:: ")) { j.device = {...(j.device || {}), url: line.slice(15).trim()}; emit("device", j.device); }
     else if (line.startsWith("::device-code:: ")) { j.device = {...(j.device || {}), code: line.slice(16).trim()}; emit("device", j.device); }
     else if (line.startsWith("::result:: ")) { try { j.result = JSON.parse(line.slice(11)); } catch { /* ignore */ } }
+    else if (line.startsWith("::ip:: ")) { const ip = line.slice(7).trim(); if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) { j.ip = ip; emit("ip", ip); } }
+    else if (line.startsWith("::lb:: ")) { const lb = line.slice(7).trim(); if (/^[a-z0-9.-]{1,253}$/.test(lb)) j.lb = lb; }
+    else if (line.startsWith("::env:: ")) { try { const e = JSON.parse(line.slice(8)); if (RE.name.test(e.name || "") && KINDS[e.kind]) (j.envs ||= []).push(e); } catch { /* ignore */ } }
     else { j.lines.push(line); if (j.lines.length > 5000) j.lines.splice(0, 1000); emit("line", line); }
   };
   const ownAz = env.AZURE_CONFIG_DIR && env.AZURE_CONFIG_DIR !== AZURE_CLI_DIR ? env.AZURE_CONFIG_DIR : "";
@@ -240,6 +252,7 @@ function startJob({kind, action, params = {}, creds = {}}){
       if (env.OCM_CONFIG) await rm(env.OCM_CONFIG, {force: true}).catch(() => {});
       if (ownAz) await rm(ownAz, {recursive: true, force: true}).catch(() => {});   // the service principal sign-in of this job
       if (ownGcp) await rm(ownGcp, {recursive: true, force: true}).catch(() => {});   // the service account sign-in of this job
+      if (action === "list") await rm(env.OUT, {recursive: true, force: true}).catch(() => {});
       j.status = code === 0 ? "done" : (j.status === "cancelled" ? "cancelled" : "failed");
       if (code !== 0 && !j.error) j.error = j.lines.filter(l => /ERROR|error/.test(l)).slice(-1)[0] || `exit code ${code}`;
       j.ended = Date.now();
@@ -260,9 +273,9 @@ function send(res, code, body, headers = {}){
   res.writeHead(code, {...SECURITY, "Cache-Control": "no-store", ...(isObj ? {"Content-Type": "application/json"} : {}), ...headers});
   res.end(isObj ? JSON.stringify(body) : body);
 }
-async function readJson(req){
+async function readJson(req, limit = 64 * 1024){
   let n = 0; const chunks = [];
-  for await (const c of req) { n += c.length; if (n > 64 * 1024) throw new Error("body too large"); chunks.push(c); }
+  for await (const c of req) { n += c.length; if (n > limit) throw new Error("body too large"); chunks.push(c); }
   return chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : {};
 }
 function authorised(req){
@@ -277,12 +290,25 @@ function tokenOk(t){
   const x = Buffer.from(String(t || "")), y = Buffer.from(API_TOKEN);
   return x.length === y.length && timingSafeEqual(x, y);
 }
+// the automatic DX installation after a cloud environment (#96, server/install.mjs)
+const baseEnv = () => ({PATH: process.env.PATH, HOME: join(WORK, "home"), USER: "installer", LANG: "C.UTF-8", ...NSS});
+function awsCreds(c){   // AWS keys for the Route 53 record (only in the process environment of that script)
+  if (!AWS_ENABLED) throw new Error("the AWS functions are disabled in this installer");
+  if (c.mode === "server") {
+    if (!ROUTE53_SERVER) throw new Error("this installer does not allow its own AWS credentials for Route 53: type the keys");
+    return Object.fromEntries(["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_PROFILE", "AWS_CONFIG_FILE", "AWS_SHARED_CREDENTIALS_FILE"]
+      .filter(k => process.env[k]).map(k => [k, process.env[k]]).concat(process.env.HOME ? [["HOME", process.env.HOME]] : []));
+  }
+  if (!RE.key.test(c.accessKeyId || "") || !RE.secret.test(c.secretAccessKey || "")) throw new Error("invalid AWS credentials for Route 53");
+  return {AWS_ACCESS_KEY_ID: c.accessKeyId, AWS_SECRET_ACCESS_KEY: c.secretAccessKey, ...(c.sessionToken ? {AWS_SESSION_TOKEN: String(c.sessionToken)} : {})};
+}
+const installs = createInstalls({WORK, HERE, jobs, baseEnv, awsCreds});
 const run = (cmd, args, env) => new Promise(ok => execFile(cmd, args, {env, timeout: 30000}, (err, stdout, stderr) => ok({err, stdout, stderr})));
 let myIp = "";
 
 async function api(req, res, url){
   const path = url.pathname;
-  if (path === "/api/info") return send(res, 200, {version: VERSION, aws: AWS_ENABLED, azure: AZURE_ENABLED, azureCli: AZURE_CLI_LOGIN, ovh: OVH_ENABLED, ovhConf: OVH_CONF_LOGIN, gcp: GCP_ENABLED, gcpCli: GCP_CLI_LOGIN});
+  if (path === "/api/info") return send(res, 200, {version: VERSION, aws: AWS_ENABLED, azure: AZURE_ENABLED, azureCli: AZURE_CLI_LOGIN, ovh: OVH_ENABLED, ovhConf: OVH_CONF_LOGIN, gcp: GCP_ENABLED, gcpCli: GCP_CLI_LOGIN, route53Server: ROUTE53_SERVER});
   if (path === "/api/myip") {
     if (!CLOUD) return send(res, 404, {error: "disabled"});   // without any cloud function the server makes no outbound connection
     // The public IP of the browser (through the Ingress: X-Forwarded-For / X-Real-IP). When the page is
@@ -387,6 +413,11 @@ async function api(req, res, url){
         gke: !k.err, gkeVersion: k.err ? "" : (k.stdout || "").trim(), gkeError: k.err ? last(k) : ""});
     } finally { if (env.GCP_SA_KEY) await rm(dir, {recursive: true, force: true}).catch(() => {}); }
   }
+  if (path.startsWith("/api/installs") || path === "/api/dns/delete") {
+    if (!CLOUD) return send(res, 404, {error: "disabled"});
+    const r = await installs.route(req, res, path, {send, readJson});
+    if (r !== false) return;
+  }
   if (path === "/api/jobs" && req.method === "POST") {
     try { return send(res, 200, publicJob(startJob(await readJson(req)))); }
     catch (e) { return send(res, 400, {error: e.message}); }
@@ -462,5 +493,5 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, HOST, () => console.log(`DX Installer Wizard ${VERSION} on ${HOST || ""}:${PORT} (AWS ${AWS_ENABLED ? "enabled" : "disabled"}, Azure ${AZURE_ENABLED ? (AZURE_CLI_LOGIN ? "enabled, with the server's az login" : "enabled") : "disabled"}, OVHcloud ${OVH_ENABLED ? (OVH_CONF_LOGIN ? "enabled, with the server's ovh.conf" : "enabled") : "disabled"}, Google Cloud ${GCP_ENABLED ? (GCP_CLI_LOGIN ? "enabled, with the server's gcloud login" : "enabled") : "disabled"})`));
 for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => {
   for (const j of jobs.values()) if (j.status === "running" && j.pid) try { process.kill(-j.pid, "SIGTERM"); } catch { /* gone */ }
-  server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref();
+  installs.shutdown().finally(() => { server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); });
 });

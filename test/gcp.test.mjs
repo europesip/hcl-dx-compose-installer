@@ -29,7 +29,7 @@ test("estimates: the defaults exist, the VM is cheaper than GKE and the totals a
 
 test("scripts: valid bash, SPDX header, executable, name, project and sign-in checked first", () => {
   const names = readdirSync(DIR).filter(f => f.endsWith(".sh")).sort();
-  assert.deepEqual(names, ["gke-create.sh", "gke-destroy.sh", "lib.sh", "vm-create.sh", "vm-destroy.sh", "vm-userdata.sh"]);
+  assert.deepEqual(names, ["envs-list.sh", "gke-create.sh", "gke-destroy.sh", "lib.sh", "vm-create.sh", "vm-destroy.sh", "vm-userdata.sh"]);
   for (const n of names) {
     const text = read(n);
     execFileSync("bash", ["-n", DIR + n]);

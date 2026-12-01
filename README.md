@@ -15,7 +15,7 @@ A guided web installer for proofs of concept and test environments, by <a href="
 
 - 🧭 **Guides you, one screen at a time**, in English or Spanish (it starts in your browser's language).
 - ☸️ **Gets your environment ready.** It checks your cluster, or creates one for you: on your PC (WSL2), on a Linux
-  machine, on AWS (EC2 + k3s, EKS, ROSA), on Azure (VM + k3s, AKS), on OVHcloud (instance + k3s, MKS) or on Google Cloud (VM + k3s, GKE), with a cost estimate and one-click deletion.
+  machine, on AWS (EC2 + k3s, EKS, ROSA), on Azure (VM + k3s, AKS), on OVHcloud (instance + k3s, MKS) or on Google Cloud (VM + k3s, GKE), with a cost estimate and one-click deletion; optionally it [installs DX on it right away](docs/auto-install.md), with your own host name and a Let's Encrypt certificate.
 - 🚀 **Installs what you choose:** Everything, Custom, or the **Webinar · Hands-on labs** preset, in clear stages:
   0 Prerequisites · 1 Base DX · 2 LDAP · 3 External database · 4 AI Assistant · 5 Search.
 - 📦 **Hands you a ready-to-run installation:** scripts filled in with your values, a RUNBOOK and, for the webinar,
