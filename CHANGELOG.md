@@ -7,6 +7,15 @@ To go back to an earlier release, run its image (`ghcr.io/europesip/hcl-dx-compo
 with `image.tag` set to that version if you pinned it). The new options are off by default: without them, the generated
 installation is the same as in 2.0.x.
 
+## 2.18.3 · 2026-12-01
+
+### Fixed
+
+- **Basic preset with `IMAGE_PULL_SECRET` and no other registry** (#94): `install.sh` tried a `helm registry login hclcr.io`
+  with the placeholders of the HCL e-mail and CLI secret, and pulled the chart with an undefined `$RC`. The chart now
+  comes from hclcr.io with the credentials of that Secret, as with `altRegistry`. Found installing a test portal on a
+  Google Cloud VM.
+
 ## 2.18.2 · 2026-11-29
 
 ### Added
