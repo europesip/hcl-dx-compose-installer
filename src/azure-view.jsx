@@ -15,6 +15,7 @@ import {setLiveCloudSecrets, takePendingCloudSecrets} from "./config-file.js";
 import {cloudStart, cloudPatch, NAME_RE, GUID_RE} from "./defaults.js";
 import {SaveAsDefault} from "./config-view.jsx";
 import {CloudStatus, ensureCloud, AzurePrereqCard} from "./desktop-view.jsx";
+import {AutoInstallOptions, IpNotice, FindEnvs, useAuto, loadAuto, autoStarted, autoReady, autoHost, rememberEnv, envDeleted} from "./auto-install.jsx";
 
 const load = () => { try { return JSON.parse(localStorage.getItem("dxi-azure") || "{}"); } catch { return {}; } };
 const save = v => { try { localStorage.setItem("dxi-azure", JSON.stringify(v)); } catch { /* */ } };
@@ -40,6 +41,7 @@ export function EnvAzure({t, lang, form, set, go, back, info, defaults, saveAsDe
   const [showLog, setShowLog] = useState(false);
   const [manage, setManage] = useState(false), [delName, setDelName] = useState(""), [delKind, setDelKind] = useState("azure-vm");
   const es = useRef(null);
+  const [auto] = useAuto();   // the automatic DX installation (#96)
   // in the desktop app the cloud functions start on demand, when Check is clicked (#82): the form is shown before
   const lazy = !!(info && info.desktop && info.azure === false);
   const noServer = !lazy && (info === false || (info && info.azure === false));
@@ -50,7 +52,8 @@ export function EnvAzure({t, lang, form, set, go, back, info, defaults, saveAsDe
   useEffect(() => { if (live) api("/api/myip").then(r => r.ip && setP(x => x.allowedCidr ? x : {...x, allowedCidr: r.ip + "/32"})).catch(() => {}); }, [live]);
   useEffect(() => { save({resourceGroup: rg, name: p.name, env, jobId: job?.id}); }, [rg, p.name, env, job?.id]);
   useEffect(() => {   // after a reload, follow a job that is still running
-    if (saved.jobId && live) api(`/api/jobs/${saved.jobId}`).then(j => { setJob(j); if (j.status === "running") follow(j.id); }).catch(() => {});
+    if (saved.jobId && live) api(`/api/jobs/${saved.jobId}`).then(j => { setJob(j); if (j.status === "running") follow(j.id);
+      else if (j.status === "done" && j.action === "create" && j.result && !saved.env) applyEnv(j); }).catch(() => {});   // finished while the wizard went on (#96)
     return () => es.current?.close();
   }, []);
 
@@ -61,19 +64,21 @@ export function EnvAzure({t, lang, form, set, go, back, info, defaults, saveAsDe
     setJob(j => ({...j, steps: [], lines: []}));
     src.addEventListener("step", e => setJob(j => ({...j, steps: [...(j.steps || []), JSON.parse(e.data)]})));
     src.addEventListener("line", e => setJob(j => ({...j, lines: [...(j.lines || []).slice(-800), JSON.parse(e.data)]})));
+    src.addEventListener("ip", e => setJob(j => ({...j, ip: JSON.parse(e.data)})));
     src.addEventListener("end", e => {
       const fin = JSON.parse(e.data); src.close();
       setJob(j => ({...j, ...fin}));
       if (fin.status === "done" && fin.action === "create" && fin.result) applyEnv(fin);
-      if (fin.status === "done" && fin.action === "destroy") setEnv(v => v && v.name === fin.name ? null : v);
+      if (fin.status === "done" && fin.action === "destroy") { setEnv(v => v && v.name === fin.name ? null : v); envDeleted("azure", fin.name); }
     });
     src.onerror = () => { /* the browser retries by itself */ };
   }
   function applyEnv(fin){
     const r = fin.result;
     setEnv({...r, jobId: fin.id, files: fin.files});
-    set({envSource: "azure", azureKind: r.type === "aks" ? "aks" : "vm", platform: r.platform, DX_HOST: r.dxHost, INGRESS_KIND: "traefik",
+    set({envSource: "azure", azureKind: r.type === "aks" ? "aks" : "vm", platform: r.platform, DX_HOST: autoHost(loadAuto(), r.dxHost), INGRESS_KIND: "traefik",
          SC_RWO: r.scRwo, SC_RWX: r.scRwx, envConfirmed: true});
+    rememberEnv({cloud: "azure", kind: r.type, name: r.name, region: r.region, resourceGroup: r.resourceGroup});
   }
   // the subscription that was checked is the one the jobs use
   const jobCreds = () => ({...creds, subscriptionId: creds.subscriptionId || who?.subscriptionId || ""});
@@ -88,6 +93,11 @@ export function EnvAzure({t, lang, form, set, go, back, info, defaults, saveAsDe
     try {
       const j = await api("/api/jobs", {method: "POST", body: {kind: k, action, params, creds: jobCreds()}});
       setJob(j); setShowLog(false); follow(j.id);
+      if (action === "create" && loadAuto().on) {   // the rest of the wizard can go on while it is created (#96)
+        autoStarted("azure", j, k);
+        set({envSource: "azure", azureKind: k === "aks" ? "aks" : "vm", platform: "kubernetes", INGRESS_KIND: "traefik", SC_RWO: "dx-deploy-rwo", SC_RWX: "dx-deploy-rwx",
+             ...(loadAuto().hostMode === "own" && k !== "rosa" ? {DX_HOST: loadAuto().host} : {}), envConfirmed: true});
+      }
     } catch (e) { setJob({status: "failed", action, error: e.message, steps: [], lines: []}); }
   }
   const cancel = () => job?.id && api(`/api/jobs/${job.id}/cancel`, {method: "POST"}).catch(() => {});
@@ -98,7 +108,7 @@ export function EnvAzure({t, lang, form, set, go, back, info, defaults, saveAsDe
   const credsOk = !!who;
   const spOk = creds.mode === "cli" || (GUID.test(creds.tenantId) && GUID.test(creds.clientId) && creds.clientSecret.length >= 8 && (!creds.subscriptionId || GUID.test(creds.subscriptionId)));
   const canCheck = spOk && RG_RE.test(rg) && !checking;
-  const canCreate = credsOk && NAME_RE.test(p.name) && accept && !running;
+  const canCreate = credsOk && NAME_RE.test(p.name) && accept && !running && autoReady(auto);
   const kinds = [["azure-vm", t.kAzVm, t.kAzVmT, <IconServer key="1" />], ["aks", t.kAks, t.kAksT, <IconCloud key="2" />]];
   const setC = patch => { setCreds({...creds, ...patch}); setWho(null); };
 
@@ -189,6 +199,7 @@ export function EnvAzure({t, lang, form, set, go, back, info, defaults, saveAsDe
               const cap = [ty[0] * n, ty[1] * n], need = FULL.free, ok = cap[0] >= need[0] && cap[1] >= need[1];
               return <Callout tone={ok ? "info" : "warn"}>{(ok ? t.awsCapOk : t.awsCapLow)(`${cap[0]} vCPU · ${cap[1]} GiB`, fmt(need, lang))}</Callout>;
             })()}
+            <AutoInstallOptions lang={lang} kind={kind} />
             <Check checked={accept} onChange={setAccept}>{t.azAcceptCost}</Check>
             <Button onClick={() => start("create")} disabled={!canCreate} className="w-full">{running && job?.action === "create" ? <><Spinner />{t.creating}</> : t.create}</Button>
           </Card>
@@ -198,6 +209,7 @@ export function EnvAzure({t, lang, form, set, go, back, info, defaults, saveAsDe
       {job && (job.status !== "done" || job.action === "destroy") && (
         <JobPanel t={t} job={job} kind={job.kind || kind} showLog={showLog} setShowLog={setShowLog} cancel={cancel} />
       )}
+      <IpNotice lang={lang} job={job} />
 
       {!noServer && !running && (
         <div className="mt-6">
@@ -210,12 +222,13 @@ export function EnvAzure({t, lang, form, set, go, back, info, defaults, saveAsDe
                 <Field label={t.envName}><Input mono value={delName} onChange={e => setDelName(e.target.value.toLowerCase())} placeholder="dx-compose-poc" /></Field>
                 <Button variant="danger" disabled={!credsOk || !NAME_RE.test(delName)} onClick={() => askDelete(delKind, delName)}><IconTrash className="h-4 w-4" />{t.deleteExisting}</Button>
               </div>
+              <FindEnvs lang={lang} cloud="azure" kind="azure-vm" creds={creds} params={{resourceGroup: rg}} canList={credsOk} onDelete={askDelete} />
             </Card>
           )}
         </div>
       )}
 
-      <Nav t={t} back={back} next={() => go("deploy")} nextDisabled={!env || running} />
+      <Nav t={t} back={back} next={() => go("deploy")} nextDisabled={running ? !(auto.on && job?.action === "create" && auto.envJob === job?.id) : !env} />
     </div>
   );
 }

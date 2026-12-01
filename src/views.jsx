@@ -19,6 +19,7 @@ import {DIR_DEFAULTS, LOGIN_ATTRS, TEST_IMAGE} from "./directory.js";
 import {DesktopFolderActions} from "./desktop-view.jsx";
 import {SaveAsDefault} from "./config-view.jsx";
 import {defaultsFromForm} from "./defaults.js";
+import {AutoInstallPanel, useAuto} from "./auto-install.jsx";
 
 const C = t => ({copyLabel: t.copy, copiedLabel: t.copied});
 const Bullet = ({children}) => <li className="flex gap-2.5"><IconCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-blue" /><span>{children}</span></li>;
@@ -669,8 +670,9 @@ export function Details({t, lang, form, set, go, back, defaults, saveAsDefault})
 }
 
 // ---------------------------------------------------------------------------------------------
-export function Download({t, lang, form, back, restart, desktop}){
+export function Download({t, lang, form, set, back, restart, desktop}){
   const gen = useMemo(() => generate(form, lang), [form, lang]);
+  const [auto] = useAuto();   // the automatic installation on the environment the page created (#96)
   const [mask, setMask] = useState(true);
   const [open, setOpen] = useState({});
   const {err, warn} = gen.check;
@@ -728,6 +730,7 @@ export function Download({t, lang, form, back, restart, desktop}){
   return (
     <div>
       <Title sub={t.dlSub}>{t.dlTitle}</Title>
+      {auto.on && auto.envJob && ["aws", "azure", "ovh", "gcp"].includes(form.envSource) && <AutoInstallPanel lang={lang} form={form} set={set} gen={gen} />}
       {err.length > 0 && <Callout tone="error" title={t.errors} className="mb-5"><ul className="list-disc space-y-1 pl-5">{err.map(e => <li key={e}>{e}</li>)}</ul></Callout>}
       {prepErr && <Callout tone="error" title={t.prepFailed} className="mb-5">{prepErr}</Callout>}
       {(warn.length > 0 || gen.pgMissing || form.lab3b) && <Callout tone="warn" title={t.warnings} className="mb-5"><ul className="list-disc space-y-1 pl-5">

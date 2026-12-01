@@ -7,6 +7,26 @@ To go back to an earlier release, run its image (`ghcr.io/europesip/hcl-dx-compo
 with `image.tag` set to that version if you pinned it). The new options are off by default: without them, the generated
 installation is the same as in 2.0.x.
 
+## 2.19.0 · 2026-12-01
+
+### Added
+
+- **Automatic DX installation after a cloud environment** (#96, optional and off by default):
+  [docs/auto-install.md](docs/auto-install.md). In the AWS, Azure, OVHcloud and Google Cloud screens, *Install DX
+  automatically when the environment is ready*, with the reasons to prefer two steps. You keep answering the wizard
+  while the environment is created; at the last step the installer server waits for the environment, runs
+  `install.sh --yes` against it and the page shows every step with its state, time and log. A failed step can be
+  retried from that step; the folder with the answers is deleted when it ends.
+- **Host name for it**: the automatic nip.io name, or your own name, with the DNS record made by hand (the page shows
+  the public IP as soon as the environment has it and the installation waits until the name resolves, with Continue /
+  Cancel) or created in **Amazon Route 53** (any cloud), and an optional **Let's Encrypt** certificate (cert-manager,
+  HTTP-01).
+- **Find my environments**: the cloud screens list the environments of the account, project or resource group by their
+  `dx-installer` label (read-only), plus the ones created from this app, each with its Delete button, days later. The
+  Route 53 record the installer made is deleted with its environment.
+- Server: `ROUTE53_SERVER_CREDENTIALS=true` uses the AWS credentials of the server for Route 53;
+  `DNS_WAIT_MINUTES` (30). The create scripts print the public IP as soon as they have it (`::ip::`).
+
 ## 2.18.3 · 2026-12-01
 
 ### Fixed

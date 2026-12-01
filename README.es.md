@@ -15,7 +15,7 @@ Un instalador web guiado para pruebas de concepto y entornos de pruebas, de <a h
 
 - 🧭 **Te guía pantalla a pantalla**, en español o en inglés (empieza en el idioma de tu navegador).
 - ☸️ **Prepara tu entorno.** Comprueba tu clúster, o te crea uno: en tu PC (WSL2), en una máquina Linux, en AWS
-  (EC2 + k3s, EKS, ROSA) en Azure (VM + k3s, AKS), en OVHcloud (instancia + k3s, MKS) o en Google Cloud (VM + k3s, GKE), con estimación de coste y borrado con un clic.
+  (EC2 + k3s, EKS, ROSA) en Azure (VM + k3s, AKS), en OVHcloud (instancia + k3s, MKS) o en Google Cloud (VM + k3s, GKE), con estimación de coste y borrado con un clic; opcionalmente [instala DX en él a continuación](docs/auto-install.es.md), con tu propio nombre de host y un certificado de Let's Encrypt.
 - 🚀 **Instala lo que elijas:** Todo, Personalizado o el despliegue **Webinar · Laboratorios prácticos**, en etapas claras:
   0 Pre-requisitos · 1 Base DX · 2 LDAP · 3 Base de datos externa · 4 Asistente de IA · 5 Búsqueda.
 - 📦 **Te entrega una instalación lista para ejecutar:** scripts rellenos con tus valores, un RUNBOOK y, para el webinar,

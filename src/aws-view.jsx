@@ -12,6 +12,7 @@ import {setLiveCloudSecrets, takePendingCloudSecrets} from "./config-file.js";
 import {cloudStart, cloudPatch} from "./defaults.js";
 import {SaveAsDefault} from "./config-view.jsx";
 import {CloudStatus, ensureCloud} from "./desktop-view.jsx";
+import {AutoInstallOptions, IpNotice, FindEnvs, useAuto, loadAuto, autoStarted, autoReady, autoHost, rememberEnv, envDeleted} from "./auto-install.jsx";
 
 const STEPS = {create: {ec2: 7, eks: 8, rosa: 9, "azure-vm": 7, aks: 7, "ovh-instance": 7, mks: 8, "gcp-vm": 7, gke: 7}, destroy: {ec2: 4, eks: 5, rosa: 4, "azure-vm": 4, aks: 3, "ovh-instance": 4, mks: 5, "gcp-vm": 4, gke: 5}};
 const load = () => { try { return JSON.parse(localStorage.getItem("dxi-aws") || "{}"); } catch { return {}; } };
@@ -32,6 +33,7 @@ export function EnvAws({t, lang, form, set, go, back, info, defaults, saveAsDefa
   const [showLog, setShowLog] = useState(false);
   const [manage, setManage] = useState(false), [delName, setDelName] = useState(""), [delKind, setDelKind] = useState("ec2");
   const es = useRef(null);
+  const [auto] = useAuto();   // the automatic DX installation (#96)
   // in the desktop app the cloud functions start on demand, when Check is clicked (#82): the form is shown before
   const lazy = !!(info && info.desktop && info.aws === false);
   const noServer = !lazy && (info === false || (info && info.aws === false));
@@ -41,7 +43,8 @@ export function EnvAws({t, lang, form, set, go, back, info, defaults, saveAsDefa
   useEffect(() => { if (live) api("/api/myip").then(r => r.ip && setP(x => x.allowedCidr ? x : {...x, allowedCidr: r.ip + "/32"})).catch(() => {}); }, [live]);
   useEffect(() => { save({region, name: p.name, env, jobId: job?.id}); }, [region, p.name, env, job?.id]);
   useEffect(() => {   // after a reload, follow a job that is still running
-    if (saved.jobId && live) api(`/api/jobs/${saved.jobId}`).then(j => { setJob(j); if (j.status === "running") follow(j.id); }).catch(() => {});
+    if (saved.jobId && live) api(`/api/jobs/${saved.jobId}`).then(j => { setJob(j); if (j.status === "running") follow(j.id);
+      else if (j.status === "done" && j.action === "create" && j.result && !saved.env) applyEnv(j); }).catch(() => {});   // finished while the wizard went on (#96)
     return () => es.current?.close();
   }, []);
 
@@ -53,19 +56,21 @@ export function EnvAws({t, lang, form, set, go, back, info, defaults, saveAsDefa
     src.addEventListener("device", e => setJob(j => ({...j, device: JSON.parse(e.data)})));
     src.addEventListener("step", e => setJob(j => ({...j, steps: [...(j.steps || []), JSON.parse(e.data)]})));
     src.addEventListener("line", e => setJob(j => ({...j, lines: [...(j.lines || []).slice(-800), JSON.parse(e.data)]})));
+    src.addEventListener("ip", e => setJob(j => ({...j, ip: JSON.parse(e.data)})));
     src.addEventListener("end", e => {
       const fin = JSON.parse(e.data); src.close();
       setJob(j => ({...j, ...fin}));
       if (fin.status === "done" && fin.action === "create" && fin.result) applyEnv(fin);
-      if (fin.status === "done" && fin.action === "destroy") setEnv(v => v && v.name === fin.name ? null : v);
+      if (fin.status === "done" && fin.action === "destroy") { setEnv(v => v && v.name === fin.name ? null : v); envDeleted("aws", fin.name); }
     });
     src.onerror = () => { /* the browser retries by itself */ };
   }
   function applyEnv(fin){
     const r = fin.result;
     setEnv({...r, jobId: fin.id, files: fin.files});
-    set({envSource: "aws", awsKind: r.type, platform: r.platform, DX_HOST: r.dxHost, INGRESS_KIND: r.ingress === "nginx" ? "nginx" : "traefik",
+    set({envSource: "aws", awsKind: r.type, platform: r.platform, DX_HOST: autoHost(loadAuto(), r.dxHost), INGRESS_KIND: r.ingress === "nginx" ? "nginx" : "traefik",
          SC_RWO: r.scRwo, SC_RWX: r.scRwx, envConfirmed: true});
+    rememberEnv({cloud: "aws", kind: r.type, name: r.name, region: r.region, resourceGroup: r.resourceGroup});
   }
 
   async function check(){
@@ -78,6 +83,11 @@ export function EnvAws({t, lang, form, set, go, back, info, defaults, saveAsDefa
     try {
       const j = await api("/api/jobs", {method: "POST", body: {kind: k, action, params, creds}});
       setJob(j); setShowLog(false); follow(j.id);
+      if (action === "create" && loadAuto().on) {   // the rest of the wizard can go on while it is created (#96)
+        autoStarted("aws", j, k);
+        set({envSource: "aws", awsKind: k, platform: k === "rosa" ? "openshift" : "kubernetes", INGRESS_KIND: k === "rosa" ? "other" : "traefik", SC_RWO: "dx-deploy-rwo", SC_RWX: "dx-deploy-rwx",
+             ...(loadAuto().hostMode === "own" && k !== "rosa" ? {DX_HOST: loadAuto().host} : {}), envConfirmed: true});
+      }
     } catch (e) { setJob({status: "failed", action, error: e.message, steps: [], lines: []}); }
   }
   const cancel = () => job?.id && api(`/api/jobs/${job.id}/cancel`, {method: "POST"}).catch(() => {});
@@ -88,7 +98,7 @@ export function EnvAws({t, lang, form, set, go, back, info, defaults, saveAsDefa
   const credsOk = !!who;
   const nameOk = /^[a-z][a-z0-9-]{1,30}[a-z0-9]$/.test(p.name);
   const rhOk = creds.rhAuth === "device" || (creds.rhAuth === "sa" ? creds.rhClientId.length >= 8 && creds.rhClientSecret.length >= 8 : creds.rhcsToken.length > 20);
-  const canCreate = credsOk && nameOk && accept && !running && (kind !== "rosa" || rhOk) && (kind !== "ec2" || p.vpcMode !== "default" || who.defaultVpc);
+  const canCreate = credsOk && nameOk && accept && !running && (kind !== "rosa" || rhOk) && (kind !== "ec2" || p.vpcMode !== "default" || who.defaultVpc) && autoReady(auto);
   const kinds = [["ec2", t.kEc2, t.kEc2T, <IconServer key="1" />], ["eks", t.kEks, t.kEksT, <IconCloud key="2" />], ["rosa", t.kRosa, t.kRosaT, <IconLayers key="3" />]];
 
   const credsCard = (
@@ -178,6 +188,7 @@ export function EnvAws({t, lang, form, set, go, back, info, defaults, saveAsDefa
               const cap = [ty[0] * n, ty[1] * n], need = FULL.free, ok = cap[0] >= need[0] && cap[1] >= need[1];
               return <Callout tone={ok ? "info" : "warn"}>{(ok ? t.awsCapOk : t.awsCapLow)(`${cap[0]} vCPU · ${cap[1]} GiB`, fmt(need, lang))}</Callout>;
             })()}
+            <AutoInstallOptions lang={lang} kind={kind} awsCreds={creds} />
             <Check checked={accept} onChange={setAccept}>{t.acceptCost}</Check>
             <Button onClick={() => start("create")} disabled={!canCreate} className="w-full">{running && job?.action === "create" ? <><Spinner />{t.creating}</> : t.create}</Button>
           </Card>
@@ -187,6 +198,7 @@ export function EnvAws({t, lang, form, set, go, back, info, defaults, saveAsDefa
       {job && (job.status !== "done" || job.action === "destroy") && (
         <JobPanel t={t} job={job} kind={job.kind || kind} showLog={showLog} setShowLog={setShowLog} cancel={cancel} />
       )}
+      <IpNotice lang={lang} job={job} />
 
       {!noServer && !running && (
         <div className="mt-6">
@@ -199,13 +211,14 @@ export function EnvAws({t, lang, form, set, go, back, info, defaults, saveAsDefa
                 <Field label={t.envName}><Input mono value={delName} onChange={e => setDelName(e.target.value.toLowerCase())} placeholder="dx-compose-poc" /></Field>
                 <Button variant="danger" disabled={!credsOk || !/^[a-z][a-z0-9-]{1,30}[a-z0-9]$/.test(delName)} onClick={() => askDelete(delKind, delName)}><IconTrash className="h-4 w-4" />{t.deleteExisting}</Button>
               </div>
+              <FindEnvs lang={lang} cloud="aws" kind="ec2" creds={creds} params={{region}} canList={credsOk} onDelete={askDelete} />
               {delKind === "rosa" && <div className="mt-4"><RedHatAuth t={t} lang={lang} creds={creds} setCreds={setCreds} /></div>}
             </Card>
           )}
         </div>
       )}
 
-      <Nav t={t} back={back} next={() => go("deploy")} nextDisabled={!env || running} />
+      <Nav t={t} back={back} next={() => go("deploy")} nextDisabled={running ? !(auto.on && job?.action === "create" && auto.envJob === job?.id) : !env} />
     </div>
   );
 }

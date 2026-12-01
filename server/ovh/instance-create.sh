@@ -79,6 +79,7 @@ PORTS=$(o -q "[p['id'] for p in x['ports']]" --os network GET "/v2.0/ports?devic
 [ -n "$PORTS" ] || die "cannot find the network port of the instance"
 for p in $PORTS; do o --os network PUT "/v2.0/ports/$p" "{\"port\":{\"security_groups\":[\"$SG\"]}}" >/dev/null; done
 log "instance $RES, public IP $IP, security group $RES"
+echo "::ip:: $IP"   # the page shows it at once (DNS record for the automatic DX installation, #96)
 os_user_end
 
 step "Installing k3s, Helm and Longhorn on the instance (~6 min)"

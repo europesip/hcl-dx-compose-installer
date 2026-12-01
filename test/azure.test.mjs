@@ -23,7 +23,7 @@ test("estimates: the defaults exist, the VM is cheaper than AKS and the totals a
 
 test("scripts: valid bash, SPDX header, executable, tag and resource group everywhere", () => {
   const names = readdirSync(DIR).filter(f => f.endsWith(".sh")).sort();
-  assert.deepEqual(names, ["aks-create.sh", "aks-destroy.sh", "lib.sh", "vm-create.sh", "vm-destroy.sh", "vm-userdata.sh"]);
+  assert.deepEqual(names, ["aks-create.sh", "aks-destroy.sh", "envs-list.sh", "lib.sh", "vm-create.sh", "vm-destroy.sh", "vm-userdata.sh"]);
   for (const n of names) {
     const text = readFileSync(DIR + n, "utf8");
     execFileSync("bash", ["-n", DIR + n]);

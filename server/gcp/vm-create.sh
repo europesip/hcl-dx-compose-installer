@@ -49,6 +49,7 @@ gm compute addresses create "$RES" --region "$REGION" --network-tier PREMIUM --d
 gm compute addresses update "$RES" --region "$REGION" --update-labels "$LABEL=$NAME" 2>/dev/null || true
 IP=$(g compute addresses describe "$RES" --region "$REGION" --format='value(address)')
 log "firewall rules $RES-ssh-api (from $ALLOWED_CIDR) and $RES-web · external IP $IP"
+echo "::ip:: $IP"   # the page shows it at once (DNS record for the automatic DX installation, #96)
 
 step "SSH key pair"
 KEY="$OUT/$NAME.pem"

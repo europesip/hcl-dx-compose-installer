@@ -55,6 +55,7 @@ IP=$(tsv network public-ip show -g "$RESOURCE_GROUP" -n "$NAME-ip" --query ipAdd
 az_ network nic create -g "$RESOURCE_GROUP" -l "$LOCATION" -n "$NAME-nic" --vnet-name "$NAME-vnet" --subnet default \
   --public-ip-address "$NAME-ip" --tags "${TAGS[@]}" -o none
 log "virtual network $NAME-vnet ($VNET_CIDR) · NSG $NAME-nsg (SSH and API from $ALLOWED_CIDR) · public IP $IP"
+echo "::ip:: $IP"   # the page shows it at once (DNS record for the automatic DX installation, #96)
 
 step "SSH key pair"
 KEY="$OUT/$NAME.pem"

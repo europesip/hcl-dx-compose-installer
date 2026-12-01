@@ -7,6 +7,26 @@ Para volver a una versión anterior, ejecuta su imagen (`ghcr.io/europesip/hcl-d
 con `image.tag` en esa versión si la fijaste). Las opciones nuevas vienen desactivadas: sin ellas, la instalación generada
 es la misma que en la 2.0.x.
 
+## 2.19.0 · 2026-12-01
+
+### Añadido
+
+- **Instalación automática de DX tras crear un entorno en la nube** (#96, opcional y desactivada por defecto):
+  [docs/auto-install.es.md](docs/auto-install.es.md). En las pantallas de AWS, Azure, OVHcloud y Google Cloud,
+  *Instalar DX automáticamente cuando el entorno esté listo*, con los motivos para preferir dos pasos. Sigues
+  contestando el asistente mientras se crea el entorno; en el último paso el servidor del instalador espera al entorno,
+  ejecuta `install.sh --yes` contra él y la página muestra cada paso con su estado, su tiempo y el log. Un paso que
+  falla se puede reintentar desde ese paso; la carpeta con las respuestas se borra al terminar.
+- **Nombre de host**: el nombre automático de nip.io, o tu propio nombre, con el registro DNS creado a mano (la página
+  muestra la IP pública en cuanto el entorno la tiene y la instalación espera a que el nombre resuelva, con Continuar /
+  Cancelar) o creado en **Amazon Route 53** (cualquier nube), y un certificado opcional de **Let's Encrypt**
+  (cert-manager, HTTP-01).
+- **Buscar mis entornos**: las pantallas de la nube listan los entornos de la cuenta, el proyecto o el grupo de
+  recursos por su etiqueta `dx-installer` (solo lectura), más los creados desde esta app, cada uno con su botón Borrar,
+  días después. El registro de Route 53 que creó el instalador se borra con su entorno.
+- Servidor: `ROUTE53_SERVER_CREDENTIALS=true` usa las credenciales de AWS del servidor para Route 53;
+  `DNS_WAIT_MINUTES` (30). Los scripts de creación escriben la IP pública en cuanto la tienen (`::ip::`).
+
 ## 2.18.3 · 2026-12-01
 
 ### Corregido

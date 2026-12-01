@@ -117,6 +117,7 @@ log "instance $IID (AMI $AMI)"
 aws_ ec2 wait instance-running --instance-ids "$IID"
 IP=$(aws_ ec2 describe-instances --instance-ids "$IID" --query 'Reservations[0].Instances[0].PublicIpAddress')
 log "public IP $IP"
+echo "::ip:: $IP"   # the page shows it at once (DNS record for the automatic DX installation, #96)
 
 step "Installing k3s, Helm and Longhorn on the instance (~6 min)"
 SSH=(ssh -i "$KEY" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 -o LogLevel=ERROR "ubuntu@$IP")

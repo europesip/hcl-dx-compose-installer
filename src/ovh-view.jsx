@@ -15,6 +15,7 @@ import {setLiveCloudSecrets, takePendingCloudSecrets} from "./config-file.js";
 import {cloudStart, cloudPatch, NAME_RE, OVH_KEY_RE, OVH_PROJECT_RE} from "./defaults.js";
 import {SaveAsDefault} from "./config-view.jsx";
 import {CloudStatus, ensureCloud} from "./desktop-view.jsx";
+import {AutoInstallOptions, IpNotice, FindEnvs, useAuto, loadAuto, autoStarted, autoReady, autoHost, rememberEnv, envDeleted} from "./auto-install.jsx";
 
 const load = () => { try { return JSON.parse(localStorage.getItem("dxi-ovh") || "{}"); } catch { return {}; } };
 const save = v => { try { localStorage.setItem("dxi-ovh", JSON.stringify(v)); } catch { /* */ } };
@@ -39,6 +40,7 @@ export function EnvOvh({t, lang, form, set, go, back, info, defaults, saveAsDefa
   const [showLog, setShowLog] = useState(false);
   const [manage, setManage] = useState(false), [delName, setDelName] = useState(""), [delKind, setDelKind] = useState("ovh-instance");
   const es = useRef(null);
+  const [auto] = useAuto();   // the automatic DX installation (#96)
   // in the desktop app the cloud functions start on demand, when Check is clicked (#82): the form is shown before
   const lazy = !!(info && info.desktop && info.ovh === false);
   const noServer = !lazy && (info === false || (info && info.ovh === false));
@@ -49,7 +51,8 @@ export function EnvOvh({t, lang, form, set, go, back, info, defaults, saveAsDefa
   useEffect(() => { if (live) api("/api/myip").then(r => r.ip && setP(x => x.allowedCidr ? x : {...x, allowedCidr: r.ip + "/32"})).catch(() => {}); }, [live]);
   useEffect(() => { save({projectId: creds.projectId, region: p.region, name: p.name, env, jobId: job?.id}); }, [creds.projectId, p.region, p.name, env, job?.id]);
   useEffect(() => {   // after a reload, follow a job that is still running
-    if (saved.jobId && live) api(`/api/jobs/${saved.jobId}`).then(j => { setJob(j); if (j.status === "running") follow(j.id); }).catch(() => {});
+    if (saved.jobId && live) api(`/api/jobs/${saved.jobId}`).then(j => { setJob(j); if (j.status === "running") follow(j.id);
+      else if (j.status === "done" && j.action === "create" && j.result && !saved.env) applyEnv(j); }).catch(() => {});   // finished while the wizard went on (#96)
     return () => es.current?.close();
   }, []);
 
@@ -60,19 +63,21 @@ export function EnvOvh({t, lang, form, set, go, back, info, defaults, saveAsDefa
     setJob(j => ({...j, steps: [], lines: []}));
     src.addEventListener("step", e => setJob(j => ({...j, steps: [...(j.steps || []), JSON.parse(e.data)]})));
     src.addEventListener("line", e => setJob(j => ({...j, lines: [...(j.lines || []).slice(-800), JSON.parse(e.data)]})));
+    src.addEventListener("ip", e => setJob(j => ({...j, ip: JSON.parse(e.data)})));
     src.addEventListener("end", e => {
       const fin = JSON.parse(e.data); src.close();
       setJob(j => ({...j, ...fin}));
       if (fin.status === "done" && fin.action === "create" && fin.result) applyEnv(fin);
-      if (fin.status === "done" && fin.action === "destroy") setEnv(v => v && v.name === fin.name ? null : v);
+      if (fin.status === "done" && fin.action === "destroy") { setEnv(v => v && v.name === fin.name ? null : v); envDeleted("ovh", fin.name); }
     });
     src.onerror = () => { /* the browser retries by itself */ };
   }
   function applyEnv(fin){
     const r = fin.result;
     setEnv({...r, jobId: fin.id, files: fin.files});
-    set({envSource: "ovh", ovhKind: r.type === "mks" ? "mks" : "instance", platform: r.platform, DX_HOST: r.dxHost, INGRESS_KIND: "traefik",
+    set({envSource: "ovh", ovhKind: r.type === "mks" ? "mks" : "instance", platform: r.platform, DX_HOST: autoHost(loadAuto(), r.dxHost), INGRESS_KIND: "traefik",
          SC_RWO: r.scRwo, SC_RWX: r.scRwx, envConfirmed: true});
+    rememberEnv({cloud: "ovh", kind: r.type, name: r.name, region: r.region, resourceGroup: r.resourceGroup});
   }
 
   async function check(){
@@ -85,6 +90,11 @@ export function EnvOvh({t, lang, form, set, go, back, info, defaults, saveAsDefa
     try {
       const j = await api("/api/jobs", {method: "POST", body: {kind: k, action, params, creds}});
       setJob(j); setShowLog(false); follow(j.id);
+      if (action === "create" && loadAuto().on) {   // the rest of the wizard can go on while it is created (#96)
+        autoStarted("ovh", j, k);
+        set({envSource: "ovh", ovhKind: k === "mks" ? "mks" : "instance", platform: "kubernetes", INGRESS_KIND: "traefik", SC_RWO: "dx-deploy-rwo", SC_RWX: "dx-deploy-rwx",
+             ...(loadAuto().hostMode === "own" && k !== "rosa" ? {DX_HOST: loadAuto().host} : {}), envConfirmed: true});
+      }
     } catch (e) { setJob({status: "failed", action, error: e.message, steps: [], lines: []}); }
   }
   const cancel = () => job?.id && api(`/api/jobs/${job.id}/cancel`, {method: "POST"}).catch(() => {});
@@ -98,7 +108,7 @@ export function EnvOvh({t, lang, form, set, go, back, info, defaults, saveAsDefa
   // the regions of the project (after Check) that also have MKS when MKS is chosen; the known European ones before
   const regions = who ? Object.keys(OVH_REGIONS).filter(r => who.regions.includes(r) && (kind !== "mks" || who.mksRegions.includes(r))) : Object.keys(OVH_REGIONS);
   const regionOk = regions.includes(p.region);
-  const canCreate = credsOk && regionOk && NAME_RE.test(p.name) && accept && !running;
+  const canCreate = credsOk && regionOk && NAME_RE.test(p.name) && accept && !running && autoReady(auto);
   const kinds = [["ovh-instance", t.kOvhInst, t.kOvhInstT, <IconServer key="1" />], ["mks", t.kMks, t.kMksT, <IconCloud key="2" />]];
   const setC = patch => { setCreds({...creds, ...patch}); setWho(null); };
 
@@ -195,6 +205,7 @@ export function EnvOvh({t, lang, form, set, go, back, info, defaults, saveAsDefa
               const cap = [ty[0] * n, ty[1] * n], need = FULL.free, ok = cap[0] >= need[0] && cap[1] >= need[1];
               return <Callout tone={ok ? "info" : "warn"}>{(ok ? t.awsCapOk : t.awsCapLow)(`${cap[0]} vCPU · ${cap[1]} GB`, fmt(need, lang))}</Callout>;
             })()}
+            <AutoInstallOptions lang={lang} kind={kind} />
             <Check checked={accept} onChange={setAccept}>{t.ovhAcceptCost}</Check>
             <Button onClick={() => start("create")} disabled={!canCreate} className="w-full">{running && job?.action === "create" ? <><Spinner />{t.creating}</> : t.create}</Button>
           </Card>
@@ -204,6 +215,7 @@ export function EnvOvh({t, lang, form, set, go, back, info, defaults, saveAsDefa
       {job && (job.status !== "done" || job.action === "destroy") && (
         <JobPanel t={t} job={job} kind={job.kind || kind} showLog={showLog} setShowLog={setShowLog} cancel={cancel} />
       )}
+      <IpNotice lang={lang} job={job} />
 
       {!noServer && !running && (
         <div className="mt-6">
@@ -216,12 +228,13 @@ export function EnvOvh({t, lang, form, set, go, back, info, defaults, saveAsDefa
                 <Field label={t.envName}><Input mono value={delName} onChange={e => setDelName(e.target.value.toLowerCase())} placeholder="dx-compose-poc" /></Field>
                 <Button variant="danger" disabled={!credsOk || !NAME_RE.test(delName)} onClick={() => askDelete(delKind, delName)}><IconTrash className="h-4 w-4" />{t.deleteExisting}</Button>
               </div>
+              <FindEnvs lang={lang} cloud="ovh" kind="ovh-instance" creds={creds} params={{region: p.region}} canList={credsOk} onDelete={askDelete} />
             </Card>
           )}
         </div>
       )}
 
-      <Nav t={t} back={back} next={() => go("deploy")} nextDisabled={!env || running} />
+      <Nav t={t} back={back} next={() => go("deploy")} nextDisabled={running ? !(auto.on && job?.action === "create" && auto.envJob === job?.id) : !env} />
     </div>
   );
 }
