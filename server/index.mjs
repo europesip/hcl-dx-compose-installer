@@ -47,9 +47,6 @@ const GCP_ENABLED = process.env.GCP_ENABLED !== "false";
 const GCP_CLI_LOGIN = GCP_ENABLED && process.env.GCP_CLI_LOGIN === "true";
 const GCP_CLI_DIR = process.env.CLOUDSDK_CONFIG || join(process.env.HOME || "/tmp", ".config", "gcloud");
 const CLOUD = AWS_ENABLED || AZURE_ENABLED || OVH_ENABLED || GCP_ENABLED;   // without any of them, the server makes no outbound connection
-// Route 53 records of the automatic installation (#96) with the AWS credentials of the machine that runs the server
-// (its environment or profile), instead of keys typed in the page. Off by default: anyone who can open the page could use them.
-const ROUTE53_SERVER = AWS_ENABLED && process.env.ROUTE53_SERVER_CREDENTIALS === "true";
 const AUTH_USER = process.env.AUTH_USER || "", AUTH_PASSWORD = process.env.AUTH_PASSWORD || "";
 await mkdir(WORK, {recursive: true});
 
@@ -292,23 +289,13 @@ function tokenOk(t){
 }
 // the automatic DX installation after a cloud environment (#96, server/install.mjs)
 const baseEnv = () => ({PATH: process.env.PATH, HOME: join(WORK, "home"), USER: "installer", LANG: "C.UTF-8", ...NSS});
-function awsCreds(c){   // AWS keys for the Route 53 record (only in the process environment of that script)
-  if (!AWS_ENABLED) throw new Error("the AWS functions are disabled in this installer");
-  if (c.mode === "server") {
-    if (!ROUTE53_SERVER) throw new Error("this installer does not allow its own AWS credentials for Route 53: type the keys");
-    return Object.fromEntries(["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_PROFILE", "AWS_CONFIG_FILE", "AWS_SHARED_CREDENTIALS_FILE"]
-      .filter(k => process.env[k]).map(k => [k, process.env[k]]).concat(process.env.HOME ? [["HOME", process.env.HOME]] : []));
-  }
-  if (!RE.key.test(c.accessKeyId || "") || !RE.secret.test(c.secretAccessKey || "")) throw new Error("invalid AWS credentials for Route 53");
-  return {AWS_ACCESS_KEY_ID: c.accessKeyId, AWS_SECRET_ACCESS_KEY: c.secretAccessKey, ...(c.sessionToken ? {AWS_SESSION_TOKEN: String(c.sessionToken)} : {})};
-}
-const installs = createInstalls({WORK, HERE, jobs, baseEnv, awsCreds});
+const installs = createInstalls({WORK, HERE, jobs, baseEnv});
 const run = (cmd, args, env) => new Promise(ok => execFile(cmd, args, {env, timeout: 30000}, (err, stdout, stderr) => ok({err, stdout, stderr})));
 let myIp = "";
 
 async function api(req, res, url){
   const path = url.pathname;
-  if (path === "/api/info") return send(res, 200, {version: VERSION, aws: AWS_ENABLED, azure: AZURE_ENABLED, azureCli: AZURE_CLI_LOGIN, ovh: OVH_ENABLED, ovhConf: OVH_CONF_LOGIN, gcp: GCP_ENABLED, gcpCli: GCP_CLI_LOGIN, route53Server: ROUTE53_SERVER});
+  if (path === "/api/info") return send(res, 200, {version: VERSION, aws: AWS_ENABLED, azure: AZURE_ENABLED, azureCli: AZURE_CLI_LOGIN, ovh: OVH_ENABLED, ovhConf: OVH_CONF_LOGIN, gcp: GCP_ENABLED, gcpCli: GCP_CLI_LOGIN});
   if (path === "/api/myip") {
     if (!CLOUD) return send(res, 404, {error: "disabled"});   // without any cloud function the server makes no outbound connection
     // The public IP of the browser (through the Ingress: X-Forwarded-For / X-Real-IP). When the page is
@@ -413,7 +400,7 @@ async function api(req, res, url){
         gke: !k.err, gkeVersion: k.err ? "" : (k.stdout || "").trim(), gkeError: k.err ? last(k) : ""});
     } finally { if (env.GCP_SA_KEY) await rm(dir, {recursive: true, force: true}).catch(() => {}); }
   }
-  if (path.startsWith("/api/installs") || path === "/api/dns/delete") {
+  if (path.startsWith("/api/installs")) {
     if (!CLOUD) return send(res, 404, {error: "disabled"});
     const r = await installs.route(req, res, path, {send, readJson});
     if (r !== false) return;

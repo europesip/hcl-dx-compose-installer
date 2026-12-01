@@ -2,12 +2,12 @@
 // Copyright (c) 2026 EUROPESIP
 // Automatic DX installation right after the page creates a cloud environment (#96). One "install" job:
 //   1. waits for the environment job (its kubeconfig and public IP);
-//   2. the host name: the automatic one (nip.io, chosen by the page once the IP is known), or the user's own name: an
-//      optional Route 53 record (server/common/dns-route53.sh), then a wait until the name resolves to the environment
-//      (public resolvers, with a timeout that pauses the job instead of failing it: Continue / Cancel);
-//   3. writes the dx-install/ folder the page generated (a zip, kept in a private folder of the job) and runs
+//   2. writes the dx-install/ folder the page generated (a zip, kept in a private folder of the job) and runs
 //      install.sh --yes against the environment, reading its "━━━ [n/m] stage · id · title" and "✔ id (Ns)" lines;
-//   4. optionally a Let's Encrypt certificate for the own name (server/common/letsencrypt.sh).
+//   3. with the user's own host name (2.19.1): the DNS record is created by the user at their own DNS provider while DX
+//      is installed (installing DX does not need it). Only at the end the installer checks that the name resolves to
+//      the environment (public resolvers): with a Let's Encrypt certificate it waits for it (a timeout pauses the job:
+//      Check again / Finish without certificate), then server/common/letsencrypt.sh; without one it only warns.
 // A failed step can be retried from that step (install.sh --from). The folder holds the answers of the installation
 // (passwords, the HCL token...): it is deleted when the installation ends well or when the user discards the job, and
 // the values the page marks as secret are masked in the log.
@@ -22,7 +22,7 @@ import {inflateRawSync} from "node:zlib";
 const HOST_RE = /^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/;
 const STEP_RE = /^━━━ \[(\d+)\/(\d+)\] (.*?) · (\S+) · (.*?)(?:\s+\(\+\d+ min\))?$/, DONE_RE = /^✔ (\S+) \((\d+)s\)$/;
 const ANSI = /\x1b\[[0-9;]*m/g;
-const DNS_TIMEOUT = Number(process.env.DNS_WAIT_MINUTES || 30) * 60000;
+const DNS_TIMEOUT = Number(process.env.DNS_WAIT_MINUTES || 15) * 60000;
 
 // A zip made by the page (src/zip.js: stored entries; deflated ones are read too): {name: Uint8Array}, and the modes
 export function unzip(buf){
@@ -43,12 +43,12 @@ export function unzip(buf){
   return out;
 }
 
-export function createInstalls({WORK, HERE, jobs, baseEnv, awsCreds}){
+export function createInstalls({WORK, HERE, jobs, baseEnv}){
   const installs = new Map();
   const COMMON = join(HERE, "common");
 
   const pub = j => ({id: j.id, type: "install", env: j.env, name: j.name, status: j.status, phase: j.phase, host: j.host, hostMode: j.hostMode,
-    ip: j.ip, dns: j.dns, dnsWaitUntil: j.dnsWaitUntil, steps: j.steps, current: j.current, error: j.error, url: j.url, tls: j.tls,
+    ip: j.ip, lb: j.lb, dnsOk: j.dnsOk, dnsWaitUntil: j.dnsWaitUntil, letsencrypt: !!j.acmeEmail, steps: j.steps, current: j.current, error: j.error, url: j.url, tls: j.tls,
     started: j.started, ended: j.ended, kept: existsSync(j.dir)});
 
   function emit(j, type, data){ for (const c of j.clients) c.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`); }
@@ -63,7 +63,7 @@ export function createInstalls({WORK, HERE, jobs, baseEnv, awsCreds}){
   function fail(j, msg){ j.status = "failed"; j.error = msg; j.ended = Date.now(); line(j, "ERROR: " + msg); update(j); end(j); }
   function end(j){ if (j.status === "running") return; emit(j, "end", pub(j)); }
 
-  // runs a script; every output line goes to the log (::step:: and ::dns:: are read)
+  // runs a script; every output line goes to the log
   function run(j, cmd, args, env, cwd, onLine){
     return new Promise(ok => {
       const p = spawn(cmd, args, {env, cwd, detached: true, stdio: ["ignore", "pipe", "pipe"]});
@@ -85,7 +85,6 @@ export function createInstalls({WORK, HERE, jobs, baseEnv, awsCreds}){
       const e = jobs.get(j.env);
       if (!e) { fail(j, "the environment job is gone (the installer restarted?): download the folder and run install.sh yourself"); return null; }
       if (e.ip && !j.ip) { j.ip = e.ip; j.lb = e.lb || ""; update(j); }
-      if (j.ip && j.dnsAuto && !j.record) j.record = record(j);   // the DNS record at once: it propagates while the cluster is built
       if (e.status === "done") {
         const kc = join(WORK, "out", e.name, "kubeconfig");
         if (!existsSync(kc)) { fail(j, "the environment has no kubeconfig"); return null; }
@@ -107,36 +106,34 @@ export function createInstalls({WORK, HERE, jobs, baseEnv, awsCreds}){
     return false;
   }
 
-  // the Route 53 record (its own process: the environment job keeps running meanwhile); true when it was created
-  async function record(j){
-    const env = {...baseEnv(), ...awsCreds(j.creds || {}), ACTION: "upsert", DX_HOST: j.host, RECORD_TYPE: j.lb ? "CNAME" : "A", RECORD_VALUE: j.lb || j.ip};
-    const tmp = {lines: j.lines, mask: j.mask, clients: j.clients};
-    const code = await run(tmp, "bash", [join(COMMON, "dns-route53.sh")], env, WORK, l => {
-      if (l.startsWith("::dns:: ")) try { j.dns = JSON.parse(l.slice(8)); update(j); } catch { /* */ }
-    });
-    return code === 0;
-  }
-
-  async function dns(j){
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  // own host name, after the installation: does it resolve to the environment? With Let's Encrypt, wait for it
+  async function dnsAndTls(j){
     if (j.hostMode !== "own") return true;
     j.phase = "dns"; update(j);
-    if (j.dnsAuto) {
-      if (!j.record) j.record = record(j);
-      if (!(await j.record)) { fail(j, "the DNS record could not be created in Route 53 (see the log): create it by hand, then retry"); j.record = null; return false; }
-    }
-    line(j, `Waiting until ${j.host} resolves to ${j.lb || j.ip} (public resolvers 1.1.1.1 and 8.8.8.8)…`);
-    j.dnsWaitUntil = Date.now() + DNS_TIMEOUT; update(j);
-    for (;;) {
-      if (j.status !== "running") return false;
-      if (j.skipDns || await resolves(j.host, j.ip, j.lb)) { line(j, j.skipDns ? "DNS check skipped by the user" : `${j.host} resolves to the environment`); return true; }
-      if (Date.now() > j.dnsWaitUntil) {
-        j.phase = "dns-paused"; line(j, `${j.host} does not resolve to ${j.lb || j.ip} yet: create the record, then Continue (or Cancel)`); update(j);
-        while (j.phase === "dns-paused" && j.status === "running") await new Promise(r => setTimeout(r, 1000));
+    const target = j.lb || j.ip;
+    let ok = await resolves(j.host, j.ip, j.lb);
+    if (!ok && j.acmeEmail) {
+      line(j, `DX is installed. Waiting until ${j.host} resolves to ${target} before asking Let's Encrypt (public resolvers 1.1.1.1 and 8.8.8.8)…`);
+      j.dnsWaitUntil = Date.now() + DNS_TIMEOUT; update(j);
+      while (!ok && !j.skipTls) {
         if (j.status !== "running") return false;
-        j.phase = "dns"; j.dnsWaitUntil = Date.now() + DNS_TIMEOUT; update(j);
+        if (Date.now() > j.dnsWaitUntil) {
+          j.phase = "dns-paused"; line(j, `${j.host} does not resolve to ${target} yet: create the record at your DNS provider, then Check again (or finish without certificate)`); update(j);
+          while (j.phase === "dns-paused" && j.status === "running" && !j.skipTls) await sleep(1000);
+          if (j.status !== "running") return false;
+          if (j.skipTls) break;
+          j.phase = "dns"; j.dnsWaitUntil = Date.now() + DNS_TIMEOUT; update(j);
+        }
+        for (let i = 0; i < 10 && !j.skipTls && j.phase === "dns" && j.status === "running"; i++) await sleep(1000);
+        ok = await resolves(j.host, j.ip, j.lb);
       }
-      for (let i = 0; i < 10 && !j.skipDns && j.status === "running"; i++) await new Promise(r => setTimeout(r, 1000));
     }
+    j.dnsOk = ok; update(j);
+    if (ok) line(j, `${j.host} resolves to the environment`);
+    else line(j, `WARNING: ${j.host} does not resolve to ${target} yet: create the record at your DNS provider to open the portal by its name`);
+    if (j.acmeEmail) { if (ok) await tls(j); else { j.tls = "self-signed"; line(j, "Finished without a Let's Encrypt certificate: DX keeps its self-signed certificate"); } }
+    return true;
   }
 
   async function unpack(j, zip){
@@ -186,7 +183,7 @@ export function createInstalls({WORK, HERE, jobs, baseEnv, awsCreds}){
   async function tls(j){
     if (!(j.hostMode === "own" && j.acmeEmail)) return;
     j.phase = "tls"; update(j);
-    const env = {...baseEnv(), KUBECONFIG: j.kubeconfig, HOME: join(j.dir, "home"), DX_HOST: j.host, DX_NS: j.dxNs, DX_RELEASE: j.dxRelease,
+    const env = {...baseEnv(), KUBECONFIG: j.kubeconfig, DX_HOST: j.host, DX_NS: j.dxNs, DX_RELEASE: j.dxRelease,
       ACME_EMAIL: j.acmeEmail, INGRESS_CLASS: j.ingressClass};
     const code = await run(j, "bash", [join(COMMON, "letsencrypt.sh")], env, WORK);
     j.tls = code === 0 ? "letsencrypt" : "self-signed";
@@ -195,7 +192,6 @@ export function createInstalls({WORK, HERE, jobs, baseEnv, awsCreds}){
 
   async function finish(j){
     j.status = "done"; j.phase = "done"; j.ended = Date.now(); j.url = `https://${j.host}/wps/portal`;
-    await rm(j.dir, {recursive: true, force: true}).catch(() => {});   // the answers of the installation (secrets)
     line(j, `Installation finished: ${j.url}`); update(j); end(j);
   }
 
@@ -203,9 +199,9 @@ export function createInstalls({WORK, HERE, jobs, baseEnv, awsCreds}){
     try {
       if (zip) await unpack(j, zip);
       if (!j.kubeconfig) { j.kubeconfig = await waitEnv(j); if (!j.kubeconfig) return; }
-      if (!from && !j.dnsChecked) { if (!(await dns(j))) return; j.dnsChecked = true; }
       if (!(await install(j, from))) return;
-      await tls(j);
+      await rm(j.dir, {recursive: true, force: true}).catch(() => {});   // the answers of the installation (secrets): not needed any more
+      if (!(await dnsAndTls(j))) return;
       await finish(j);
     } catch (e) { fail(j, e.message); }
   }
@@ -218,12 +214,10 @@ export function createInstalls({WORK, HERE, jobs, baseEnv, awsCreds}){
     if (!HOST_RE.test(host)) throw new Error("invalid host name");
     const acmeEmail = hostMode === "own" && b.letsencrypt ? String(b.acmeEmail || "") : "";
     if (acmeEmail && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(acmeEmail)) throw new Error("invalid e-mail for Let's Encrypt");
-    const dnsAuto = hostMode === "own" && b.dns === "route53";
-    if (dnsAuto) awsCreds(b.creds || {});   // checked now
     const zip = Buffer.from(String(b.zip || ""), "base64");
     if (zip.length < 100) throw new Error("the installation folder is missing");
     const id = randomUUID();
-    const j = {id, env: e.id, name: e.name, status: "running", phase: "queued", host, hostMode, dnsAuto, acmeEmail, ip: e.ip || "", lb: e.lb || "",
+    const j = {id, env: e.id, name: e.name, status: "running", phase: "queued", host, hostMode, acmeEmail, ip: e.ip || "", lb: e.lb || "",
       verify: !!b.verify, dxNs: /^[a-z0-9-]{1,63}$/.test(b.dxNs || "") ? b.dxNs : "digital-experience",
       dxRelease: /^[a-z0-9-]{1,53}$/.test(b.dxRelease || "") ? b.dxRelease : "dx-deployment",
       ingressClass: /^[a-z0-9-]{1,63}$/.test(b.ingressClass || "") ? b.ingressClass : "traefik",
@@ -231,8 +225,6 @@ export function createInstalls({WORK, HERE, jobs, baseEnv, awsCreds}){
       mask: (Array.isArray(b.mask) ? b.mask : []).map(String).filter(s => s.length >= 6).slice(0, 200),
       dir: join(WORK, "installs", id), lines: [], clients: new Set(), started: Date.now(), ended: 0, error: "", url: "", tls: ""};
     if (j.bindPassword) j.mask.push(j.bindPassword);
-    j.creds = dnsAuto ? b.creds : null;   // only in memory, for the Route 53 record
-    if (j.creds) j.mask.push(...[j.creds.secretAccessKey, j.creds.sessionToken].filter(Boolean));
     j.steps = (Array.isArray(b.steps) ? b.steps : []).slice(0, 500).map(s => ({id: String(s.id || "").slice(0, 16), stage: String(s.stage || "").slice(0, 120),
       title: String(s.title || "").slice(0, 200), opt: !!s.opt, state: "pending"})).filter(s => /^[A-Za-z0-9.-]{1,16}$/.test(s.id));
     installs.set(id, j);
@@ -245,15 +237,7 @@ export function createInstalls({WORK, HERE, jobs, baseEnv, awsCreds}){
       try { return send(res, 200, pub(start(await readJson(req, 64 * 1024 * 1024)))); } catch (e) { return send(res, 400, {error: e.message}); }
     }
     if (path === "/api/installs" && req.method === "GET") return send(res, 200, [...installs.values()].map(pub));
-    if (path === "/api/dns/delete" && req.method === "POST") {   // the record the installer created, when the environment is deleted
-      const b = await readJson(req), r = b.record || {};
-      if (r.provider !== "route53" || !HOST_RE.test(r.name || "") || !/^(A|CNAME)$/.test(r.type || "") || !/^[a-z0-9.-]{1,253}$/.test(r.value || "")) return send(res, 400, {error: "invalid record"});
-      let env; try { env = {...baseEnv(), ...awsCreds(b.creds || {}), ACTION: "delete", DX_HOST: r.name, RECORD_TYPE: r.type, RECORD_VALUE: r.value}; } catch (e) { return send(res, 400, {error: e.message}); }
-      const tmp = {lines: [], mask: [], clients: new Set()}; let out = "";
-      const code = await run(tmp, "bash", [join(COMMON, "dns-route53.sh")], env, WORK, l => { out += l + "\n"; });
-      return send(res, code === 0 ? 200 : 400, code === 0 ? {ok: true, log: out} : {error: out.split("\n").filter(l => l.startsWith("ERROR")).pop() || "failed"});
-    }
-    const m = path.match(/^\/api\/installs\/([0-9a-f-]{36})(\/events|\/cancel|\/continue|\/retry|\/discard)?$/);
+    const m = path.match(/^\/api\/installs\/([0-9a-f-]{36})(\/events|\/cancel|\/continue|\/skip|\/retry|\/discard)?$/);
     if (!m) return false;
     const j = installs.get(m[1]); if (!j) return send(res, 404, {error: "not found"});
     if (!m[2]) return send(res, 200, {...pub(j), lines: j.lines.slice(-500)});
@@ -268,7 +252,8 @@ export function createInstalls({WORK, HERE, jobs, baseEnv, awsCreds}){
       return;
     }
     if (req.method !== "POST") return send(res, 405, {error: "method not allowed"});
-    if (m[2] === "/continue") { if (j.phase === "dns-paused" || j.phase === "dns") { j.skipDns = true; j.phase = "dns"; update(j); } return send(res, 200, pub(j)); }
+    if (m[2] === "/continue") { if (j.phase === "dns-paused") { j.phase = "dns"; update(j); } return send(res, 200, pub(j)); }   // check the DNS again
+    if (m[2] === "/skip") { if (j.phase === "dns-paused" || j.phase === "dns") { j.skipTls = true; update(j); } return send(res, 200, pub(j)); }   // finish without certificate
     if (m[2] === "/cancel") {
       if (j.status === "running") { j.status = "cancelled"; j.ended = Date.now(); if (j.pid) try { process.kill(-j.pid, "SIGTERM"); } catch { /* gone */ } line(j, "Cancelled"); update(j); end(j); }
       return send(res, 200, pub(j));
@@ -285,7 +270,6 @@ export function createInstalls({WORK, HERE, jobs, baseEnv, awsCreds}){
       const from = String(b.from || j.current || "");
       if (from && !j.steps.some(s => s.id === from)) return send(res, 400, {error: "unknown step"});
       j.status = "running"; j.ended = 0; j.error = ""; update(j);
-      if (b.creds) j.creds = b.creds;
       flow(j, {from: from || undefined});
       return send(res, 200, pub(j));
     }

@@ -21,10 +21,10 @@ Funciona, pero dos pasos separados (crear el entorno y luego instalar DX) se sig
    crea el entorno.
 3. En el último paso (*Descarga*) la instalación empieza sola. El servidor del instalador:
    - espera al entorno (su kubeconfig y su IP pública);
-   - con un nombre propio, espera a que el nombre resuelva al entorno (o crea el registro en Route 53);
    - ejecuta `install.sh --yes` de la carpeta que generó la página contra el clúster nuevo;
-   - opcionalmente, obtiene un certificado de Let's Encrypt para tu nombre.
-4. La página muestra las fases (*Entorno · DNS · Instalar DX · Certificado · Listo*) y cada paso de `install.sh` con
+   - con un nombre propio, comprueba al final que el nombre resuelve al entorno y, opcionalmente, obtiene un
+     certificado de Let's Encrypt para él.
+4. La página muestra las fases (*Entorno · Instalar DX · DNS · Certificado · Listo*) y cada paso de `install.sh` con
    su estado y su tiempo, y el log. Al final, el enlace del portal.
 
 La tarea se ejecuta en el servidor del instalador: cerrar el navegador no la para, y al volver a abrir la página se
@@ -35,9 +35,8 @@ ve otra vez. Puedes seguir descargando la carpeta (`dx-compose-install.zip`) com
 | Opción | Qué pasa |
 |---|---|
 | **Nombre automático (nip.io)** | `dx-demo.<IP>.nip.io`, que se rellena en cuanto el entorno tiene su IP. No hay que configurar nada. Para pruebas y demos, no para producción. |
-| **Mi propio nombre** · *Creo yo el registro DNS* | En cuanto el entorno tiene su IP pública (con una VM, unos minutos antes de estar listo), la página muestra el registro que hay que crear (`A <nombre> → <IP>`, o un `CNAME` al balanceador en EKS). Antes de instalar DX, el instalador comprueba con resolvedores públicos (1.1.1.1, 8.8.8.8) que el nombre resuelve a ella, cada 10 s durante hasta 30 min; después se pausa con **Continuar** / **Cancelar** en vez de fallar. También puedes saltarte la comprobación. |
-| **Mi propio nombre** · *Crearlo en Amazon Route 53* | El instalador crea (o actualiza) el registro en la zona pública de tu cuenta de AWS que contiene el nombre, en cuanto se conoce la IP, así se propaga mientras se monta el clúster. Vale para cualquier nube: solo hace falta que el dominio esté en Route 53. Las claves necesitan `route53:ListHostedZones`, `ListResourceRecordSets` y `ChangeResourceRecordSets`; se quedan en la memoria de la página (o el servidor usa sus propias credenciales, abajo). |
-| **Let's Encrypt** (solo con nombre propio) | cert-manager (se instala si el clúster no lo tiene), un ClusterIssuer con el reto HTTP-01 a través del controlador de Ingress y un Certificate para el nombre (Secret `dx-tls-public`). La ruta de DX pasa a usarlo cuando está Ready; hasta entonces DX mantiene su certificado autofirmado, así que un fallo aquí nunca rompe el portal. El puerto 80 tiene que llegar al clúster. |
+| **Mi propio nombre** | El registro DNS lo creas tú en tu proveedor de DNS (cualquiera: Route 53, Namecheap, el DNS de tu empresa…). En cuanto el entorno tiene su IP pública (con una VM, unos minutos antes de estar listo), la página muestra el registro que hay que crear (`A <nombre> → <IP>`, o un `CNAME` al balanceador en EKS). **La instalación no lo espera**: instalar DX no necesita el DNS. Al final el instalador comprueba con resolvedores públicos (1.1.1.1, 8.8.8.8) que el nombre resuelve al entorno; sin certificado, solo avisa si no es así. |
+| **Let's Encrypt** (solo con nombre propio) | Solo cuando el nombre ya resuelve: tras la instalación el instalador lo espera, comprobando cada 10 s durante hasta 15 min, y después se pausa con **Comprobar de nuevo** / **Terminar sin certificado** (DX ya está instalado y funcionando). Después, cert-manager (se instala si el clúster no lo tiene), un ClusterIssuer con el reto HTTP-01 a través del controlador de Ingress y un Certificate para el nombre (Secret `dx-tls-public`). La ruta de DX pasa a usarlo cuando está Ready; hasta entonces DX mantiene su certificado autofirmado, así que un fallo aquí nunca rompe el portal. El puerto 80 tiene que llegar al clúster. |
 
 En Kubernetes gestionado (EKS, AKS, GKE, MKS) la IP pública es el balanceador del clúster, que se conoce cerca del
 final de su creación. ROSA usa siempre el nombre automático del router de OpenShift.
@@ -58,23 +57,19 @@ Ahora esa tarjeta tiene además:
 - **Buscar mis entornos**: una lista de solo lectura de lo que lleva la etiqueta (o el nombre) `dx-installer` en la
   cuenta, el proyecto o el grupo de recursos, cada uno con su botón **Borrar**.
 - Los entornos **creados desde esta app** (guardados en este navegador o en la app de escritorio), marcados como tales.
-- Si el instalador creó el registro DNS en Route 53, al borrar el entorno se borra también ese registro. Si ya no
-  tienes a mano las credenciales de AWS, el registro aparece con un botón **Borrar el registro DNS**.
 
 ## Ajustes del servidor
 
 | Variable | Por defecto | Significado |
 |---|---|---|
-| `ROUTE53_SERVER_CREDENTIALS` | `false` | `true`: los registros de Route 53 usan las credenciales de AWS de la máquina (o el pod) que ejecuta el servidor (su entorno o su perfil), en vez de claves escritas en la página. Cualquiera que pueda abrir la página podría usarlas. |
-| `DNS_WAIT_MINUTES` | `30` | Cuánto espera la instalación al DNS antes de pausarse. |
+| `DNS_WAIT_MINUTES` | `15` | Con Let's Encrypt: cuánto espera el instalador al DNS, tras la instalación, antes de pausarse. |
 
 El servidor necesita las mismas herramientas que `install.sh` (`kubectl`, `helm`, `openssl`, `curl`): la imagen de
 contenedor y la app de escritorio ya las tienen.
 
 ## API (para automatizar)
 
-- `POST /api/installs` `{env, host, hostMode: auto|own, zip (base64 de la carpeta), steps, mask, dns: manual|route53, creds, letsencrypt, acmeEmail}`
+- `POST /api/installs` `{env, host, hostMode: auto|own, zip (base64 de la carpeta), steps, mask, letsencrypt, acmeEmail}`
 - `GET /api/installs/<id>` y `/events` (server-sent events: `state`, `line`, `end`)
-- `POST /api/installs/<id>/continue | cancel | retry {from} | discard`
+- `POST /api/installs/<id>/continue` (volver a comprobar el DNS) `| skip` (terminar sin certificado) `| cancel | retry {from} | discard`
 - `POST /api/jobs {kind, action: "list", params, creds}`: los entornos encontrados (`envs`)
-- `POST /api/dns/delete {record, creds}`

@@ -1,6 +1,6 @@
 # Automatic DX installation after a cloud environment
 
-Issue: #96 · Status: Implemented · Release: 2.19.0
+Issue: #96 · Status: Implemented · Release: 2.19.0, changed in 2.19.1
 
 ## Summary
 Optional "install DX automatically when the environment is ready": after the page creates a cloud environment, the
@@ -50,3 +50,8 @@ Route 53.
 ## Test plan
 `test/install.test.mjs` (zip, steps, retry, masking, folder deleted, DNS wait and Continue, request checks, scripts);
 `envs-list.sh` read-only on Google Cloud and AWS; full run on a Google Cloud VM with Route 53 and Let's Encrypt.
+
+## Change in 2.19.1 (Andrés, 1-dic-2026)
+No DNS provider integration: the user creates the record at their own DNS provider (Route 53 removed). The
+installation does not wait for the DNS; the DNS is checked after install.sh, before the Let's Encrypt certificate
+(wait up to 15 min, then Check again / Finish without certificate), and only warned about without a certificate.

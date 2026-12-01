@@ -4,16 +4,17 @@
 // created, found again days later to delete them.
 //   - AutoInstallOptions: in the cloud screens, the opt-in ("install DX automatically when the environment is ready",
 //     off by default, with the reasons to prefer two steps), the host name (automatic nip.io name, or an own name with
-//     the DNS record made by hand or in Amazon Route 53) and an optional Let's Encrypt certificate.
-//   - IpNotice: the public IP as soon as the environment has it, with the DNS record to create.
+//     the DNS record that the user creates at their own DNS provider) and an optional Let's Encrypt certificate.
+//   - IpNotice: the public IP as soon as the environment has it, with the DNS record to create (2.19.1: in parallel).
 //   - AutoInstallPanel: in the last step, the installation itself (server/install.mjs): it starts on its own, waits for
-//     the environment and the DNS, and shows every step of install.sh with its state; retry from a failed step.
+//     the environment, shows every step of install.sh with its state (retry from a failed step), and with an own name
+//     checks the DNS only at the end, before the certificate.
 //   - FindEnvs: the environments of the account found by their dx-installer label, plus the ones created from here,
-//     each with its Delete button; the DNS record the installer made is deleted with its environment.
+//     each with its Delete button.
 // The settings are not answers of the installation (they are not exported nor written in the folder): they live in
-// localStorage (dxi-auto, dxi-envs); the AWS keys for Route 53 only in memory.
+// localStorage (dxi-auto, dxi-envs).
 import {useEffect, useRef, useState} from "react";
-import {Card, H2, Button, Field, Input, Secret, Check, Callout, Code, Segmented, Badge, Spinner, IconCheck, IconWarn, IconTrash, cx} from "./ui.jsx";
+import {Card, H2, Button, Field, Input, Check, Callout, Code, Segmented, Badge, Spinner, IconCheck, IconWarn, IconTrash, cx} from "./ui.jsx";
 import {api} from "./aws.js";
 import {zipBytes, secretValues} from "./bundle.js";
 
@@ -24,7 +25,7 @@ const read = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSO
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* no storage */ } };
 
 // ---- settings (dxi-auto) --------------------------------------------------------------------------------------------
-const DEF = {on: false, hostMode: "auto", host: "", dns: "manual", r53Mode: "", le: false, email: "", envJob: "", cloud: "", envName: "", kind: "", installJob: ""};
+const DEF = {on: false, hostMode: "auto", host: "", le: false, email: "", envJob: "", cloud: "", envName: "", kind: "", installJob: ""};
 export const loadAuto = () => ({...DEF, ...read("dxi-auto", {})});
 export function saveAuto(patch){ const v = {...loadAuto(), ...patch}; write("dxi-auto", v); window.dispatchEvent(new Event("dxi-auto")); return v; }
 export function useAuto(){
@@ -32,18 +33,11 @@ export function useAuto(){
   useEffect(() => { const on = () => setA(loadAuto()); window.addEventListener("dxi-auto", on); return () => window.removeEventListener("dxi-auto", on); }, []);
   return [a, saveAuto];
 }
-// AWS keys for Route 53: only in memory; or "server": the AWS credentials of the installer's machine, when it allows it
-let r53 = {mode: "keys", accessKeyId: "", secretAccessKey: ""};
-const r53ok = c => c.mode === "server" || (/^[A-Z0-9]{16,128}$/.test(c.accessKeyId || "") && /^[A-Za-z0-9/+=]{16,128}$/.test(c.secretAccessKey || ""));
-let infoP = null;
-const serverInfo = () => infoP ||= fetch("/api/info").then(r => r.ok ? r.json() : {}).catch(() => ({}));
 // the automatic installation is ready to go with these settings (the own name needs a valid name, keys and e-mail)
 export function autoReady(a){
   if (!a.on || a.hostMode !== "own" || a.kind === "rosa") return true;
-  return HOST_RE.test(a.host) && (a.dns !== "route53" || r53ok(r53creds(a))) && (!a.le || EMAIL_RE.test(a.email));
+  return HOST_RE.test(a.host) && (!a.le || EMAIL_RE.test(a.email));
 }
-// the Route 53 credentials of the settings: the server's (the choice is kept, it is not a secret) or the typed keys
-const r53creds = a => a.r53Mode === "server" ? {mode: "server"} : {...r53, mode: "keys"};
 // the DX host of the installation: the own name, or the automatic name of the environment
 const ownName = a => a.on && a.hostMode === "own" && a.kind !== "rosa";   // ROSA: always the name of the OpenShift router
 export const autoHost = (a, envHost) => ownName(a) && HOST_RE.test(a.host) ? a.host : envHost;
@@ -53,14 +47,9 @@ export function autoStarted(cloud, job, kind){ return saveAuto({envJob: job.id, 
 // ---- environments created from here (dxi-envs) ----------------------------------------------------------------------
 export const knownEnvs = cloud => read("dxi-envs", []).filter(e => !cloud || e.cloud === cloud);
 export function rememberEnv(e){ write("dxi-envs", [...read("dxi-envs", []).filter(x => !(x.cloud === e.cloud && x.name === e.name)), {...e, created: e.created || new Date().toISOString()}]); window.dispatchEvent(new Event("dxi-envs")); }
-function patchEnv(cloud, name, patch){ write("dxi-envs", read("dxi-envs", []).map(x => x.cloud === cloud && x.name === name ? {...x, ...patch} : x)); window.dispatchEvent(new Event("dxi-envs")); }
-// after an environment is deleted: forget it, and delete its DNS record when the installer made it (Route 53 keys needed)
+// after an environment is deleted: forget it
 export async function envDeleted(cloud, name){
-  const e = read("dxi-envs", []).find(x => x.cloud === cloud && x.name === name);
-  if (e?.dns && !r53ok(r53) && (await serverInfo()).route53Server) r53 = {...r53, mode: "server"};
-  if (e?.dns && r53ok(r53)) { try { await api("/api/dns/delete", {method: "POST", body: {record: e.dns, creds: r53}}); e.dns = null; } catch { /* left for later */ } }
-  if (e?.dns) patchEnv(cloud, name, {deleted: true});   // the record is left: shown with its Delete button
-  else { write("dxi-envs", read("dxi-envs", []).filter(x => !(x.cloud === cloud && x.name === name))); window.dispatchEvent(new Event("dxi-envs")); }
+  write("dxi-envs", read("dxi-envs", []).filter(x => !(x.cloud === cloud && x.name === name))); window.dispatchEvent(new Event("dxi-envs"));
 }
 
 const TX = {
@@ -74,19 +63,16 @@ const TX = {
     hostAuto: "Automatic name (nip.io)", hostOwn: "My own name",
     hostAutoT: "dx-demo.<IP>.nip.io: nothing to configure. For tests and demos, not for production.",
     host: "Host name of DX", hostHint: "A name of a domain you manage, e.g. dx.example.com",
-    dnsManual: "I create the DNS record", dnsR53: "Create it in Amazon Route 53",
-    dnsManualT: "As soon as the environment has its public IP (a few minutes before it is ready), this page shows the record to create. Before installing DX, the installer waits until the name resolves to it (you can also skip the wait).",
+    ownT: "Create the DNS record yourself, at your DNS provider. As soon as the environment has its public IP (a few minutes before it is ready), this page shows the record to create. The installation does not wait for it: installing DX does not need the DNS; it is only checked at the end, before the certificate and to open the portal by its name.",
     dnsManualLb: "Managed Kubernetes: the public IP is the load balancer of the cluster, known near the end of its creation.",
-    r53T: "The installer creates (or updates) the record in the public hosted zone of your AWS account that holds the name, and deletes it with the environment. The keys need route53:ListHostedZones, ListResourceRecordSets and ChangeResourceRecordSets; they stay only in this page's memory.",
-    r53Key: "AWS access key ID", r53Secret: "AWS secret access key", r53Server: "The AWS credentials of the installer", r53Keys: "AWS keys",
     le: "Let's Encrypt certificate for this name", leHint: "cert-manager and a ClusterIssuer with the HTTP-01 challenge (port 80 must reach the cluster). Until it is ready, DX keeps its self-signed certificate.",
     email: "E-mail for Let's Encrypt", rosaNote: "ROSA: DX uses the automatic name of the OpenShift router.",
-    ipNow: "Public IP of the environment", ipRecord: "Create this DNS record now (the installation waits for it):",
-    ipR53: "The installer creates this DNS record in Route 53:",
-    panel: "Automatic installation on", phases: ["Environment", "DNS", "Install DX", "Certificate", "Ready"],
+    ipNow: "Public IP of the environment", ipRecord: "Create this record at your DNS provider now, while DX is installed:",
+    panel: "Automatic installation on", phases: ["Environment", "Install DX", "DNS", "Certificate", "Ready"],
     waitEnv: "Waiting for the environment", waitIp: "Waiting for the public IP of the environment to name DX",
-    waitDns: (h, v) => `Waiting until ${h} resolves to ${v}`, until: m => `next check for ${m} more min, then it pauses`,
-    paused: (h, v) => `${h} does not resolve to ${v} yet. Create the record, then Continue.`, cont: "Continue", skip: "Skip the DNS check",
+    waitDns: (h, v) => `DX is installed. Waiting until ${h} resolves to ${v} to ask Let's Encrypt for the certificate`, until: m => `it keeps checking for ${m} more min, then it pauses`,
+    paused: (h, v) => `DX is installed, but ${h} does not resolve to ${v} yet. Create the record at your DNS provider, then check again.`, cont: "Check again", skip: "Finish without certificate",
+    noDns: (h, v) => `DX is installed, but ${h} does not resolve to ${v} yet: create the record at your DNS provider to open the portal by its name.`,
     start: "Install DX now", starting: "Starting…", cancel: "Cancel", retry: id => `Retry from ${id}`, discard: "Discard its folder",
     discardT: "The folder of a failed installation stays in the installer (it holds your answers) so it can be retried; discard it when you are done.",
     done: "DX is installed", open: "Open the portal", user: "Sign in as wpsadmin with the password you chose in step 4.",
@@ -97,7 +83,7 @@ const TX = {
     steps: (d, n) => `${d} of ${n} steps`, skipped: "optional check, skipped", min: m => `${m} min`,
     find: "Find my environments", finding: "Looking…", found: n => `${n} environment(s) found by their dx-installer label`,
     none: "No environment of the installer found here.", known: "Created from this app", del: "Delete", region: "Region",
-    dnsLeft: h => `DNS record left in Route 53: ${h}`, delRecord: "Delete the DNS record", findHint: "Read-only: it lists what carries the dx-installer label (or name) in this account, project or resource group.",
+    findHint: "Read-only: it lists what carries the dx-installer label (or name) in this account, project or resource group.",
   },
   es: {
     on: "Instalar DX automáticamente cuando el entorno esté listo",
@@ -109,19 +95,16 @@ const TX = {
     hostAuto: "Nombre automático (nip.io)", hostOwn: "Mi propio nombre",
     hostAutoT: "dx-demo.<IP>.nip.io: no hay que configurar nada. Para pruebas y demos, no para producción.",
     host: "Nombre de host de DX", hostHint: "Un nombre de un dominio que gestiones, p. ej. dx.example.com",
-    dnsManual: "Creo yo el registro DNS", dnsR53: "Crearlo en Amazon Route 53",
-    dnsManualT: "En cuanto el entorno tenga su IP pública (unos minutos antes de estar listo), esta página muestra el registro que hay que crear. Antes de instalar DX, el instalador espera a que el nombre resuelva a ella (también puedes saltarte la espera).",
+    ownT: "El registro DNS lo creas tú, en tu proveedor de DNS. En cuanto el entorno tenga su IP pública (unos minutos antes de estar listo), esta página muestra el registro que hay que crear. La instalación no lo espera: instalar DX no necesita el DNS; solo se comprueba al final, antes del certificado y para abrir el portal por su nombre.",
     dnsManualLb: "Kubernetes gestionado: la IP pública es el balanceador del clúster, que se conoce cerca del final de su creación.",
-    r53T: "El instalador crea (o actualiza) el registro en la zona pública de tu cuenta de AWS que contiene el nombre, y lo borra con el entorno. Las claves necesitan route53:ListHostedZones, ListResourceRecordSets y ChangeResourceRecordSets; solo se guardan en la memoria de esta página.",
-    r53Key: "AWS access key ID", r53Secret: "AWS secret access key", r53Server: "Las credenciales de AWS del instalador", r53Keys: "Claves de AWS",
     le: "Certificado de Let's Encrypt para este nombre", leHint: "cert-manager y un ClusterIssuer con el reto HTTP-01 (el puerto 80 debe llegar al clúster). Hasta que esté listo, DX mantiene su certificado autofirmado.",
     email: "Correo para Let's Encrypt", rosaNote: "ROSA: DX usa el nombre automático del router de OpenShift.",
-    ipNow: "IP pública del entorno", ipRecord: "Crea ahora este registro DNS (la instalación lo espera):",
-    ipR53: "El instalador crea este registro DNS en Route 53:",
-    panel: "Instalación automática en", phases: ["Entorno", "DNS", "Instalar DX", "Certificado", "Listo"],
+    ipNow: "IP pública del entorno", ipRecord: "Crea ahora este registro en tu proveedor de DNS, mientras se instala DX:",
+    panel: "Instalación automática en", phases: ["Entorno", "Instalar DX", "DNS", "Certificado", "Listo"],
     waitEnv: "Esperando al entorno", waitIp: "Esperando a la IP pública del entorno para poner nombre a DX",
-    waitDns: (h, v) => `Esperando a que ${h} resuelva a ${v}`, until: m => `sigue comprobando ${m} min más y después se pausa`,
-    paused: (h, v) => `${h} todavía no resuelve a ${v}. Crea el registro y pulsa Continuar.`, cont: "Continuar", skip: "Saltar la comprobación DNS",
+    waitDns: (h, v) => `DX está instalado. Esperando a que ${h} resuelva a ${v} para pedir el certificado a Let's Encrypt`, until: m => `sigue comprobando ${m} min más y después se pausa`,
+    paused: (h, v) => `DX está instalado, pero ${h} todavía no resuelve a ${v}. Crea el registro en tu proveedor de DNS y vuelve a comprobar.`, cont: "Comprobar de nuevo", skip: "Terminar sin certificado",
+    noDns: (h, v) => `DX está instalado, pero ${h} todavía no resuelve a ${v}: crea el registro en tu proveedor de DNS para abrir el portal por su nombre.`,
     start: "Instalar DX ahora", starting: "Empezando…", cancel: "Cancelar", retry: id => `Reintentar desde ${id}`, discard: "Descartar su carpeta",
     discardT: "La carpeta de una instalación fallida se queda en el instalador (tiene tus respuestas) para poder reintentar; descártala cuando termines.",
     done: "DX está instalado", open: "Abrir el portal", user: "Entra como wpsadmin con la contraseña que elegiste en el paso 4.",
@@ -132,18 +115,14 @@ const TX = {
     steps: (d, n) => `${d} de ${n} pasos`, skipped: "comprobación opcional, omitida", min: m => `${m} min`,
     find: "Buscar mis entornos", finding: "Buscando…", found: n => `${n} entorno(s) encontrados por su etiqueta dx-installer`,
     none: "No hay aquí ningún entorno del instalador.", known: "Creados desde esta app", del: "Borrar", region: "Región",
-    dnsLeft: h => `Registro DNS pendiente en Route 53: ${h}`, delRecord: "Borrar el registro DNS", findHint: "Solo lectura: lista lo que lleva la etiqueta (o el nombre) dx-installer en esta cuenta, proyecto o grupo de recursos.",
+    findHint: "Solo lectura: lista lo que lleva la etiqueta (o el nombre) dx-installer en esta cuenta, proyecto o grupo de recursos.",
   },
 };
 
 // ---- the opt-in, in the cloud screens ----------------------------------------------------------------------------------
-export function AutoInstallOptions({lang, kind, awsCreds}){
-  const x = TX[lang] || TX.en, [a, set] = useAuto(), [, bump] = useState(0);
-  const setR = patch => { r53 = {...r53, ...patch}; bump(n => n + 1); };
-  useEffect(() => { if (awsCreds && !r53.accessKeyId && r53ok(awsCreds)) setR({accessKeyId: awsCreds.accessKeyId, secretAccessKey: awsCreds.secretAccessKey}); }, [awsCreds?.accessKeyId]);
+export function AutoInstallOptions({lang, kind}){
+  const x = TX[lang] || TX.en, [a, set] = useAuto();
   const rosa = kind === "rosa";
-  const [srv, setSrv] = useState(false);
-  useEffect(() => { serverInfo().then(i => { if (i.route53Server) { setSrv(true); if (!a.r53Mode) set({r53Mode: "server"}); } else if (a.r53Mode === "server") set({r53Mode: "keys"}); }); }, []);
   return (
     <div className="space-y-3 rounded-xl border border-slate-200 p-4 dark:border-navy-700" data-testid="auto-install">
       <Check checked={a.on} onChange={v => set({on: v})} hint={x.onHint}>{x.on}</Check>
@@ -154,15 +133,7 @@ export function AutoInstallOptions({lang, kind, awsCreds}){
           {a.hostMode === "auto" ? <p className="text-xs text-slate-500">{x.hostAutoT}</p> : <>
             <Field label={x.host} hint={x.hostHint}><Input mono value={a.host} onChange={e => set({host: e.target.value.trim().toLowerCase()})} placeholder="dx.example.com" /></Field>
             {a.host && !HOST_RE.test(a.host) && <Callout tone="error">{x.hostHint}</Callout>}
-            <Segmented value={a.dns} onChange={v => set({dns: v})} options={[["manual", x.dnsManual], ["route53", x.dnsR53]]} />
-            {a.dns === "manual" ? <p className="text-xs text-slate-500">{x.dnsManualT}{LB_KINDS.includes(kind) ? " " + x.dnsManualLb : ""}</p> : <>
-              <p className="text-xs text-slate-500">{x.r53T}</p>
-              {srv && <Segmented value={a.r53Mode || "keys"} onChange={v => set({r53Mode: v})} options={[["server", x.r53Server], ["keys", x.r53Keys]]} />}
-              {a.r53Mode !== "server" && <div className="grid gap-3 sm:grid-cols-2">
-                <Field label={x.r53Key}><Input mono value={r53.accessKeyId} onChange={e => setR({accessKeyId: e.target.value.trim()})} placeholder="AKIA…" /></Field>
-                <Field label={x.r53Secret}><Secret value={r53.secretAccessKey} onChange={e => setR({secretAccessKey: e.target.value.trim()})} /></Field>
-              </div>}
-            </>}
+            <p className="text-xs text-slate-500">{x.ownT}{LB_KINDS.includes(kind) ? " " + x.dnsManualLb : ""}</p>
             <Check checked={a.le} onChange={v => set({le: v})} hint={x.leHint}>{x.le}</Check>
             {a.le && <Field label={x.email}><Input value={a.email} onChange={e => set({email: e.target.value.trim()})} placeholder="admin@example.com" /></Field>}
           </>}
@@ -179,8 +150,8 @@ export function IpNotice({lang, job}){
   const own = ownName(a) && HOST_RE.test(a.host);
   const rec = job.lb ? `${a.host}.  CNAME  ${job.lb}` : `${a.host}.  A  ${job.ip}`;
   return (
-    <Callout tone={own && a.dns === "manual" ? "warn" : "info"} className="mt-4" title={`${x.ipNow}: ${job.ip}`}>
-      {own && <><div className="mb-1">{a.dns === "route53" ? x.ipR53 : x.ipRecord}</div><Code>{rec}</Code></>}
+    <Callout tone={own ? "warn" : "info"} className="mt-4" title={`${x.ipNow}: ${job.ip}`}>
+      {own && <><div className="mb-1">{x.ipRecord}</div><Code>{rec}</Code></>}
     </Callout>
   );
 }
@@ -207,8 +178,7 @@ export function AutoInstallPanel({lang, form, set, gen}){
   useEffect(() => { if (a.installJob) follow(a.installJob); return () => es.current?.close(); }, []);
   // the environment is remembered for "Find my environments" even if its screen was left while it was created
   useEffect(() => { const r = env?.result; if (env?.status === "done" && r?.name && !knownEnvs(a.cloud).some(e => e.name === r.name))
-    rememberEnv({cloud: a.cloud, kind: r.type, name: r.name, region: r.region, resourceGroup: r.resourceGroup, project: r.project, dns: inst?.dns || null}); }, [env?.status]);
-  useEffect(() => { if (inst?.dns && a.envName) patchEnv(a.cloud, a.envName, {dns: inst.dns}); }, [inst?.dns?.name]);
+    rememberEnv({cloud: a.cloud, kind: r.type, name: r.name, region: r.region, resourceGroup: r.resourceGroup, project: r.project}); }, [env?.status]);
   useEffect(() => { if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight; }, [inst?.lines?.length, log]);
 
   // the host of DX: the own name at once; the automatic one when the environment has its IP
@@ -229,7 +199,7 @@ export function AutoInstallPanel({lang, form, set, gen}){
     es.current?.close();
     const src = new EventSource(`/api/installs/${id}/events`); es.current = src;
     setInst(j => ({...(j || {}), lines: []}));
-    src.addEventListener("state", e => { const s = JSON.parse(e.data); setInst(j => ({...j, ...s})); if (s.dns && a.envName) patchEnv(a.cloud, a.envName, {dns: s.dns}); });
+    src.addEventListener("state", e => setInst(j => ({...j, ...JSON.parse(e.data)})));
     src.addEventListener("line", e => setInst(j => ({...j, lines: [...(j?.lines || []).slice(-1500), JSON.parse(e.data)]})));
     src.addEventListener("end", e => { setInst(j => ({...j, ...JSON.parse(e.data)})); src.close(); });
     src.onerror = () => { /* the browser retries */ };
@@ -241,7 +211,7 @@ export function AutoInstallPanel({lang, form, set, gen}){
       const zip = b64(zipBytes(entries));
       const body = {env: a.envJob, host, hostMode: own ? "own" : "auto", zip, steps: gen.steps.map(s => ({id: s.id, stage: s.lab, title: s.title, opt: !!s.opt})),
         mask: secretValues(gen.s), dxNs: gen.s.DX_NS, dxRelease: gen.s.DX_RELEASE, ingressClass: gen.s.INGRESS_CLASS || "traefik",
-        bindPassword: form.AD_BIND_PASSWORD || "", ...(own ? {dns: a.dns, creds: a.dns === "route53" ? r53creds(a) : undefined, letsencrypt: a.le, acmeEmail: a.email} : {})};
+        bindPassword: form.AD_BIND_PASSWORD || "", ...(own ? {letsencrypt: a.le, acmeEmail: a.email} : {})};
       const j = await api("/api/installs", {method: "POST", body});
       save({installJob: j.id}); setInst(j); follow(j.id);
     } catch (e) { setErr(e.message); started.current = false; } finally { setBusy(false); }
@@ -249,11 +219,11 @@ export function AutoInstallPanel({lang, form, set, gen}){
   const post = async (what, body) => { try { const j = await api(`/api/installs/${inst.id}/${what}`, {method: "POST", body}); setInst(i => ({...i, ...j})); if (what === "retry") follow(inst.id); } catch (e) { setErr(e.message); } };
 
   const steps = inst?.steps || [], doneN = steps.filter(s => s.state === "done" || s.state === "skipped").length;
-  const phaseIx = !inst ? 0 : {queued: 0, env: 0, dns: 1, "dns-paused": 1, install: 2, tls: 3, done: 4}[inst.phase] ?? 2;
+  const phaseIx = !inst ? 0 : {queued: 0, env: 0, install: 1, dns: 2, "dns-paused": 2, tls: 3, done: 4}[inst.phase] ?? 1;
   const tone = inst?.status === "failed" || inst?.status === "cancelled" ? "error" : inst?.status === "done" ? "ok" : "running";
   const groups = [...steps.reduce((m, s) => m.set(s.stage, [...(m.get(s.stage) || []), s]), new Map())];
   const mins = inst?.started ? Math.round(((inst.ended || Date.now()) - inst.started) / 60000) : 0;
-  const target = inst?.dns?.value || env?.lb || ip;
+  const target = env?.lb || ip;
 
   return (
     <Card className="mb-5 rise" data-testid="auto-install-panel">
@@ -264,7 +234,7 @@ export function AutoInstallPanel({lang, form, set, gen}){
       </div>
       <ol className="mt-4 grid grid-cols-5 gap-2 text-center text-xs">
         {x.phases.map((p, i) => {
-          const skip = (i === 1 && !own) || (i === 3 && !(own && a.le));
+          const skip = (i === 2 && !own) || (i === 3 && !(own && a.le));
           const st = inst?.status === "done" || i < phaseIx ? "done" : i === phaseIx ? tone : "pending";
           return <li key={p} className={cx("rounded-lg border px-1 py-2", skip && "opacity-40", st === "done" ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200"
             : st === "running" ? "border-brand-blue bg-blue-50 font-semibold text-brand-blue dark:bg-blue-500/10 dark:text-blue-200" : st === "error" ? "border-rose-300 bg-rose-50 text-rose-800 dark:bg-rose-500/10 dark:text-rose-200" : "border-slate-200 text-slate-500 dark:border-navy-700")}>{p}</li>;
@@ -278,11 +248,17 @@ export function AutoInstallPanel({lang, form, set, gen}){
       {inst && (inst.phase === "dns" || inst.phase === "dns-paused") && inst.status === "running" && (
         <Callout tone={inst.phase === "dns-paused" ? "warn" : "info"} className="mt-4">
           {inst.phase === "dns-paused" ? x.paused(host, target) : <>{x.waitDns(host, target)} <span className="text-xs">({x.until(Math.max(0, Math.round((inst.dnsWaitUntil - Date.now()) / 60000)))})</span></>}
-          {a.dns === "manual" && target && <Code>{env?.lb ? `${host}.  CNAME  ${env.lb}` : `${host}.  A  ${target}`}</Code>}
-          <div className="mt-2 flex gap-2"><Button variant="secondary" onClick={() => post("continue")}>{inst.phase === "dns-paused" ? x.cont : x.skip}</Button></div>
+          {target && <Code>{env?.lb ? `${host}.  CNAME  ${env.lb}` : `${host}.  A  ${target}`}</Code>}
+          <div className="mt-2 flex gap-2">
+            {inst.phase === "dns-paused" && <Button onClick={() => post("continue")}>{x.cont}</Button>}
+            <Button variant="secondary" onClick={() => post("skip")}>{x.skip}</Button>
+          </div>
         </Callout>
       )}
       {err && <Callout tone="error" className="mt-4">{err}</Callout>}
+      {own && target && (!inst || ["queued", "env", "install"].includes(inst.phase)) && inst?.status !== "failed" && (
+        <Callout tone="warn" className="mt-4"><div className="mb-1">{x.ipRecord}</div><Code>{env?.lb ? `${host}.  CNAME  ${env.lb}` : `${host}.  A  ${target}`}</Code></Callout>
+      )}
       {!inst && !a.installJob && <div className="mt-4"><Button onClick={start} disabled={!canStart || busy}>{busy ? <><Spinner />{x.starting}</> : x.start}</Button></div>}
 
       {steps.length > 0 && <>
@@ -314,6 +290,7 @@ export function AutoInstallPanel({lang, form, set, gen}){
         </div>
       </>}
 
+      {inst?.status === "done" && own && inst.dnsOk === false && <Callout tone="warn" className="mt-5">{x.noDns(host, target)}<Code>{env?.lb ? `${host}.  CNAME  ${env.lb}` : `${host}.  A  ${target}`}</Code></Callout>}
       {inst?.status === "done" && (
         <Callout tone="ok" className="mt-5" title={x.done}>
           <a href={inst.url} target="_blank" rel="noreferrer" className="break-all font-mono font-semibold underline">{inst.url}</a>
@@ -325,7 +302,7 @@ export function AutoInstallPanel({lang, form, set, gen}){
         <Callout tone="error" className="mt-5" title={inst.status === "cancelled" ? x.cancelled : x.failed}>
           <div className="break-words">{inst.error}</div>
           {inst.kept && <div className="mt-3 flex flex-wrap gap-2">
-            <Button onClick={() => post("retry", {from: inst.current || undefined, ...(a.dns === "route53" ? {creds: r53creds(a)} : {})})}>{x.retry(inst.current || steps.find(s => s.state !== "done")?.id || "")}</Button>
+            <Button onClick={() => post("retry", {from: inst.current || undefined})}>{x.retry(inst.current || steps.find(s => s.state !== "done")?.id || "")}</Button>
             <Button variant="secondary" onClick={() => post("discard")}>{x.discard}</Button>
           </div>}
           {inst.kept && <p className="mt-2 text-xs">{x.discardT}</p>}
@@ -344,8 +321,6 @@ export function AutoInstallPanel({lang, form, set, gen}){
 export function FindEnvs({lang, cloud, kind, creds, params, canList, onDelete}){
   const x = TX[lang] || TX.en, [job, setJob] = useState(null), [, bump] = useState(0), es = useRef(null);
   useEffect(() => { const on = () => bump(n => n + 1); window.addEventListener("dxi-envs", on); return () => { window.removeEventListener("dxi-envs", on); es.current?.close(); }; }, []);
-  useEffect(() => { serverInfo().then(i => { if (i.route53Server && !r53ok(r53)) { r53 = {...r53, mode: "server"}; bump(n => n + 1); } }); }, []);
-  const setR = patch => { r53 = {...r53, ...patch}; bump(n => n + 1); };
   async function find(){
     try {
       const j = await api("/api/jobs", {method: "POST", body: {kind, action: "list", params: {...params, name: "list"}, creds}});
@@ -355,9 +330,7 @@ export function FindEnvs({lang, cloud, kind, creds, params, canList, onDelete}){
     } catch (e) { setJob({status: "failed", error: e.message}); }
   }
   const known = knownEnvs(cloud), found = job?.envs || [];
-  const rows = [...found.map(e => ({...e, seen: true})), ...known.filter(k => !k.deleted && !found.some(f => f.name === k.name && f.kind === k.kind)).map(k => ({...k, mine: true}))];
-  const left = known.filter(k => k.deleted && k.dns);
-  async function delRecord(e){ try { await api("/api/dns/delete", {method: "POST", body: {record: e.dns, creds: r53}}); await envDeleted(cloud, e.name); } catch (er) { setJob(j => ({...(j || {}), error: er.message})); } }
+  const rows = [...found.map(e => ({...e, seen: true})), ...known.filter(k => !found.some(f => f.name === k.name && f.kind === k.kind)).map(k => ({...k, mine: true}))];
   return (
     <div className="mt-4 space-y-3 border-t border-slate-200 pt-4 dark:border-navy-800" data-testid="find-envs">
       <div className="flex flex-wrap items-center gap-3">
@@ -372,21 +345,12 @@ export function FindEnvs({lang, cloud, kind, creds, params, canList, onDelete}){
             <tr key={e.kind + e.name} className="border-b border-slate-100 last:border-0 dark:border-navy-800">
               <td className="py-2 pr-3 font-mono">{e.name}</td>
               <td className="py-2 pr-3 text-xs text-slate-500">{e.kind}{e.region ? ` · ${e.region}` : ""}{e.publicIp ? ` · ${e.publicIp}` : ""}{e.created ? ` · ${String(e.created).slice(0, 10)}` : ""}</td>
-              <td className="py-2 pr-3">{e.mine && <Badge tone="blue">{x.known}</Badge>}{e.dns && <Badge tone="slate">DNS</Badge>}</td>
+              <td className="py-2 pr-3">{e.mine && <Badge tone="blue">{x.known}</Badge>}</td>
               <td className="py-2 text-right"><Button variant="danger" onClick={() => onDelete(e.kind, e.name, e.region, e.resourceGroup)} disabled={!canList}><IconTrash className="h-4 w-4" />{x.del}</Button></td>
             </tr>
           ))}
         </tbody></table>
       )}
-      {left.map(e => (
-        <Callout key={e.name} tone="warn" title={x.dnsLeft(e.dns.name)}>
-          <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
-            <Field label={x.r53Key}><Input mono value={r53.accessKeyId} onChange={ev => setR({accessKeyId: ev.target.value.trim()})} /></Field>
-            <Field label={x.r53Secret}><Secret value={r53.secretAccessKey} onChange={ev => setR({secretAccessKey: ev.target.value.trim()})} /></Field>
-            <Button variant="danger" disabled={!r53ok(r53)} onClick={() => delRecord(e)}>{x.delRecord}</Button>
-          </div>
-        </Callout>
-      ))}
     </div>
   );
 }
