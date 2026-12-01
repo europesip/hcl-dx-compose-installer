@@ -79,6 +79,17 @@ test("install: steps, failure, retry from the failed step, masked secrets, folde
   assert.ok(!existsSync(j.dir), "the folder with the answers is deleted");
 });
 
+test("install: optional checks that do not run are marked skipped", async () => {
+  const {inst} = setup();
+  const steps = [{id: "1-1", stage: "1", title: "a"}, {id: "0-9", stage: "1", title: "check", opt: true}, {id: "1-2", stage: "1", title: "b"}, {id: "1-3", stage: "1", title: "c"}];
+  const fake = FAKE.replace("1-2 ] && [ ! -f .failed-once ]", "nope ]");
+  const r = await call(inst, "POST", "/api/installs", {env: "env-1", host: "dx-demo.203.0.113.10.nip.io", hostMode: "auto", zip: zipOf(fake), steps});
+  const j = inst.installs.get(r.body.id);
+  await until(() => j.status !== "running");
+  assert.equal(j.status, "done");
+  assert.deepEqual(j.steps.map(s => s.state), ["done", "skipped", "done", "done"]);
+});
+
 test("install: checks the request (environment, host, folder, Route 53 keys, e-mail)", async () => {
   const {inst} = setup();
   const base = {env: "env-1", host: "dx.example.com", hostMode: "own", zip: zipOf(FAKE), steps: STEPS};

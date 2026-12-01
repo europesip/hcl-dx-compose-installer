@@ -52,7 +52,8 @@ export function EnvAzure({t, lang, form, set, go, back, info, defaults, saveAsDe
   useEffect(() => { if (live) api("/api/myip").then(r => r.ip && setP(x => x.allowedCidr ? x : {...x, allowedCidr: r.ip + "/32"})).catch(() => {}); }, [live]);
   useEffect(() => { save({resourceGroup: rg, name: p.name, env, jobId: job?.id}); }, [rg, p.name, env, job?.id]);
   useEffect(() => {   // after a reload, follow a job that is still running
-    if (saved.jobId && live) api(`/api/jobs/${saved.jobId}`).then(j => { setJob(j); if (j.status === "running") follow(j.id); }).catch(() => {});
+    if (saved.jobId && live) api(`/api/jobs/${saved.jobId}`).then(j => { setJob(j); if (j.status === "running") follow(j.id);
+      else if (j.status === "done" && j.action === "create" && j.result && !saved.env) applyEnv(j); }).catch(() => {});   // finished while the wizard went on (#96)
     return () => es.current?.close();
   }, []);
 

@@ -162,7 +162,14 @@ export function createInstalls({WORK, HERE, jobs, baseEnv, awsCreds}){
     line(j, `$ ./${args.join(" ")}`);
     const code = await run(j, "bash", args, env, cwd, l => {
       let m = l.match(STEP_RE);
-      if (m) { const s = j.steps.find(x => x.id === m[4]); if (s && s.state !== "running") { s.state = "running"; s.t0 = Date.now(); j.current = s.id; update(j); } return; }
+      if (m) {
+        const i = j.steps.findIndex(x => x.id === m[4]), s = j.steps[i];
+        if (s && s.state !== "running") {
+          for (const x of j.steps.slice(0, i)) if (x.state === "pending" && x.opt) x.state = "skipped";   // optional checks without --verify
+          s.state = "running"; s.t0 = Date.now(); j.current = s.id; update(j);
+        }
+        return;
+      }
       m = l.match(DONE_RE);
       if (m) { const s = j.steps.find(x => x.id === m[1]); if (s) { s.state = "done"; s.secs = Number(m[2]); delete s.t0; update(j); } }
     });
@@ -172,7 +179,8 @@ export function createInstalls({WORK, HERE, jobs, baseEnv, awsCreds}){
       fail(j, `install.sh stopped at step ${j.current || "?"} (exit code ${code}): fix the cause and retry from that step`);
       return false;
     }
-    j.current = ""; return true;
+    for (const x of j.steps) if (x.state === "pending" && x.opt) x.state = "skipped";
+    j.current = ""; update(j); return true;
   }
 
   async function tls(j){
@@ -226,7 +234,7 @@ export function createInstalls({WORK, HERE, jobs, baseEnv, awsCreds}){
     j.creds = dnsAuto ? b.creds : null;   // only in memory, for the Route 53 record
     if (j.creds) j.mask.push(...[j.creds.secretAccessKey, j.creds.sessionToken].filter(Boolean));
     j.steps = (Array.isArray(b.steps) ? b.steps : []).slice(0, 500).map(s => ({id: String(s.id || "").slice(0, 16), stage: String(s.stage || "").slice(0, 120),
-      title: String(s.title || "").slice(0, 200), state: "pending"})).filter(s => /^[A-Za-z0-9.-]{1,16}$/.test(s.id));
+      title: String(s.title || "").slice(0, 200), opt: !!s.opt, state: "pending"})).filter(s => /^[A-Za-z0-9.-]{1,16}$/.test(s.id));
     installs.set(id, j);
     flow(j, {zip});
     return j;

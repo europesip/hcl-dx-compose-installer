@@ -24,7 +24,7 @@ const read = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSO
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* no storage */ } };
 
 // ---- settings (dxi-auto) --------------------------------------------------------------------------------------------
-const DEF = {on: false, hostMode: "auto", host: "", dns: "manual", le: false, email: "", envJob: "", cloud: "", envName: "", kind: "", installJob: ""};
+const DEF = {on: false, hostMode: "auto", host: "", dns: "manual", r53Mode: "", le: false, email: "", envJob: "", cloud: "", envName: "", kind: "", installJob: ""};
 export const loadAuto = () => ({...DEF, ...read("dxi-auto", {})});
 export function saveAuto(patch){ const v = {...loadAuto(), ...patch}; write("dxi-auto", v); window.dispatchEvent(new Event("dxi-auto")); return v; }
 export function useAuto(){
@@ -40,8 +40,10 @@ const serverInfo = () => infoP ||= fetch("/api/info").then(r => r.ok ? r.json() 
 // the automatic installation is ready to go with these settings (the own name needs a valid name, keys and e-mail)
 export function autoReady(a){
   if (!a.on || a.hostMode !== "own" || a.kind === "rosa") return true;
-  return HOST_RE.test(a.host) && (a.dns !== "route53" || r53ok(r53)) && (!a.le || EMAIL_RE.test(a.email));
+  return HOST_RE.test(a.host) && (a.dns !== "route53" || r53ok(r53creds(a))) && (!a.le || EMAIL_RE.test(a.email));
 }
+// the Route 53 credentials of the settings: the server's (the choice is kept, it is not a secret) or the typed keys
+const r53creds = a => a.r53Mode === "server" ? {mode: "server"} : {...r53, mode: "keys"};
 // the DX host of the installation: the own name, or the automatic name of the environment
 const ownName = a => a.on && a.hostMode === "own" && a.kind !== "rosa";   // ROSA: always the name of the OpenShift router
 export const autoHost = (a, envHost) => ownName(a) && HOST_RE.test(a.host) ? a.host : envHost;
@@ -92,7 +94,7 @@ const TX = {
     failed: "The installation stopped", cancelled: "Cancelled", showLog: "Show the log", hideLog: "Hide the log",
     errs: "Fix the errors of the folder first (above).", envFailed: "The environment was not created: the installation cannot start.",
     envGone: "The environment of this installation is no longer known by the installer (it restarted?): download the folder and run install.sh.",
-    steps: (d, n) => `${d} of ${n} steps`, min: m => `${m} min`,
+    steps: (d, n) => `${d} of ${n} steps`, skipped: "optional check, skipped", min: m => `${m} min`,
     find: "Find my environments", finding: "Looking…", found: n => `${n} environment(s) found by their dx-installer label`,
     none: "No environment of the installer found here.", known: "Created from this app", del: "Delete", region: "Region",
     dnsLeft: h => `DNS record left in Route 53: ${h}`, delRecord: "Delete the DNS record", findHint: "Read-only: it lists what carries the dx-installer label (or name) in this account, project or resource group.",
@@ -127,7 +129,7 @@ const TX = {
     failed: "La instalación se ha parado", cancelled: "Cancelada", showLog: "Ver el log", hideLog: "Ocultar el log",
     errs: "Corrige antes los errores de la carpeta (arriba).", envFailed: "El entorno no se ha creado: la instalación no puede empezar.",
     envGone: "El instalador ya no conoce el entorno de esta instalación (¿se reinició?): descarga la carpeta y ejecuta install.sh.",
-    steps: (d, n) => `${d} de ${n} pasos`, min: m => `${m} min`,
+    steps: (d, n) => `${d} de ${n} pasos`, skipped: "comprobación opcional, omitida", min: m => `${m} min`,
     find: "Buscar mis entornos", finding: "Buscando…", found: n => `${n} entorno(s) encontrados por su etiqueta dx-installer`,
     none: "No hay aquí ningún entorno del instalador.", known: "Creados desde esta app", del: "Borrar", region: "Región",
     dnsLeft: h => `Registro DNS pendiente en Route 53: ${h}`, delRecord: "Borrar el registro DNS", findHint: "Solo lectura: lista lo que lleva la etiqueta (o el nombre) dx-installer en esta cuenta, proyecto o grupo de recursos.",
@@ -141,7 +143,7 @@ export function AutoInstallOptions({lang, kind, awsCreds}){
   useEffect(() => { if (awsCreds && !r53.accessKeyId && r53ok(awsCreds)) setR({accessKeyId: awsCreds.accessKeyId, secretAccessKey: awsCreds.secretAccessKey}); }, [awsCreds?.accessKeyId]);
   const rosa = kind === "rosa";
   const [srv, setSrv] = useState(false);
-  useEffect(() => { serverInfo().then(i => { if (i.route53Server) { setSrv(true); if (!r53.accessKeyId) setR({mode: "server"}); } }); }, []);
+  useEffect(() => { serverInfo().then(i => { if (i.route53Server) { setSrv(true); if (!a.r53Mode) set({r53Mode: "server"}); } else if (a.r53Mode === "server") set({r53Mode: "keys"}); }); }, []);
   return (
     <div className="space-y-3 rounded-xl border border-slate-200 p-4 dark:border-navy-700" data-testid="auto-install">
       <Check checked={a.on} onChange={v => set({on: v})} hint={x.onHint}>{x.on}</Check>
@@ -155,8 +157,8 @@ export function AutoInstallOptions({lang, kind, awsCreds}){
             <Segmented value={a.dns} onChange={v => set({dns: v})} options={[["manual", x.dnsManual], ["route53", x.dnsR53]]} />
             {a.dns === "manual" ? <p className="text-xs text-slate-500">{x.dnsManualT}{LB_KINDS.includes(kind) ? " " + x.dnsManualLb : ""}</p> : <>
               <p className="text-xs text-slate-500">{x.r53T}</p>
-              {srv && <Segmented value={r53.mode} onChange={v => setR({mode: v})} options={[["server", x.r53Server], ["keys", x.r53Keys]]} />}
-              {r53.mode !== "server" && <div className="grid gap-3 sm:grid-cols-2">
+              {srv && <Segmented value={a.r53Mode || "keys"} onChange={v => set({r53Mode: v})} options={[["server", x.r53Server], ["keys", x.r53Keys]]} />}
+              {a.r53Mode !== "server" && <div className="grid gap-3 sm:grid-cols-2">
                 <Field label={x.r53Key}><Input mono value={r53.accessKeyId} onChange={e => setR({accessKeyId: e.target.value.trim()})} placeholder="AKIA…" /></Field>
                 <Field label={x.r53Secret}><Secret value={r53.secretAccessKey} onChange={e => setR({secretAccessKey: e.target.value.trim()})} /></Field>
               </div>}
@@ -203,6 +205,10 @@ export function AutoInstallPanel({lang, form, set, gen}){
     return () => { alive = false; clearTimeout(tm); };
   }, [a.envJob]);
   useEffect(() => { if (a.installJob) follow(a.installJob); return () => es.current?.close(); }, []);
+  // the environment is remembered for "Find my environments" even if its screen was left while it was created
+  useEffect(() => { const r = env?.result; if (env?.status === "done" && r?.name && !knownEnvs(a.cloud).some(e => e.name === r.name))
+    rememberEnv({cloud: a.cloud, kind: r.type, name: r.name, region: r.region, resourceGroup: r.resourceGroup, project: r.project, dns: inst?.dns || null}); }, [env?.status]);
+  useEffect(() => { if (inst?.dns && a.envName) patchEnv(a.cloud, a.envName, {dns: inst.dns}); }, [inst?.dns?.name]);
   useEffect(() => { if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight; }, [inst?.lines?.length, log]);
 
   // the host of DX: the own name at once; the automatic one when the environment has its IP
@@ -233,16 +239,16 @@ export function AutoInstallPanel({lang, form, set, gen}){
     try {
       const entries = gen.entries.filter(e => e.name.startsWith("dx-install/"));
       const zip = b64(zipBytes(entries));
-      const body = {env: a.envJob, host, hostMode: own ? "own" : "auto", zip, steps: gen.steps.map(s => ({id: s.id, stage: s.lab, title: s.title})),
+      const body = {env: a.envJob, host, hostMode: own ? "own" : "auto", zip, steps: gen.steps.map(s => ({id: s.id, stage: s.lab, title: s.title, opt: !!s.opt})),
         mask: secretValues(gen.s), dxNs: gen.s.DX_NS, dxRelease: gen.s.DX_RELEASE, ingressClass: gen.s.INGRESS_CLASS || "traefik",
-        bindPassword: form.AD_BIND_PASSWORD || "", ...(own ? {dns: a.dns, creds: a.dns === "route53" ? r53 : undefined, letsencrypt: a.le, acmeEmail: a.email} : {})};
+        bindPassword: form.AD_BIND_PASSWORD || "", ...(own ? {dns: a.dns, creds: a.dns === "route53" ? r53creds(a) : undefined, letsencrypt: a.le, acmeEmail: a.email} : {})};
       const j = await api("/api/installs", {method: "POST", body});
       save({installJob: j.id}); setInst(j); follow(j.id);
     } catch (e) { setErr(e.message); started.current = false; } finally { setBusy(false); }
   }
   const post = async (what, body) => { try { const j = await api(`/api/installs/${inst.id}/${what}`, {method: "POST", body}); setInst(i => ({...i, ...j})); if (what === "retry") follow(inst.id); } catch (e) { setErr(e.message); } };
 
-  const steps = inst?.steps || [], doneN = steps.filter(s => s.state === "done").length;
+  const steps = inst?.steps || [], doneN = steps.filter(s => s.state === "done" || s.state === "skipped").length;
   const phaseIx = !inst ? 0 : {queued: 0, env: 0, dns: 1, "dns-paused": 1, install: 2, tls: 3, done: 4}[inst.phase] ?? 2;
   const tone = inst?.status === "failed" || inst?.status === "cancelled" ? "error" : inst?.status === "done" ? "ok" : "running";
   const groups = [...steps.reduce((m, s) => m.set(s.stage, [...(m.get(s.stage) || []), s]), new Map())];
@@ -294,9 +300,11 @@ export function AutoInstallPanel({lang, form, set, gen}){
                 {list.map(s => (
                   <li key={s.id} className="flex items-center gap-2">
                     {s.state === "done" ? <IconCheck className="h-4 w-4 shrink-0 text-emerald-600" /> : s.state === "running" ? <Spinner className="h-3.5 w-3.5 shrink-0 text-brand-blue" />
-                      : s.state === "failed" ? <IconWarn className="h-4 w-4 shrink-0 text-rose-600" /> : <span className="h-4 w-4 shrink-0 rounded-full border border-slate-300 dark:border-navy-600" />}
+                      : s.state === "failed" ? <IconWarn className="h-4 w-4 shrink-0 text-rose-600" /> : s.state === "skipped" ? <span className="grid h-4 w-4 shrink-0 place-items-center text-slate-400">–</span>
+                      : <span className="h-4 w-4 shrink-0 rounded-full border border-slate-300 dark:border-navy-600" />}
                     <span className="w-9 shrink-0 font-mono text-xs text-brand-blue dark:text-blue-300">{s.id}</span>
-                    <span className={cx("truncate", s.state === "pending" ? "text-slate-400" : "text-slate-700 dark:text-slate-300", s.state === "running" && "font-semibold")}>{s.title}</span>
+                    <span className={cx("truncate", s.state === "pending" || s.state === "skipped" ? "text-slate-400" : "text-slate-700 dark:text-slate-300", s.state === "running" && "font-semibold")}>{s.title}</span>
+                    {s.state === "skipped" && <span className="ml-auto shrink-0 text-xs text-slate-400">{x.skipped}</span>}
                     {s.secs != null && <span className="ml-auto shrink-0 text-xs text-slate-400">{s.secs >= 60 ? `${Math.round(s.secs / 60)} min` : `${s.secs}s`}</span>}
                   </li>
                 ))}
@@ -317,7 +325,7 @@ export function AutoInstallPanel({lang, form, set, gen}){
         <Callout tone="error" className="mt-5" title={inst.status === "cancelled" ? x.cancelled : x.failed}>
           <div className="break-words">{inst.error}</div>
           {inst.kept && <div className="mt-3 flex flex-wrap gap-2">
-            <Button onClick={() => post("retry", {from: inst.current || undefined, ...(a.dns === "route53" ? {creds: r53} : {})})}>{x.retry(inst.current || steps.find(s => s.state !== "done")?.id || "")}</Button>
+            <Button onClick={() => post("retry", {from: inst.current || undefined, ...(a.dns === "route53" ? {creds: r53creds(a)} : {})})}>{x.retry(inst.current || steps.find(s => s.state !== "done")?.id || "")}</Button>
             <Button variant="secondary" onClick={() => post("discard")}>{x.discard}</Button>
           </div>}
           {inst.kept && <p className="mt-2 text-xs">{x.discardT}</p>}
