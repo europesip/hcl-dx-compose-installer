@@ -21,10 +21,10 @@ It works, but two separate steps (create the environment, then install DX) are e
    environment is being created.
 3. At the last step (*Download*) the installation starts on its own. The installer server:
    - waits for the environment (its kubeconfig and public IP);
-   - with your own name, waits until the name resolves to the environment (or creates the record in Route 53);
    - runs `install.sh --yes` of the folder the page generated, against the new cluster;
-   - optionally, gets a Let's Encrypt certificate for your name.
-4. The page shows the phases (*Environment · DNS · Install DX · Certificate · Ready*) and every step of `install.sh`
+   - with your own name, checks at the end that the name resolves to the environment, and optionally gets a Let's
+     Encrypt certificate for it.
+4. The page shows the phases (*Environment · Install DX · DNS · Certificate · Ready*) and every step of `install.sh`
    with its state and time, plus the log. At the end, the portal link.
 
 The job runs on the installer server: closing the browser does not stop it, and reopening the page shows it again.
@@ -35,9 +35,8 @@ You can still download the folder (`dx-compose-install.zip`) as always.
 | Choice | What happens |
 |---|---|
 | **Automatic name (nip.io)** | `dx-demo.<IP>.nip.io`, filled in as soon as the environment has its IP. Nothing to configure. For tests and demos, not for production. |
-| **My own name** · *I create the DNS record* | As soon as the environment has its public IP (with a VM, a few minutes before it is ready), the page shows the record to create (`A <name> → <IP>`, or a `CNAME` to the load balancer on EKS). Before installing DX, the installer checks through public resolvers (1.1.1.1, 8.8.8.8) that the name resolves to it, every 10 s for up to 30 min; then it pauses with **Continue** / **Cancel** instead of failing. You can also skip the check. |
-| **My own name** · *Create it in Amazon Route 53* | The installer creates (or updates) the record in the public hosted zone of your AWS account that holds the name, as soon as the IP is known, so it propagates while the cluster is built. Any cloud: the domain only needs to be in Route 53. The keys need `route53:ListHostedZones`, `ListResourceRecordSets` and `ChangeResourceRecordSets`; they stay in the page's memory (or the server uses its own credentials, below). |
-| **Let's Encrypt** (own name only) | cert-manager (installed if the cluster has none), a ClusterIssuer with the HTTP-01 challenge through the Ingress controller, and a Certificate for the name (Secret `dx-tls-public`). The DX route switches to it once it is Ready; until then DX keeps its self-signed certificate, so a failure here never breaks the portal. Port 80 must reach the cluster. |
+| **My own name** | You create the DNS record at your own DNS provider (any: Route 53, Namecheap, your company's DNS…). As soon as the environment has its public IP (with a VM, a few minutes before it is ready), the page shows the record to create (`A <name> → <IP>`, or a `CNAME` to the load balancer on EKS). **The installation does not wait for it**: installing DX does not need the DNS. At the end the installer checks through public resolvers (1.1.1.1, 8.8.8.8) that the name resolves to the environment; without a certificate it only warns if it does not. |
+| **Let's Encrypt** (own name only) | Only once the name resolves: after the installation the installer waits for it, checking every 10 s for up to 15 min, then pauses with **Check again** / **Finish without certificate** (DX is already installed and working). Then cert-manager (installed if the cluster has none), a ClusterIssuer with the HTTP-01 challenge through the Ingress controller, and a Certificate for the name (Secret `dx-tls-public`). The DX route switches to it once it is Ready; until then DX keeps its self-signed certificate, so a failure here never breaks the portal. Port 80 must reach the cluster. |
 
 On managed Kubernetes (EKS, AKS, GKE, MKS) the public IP is the load balancer of the cluster, known near the end of
 its creation. ROSA always uses the automatic name of the OpenShift router.
@@ -57,23 +56,19 @@ it?*). Now that card also has:
 - **Find my environments**: a read-only list of what carries the `dx-installer` label (or name) in the account,
   project or resource group, each with its **Delete** button.
 - The environments **created from this app** (kept in this browser or in the desktop app), marked as such.
-- When the installer created the DNS record in Route 53, deleting the environment deletes that record too. If the AWS
-  credentials are not at hand any more, the record is listed with a **Delete the DNS record** button.
 
 ## Server settings
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `ROUTE53_SERVER_CREDENTIALS` | `false` | `true`: the Route 53 records use the AWS credentials of the machine (or pod) that runs the server (its environment or profile), instead of keys typed in the page. Anyone who can open the page could use them. |
-| `DNS_WAIT_MINUTES` | `30` | How long the installation waits for the DNS before it pauses. |
+| `DNS_WAIT_MINUTES` | `15` | With Let's Encrypt: how long, after the installation, the installer waits for the DNS before it pauses. |
 
 The server needs the same tools as `install.sh` (`kubectl`, `helm`, `openssl`, `curl`): the container image and the
 desktop app already have them.
 
 ## API (for automation)
 
-- `POST /api/installs` `{env, host, hostMode: auto|own, zip (base64 of the folder), steps, mask, dns: manual|route53, creds, letsencrypt, acmeEmail}`
+- `POST /api/installs` `{env, host, hostMode: auto|own, zip (base64 of the folder), steps, mask, letsencrypt, acmeEmail}`
 - `GET /api/installs/<id>` and `/events` (server-sent events: `state`, `line`, `end`)
-- `POST /api/installs/<id>/continue | cancel | retry {from} | discard`
+- `POST /api/installs/<id>/continue` (check the DNS again) `| skip` (finish without certificate) `| cancel | retry {from} | discard`
 - `POST /api/jobs {kind, action: "list", params, creds}`: the environments found (`envs`)
-- `POST /api/dns/delete {record, creds}`

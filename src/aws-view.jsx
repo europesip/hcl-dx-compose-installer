@@ -188,7 +188,7 @@ export function EnvAws({t, lang, form, set, go, back, info, defaults, saveAsDefa
               const cap = [ty[0] * n, ty[1] * n], need = FULL.free, ok = cap[0] >= need[0] && cap[1] >= need[1];
               return <Callout tone={ok ? "info" : "warn"}>{(ok ? t.awsCapOk : t.awsCapLow)(`${cap[0]} vCPU · ${cap[1]} GiB`, fmt(need, lang))}</Callout>;
             })()}
-            <AutoInstallOptions lang={lang} kind={kind} awsCreds={creds} />
+            <AutoInstallOptions lang={lang} kind={kind} />
             <Check checked={accept} onChange={setAccept}>{t.acceptCost}</Check>
             <Button onClick={() => start("create")} disabled={!canCreate} className="w-full">{running && job?.action === "create" ? <><Spinner />{t.creating}</> : t.create}</Button>
           </Card>

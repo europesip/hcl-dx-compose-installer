@@ -7,6 +7,17 @@ To go back to an earlier release, run its image (`ghcr.io/europesip/hcl-dx-compo
 with `image.tag` set to that version if you pinned it). The new options are off by default: without them, the generated
 installation is the same as in 2.0.x.
 
+## 2.19.1 · 2026-12-01
+
+### Changed
+
+- **Automatic installation with your own host name** (#96): the option to create the DNS record in Amazon Route 53 is
+  removed (the DNS of a customer can be anywhere: Namecheap, register.com, their own…). You create the record at your
+  DNS provider while DX is installed: the page shows it as soon as the environment has its public IP, and **the
+  installation no longer waits for the DNS before installing DX** (it does not need it). The DNS is checked only at the
+  end: with Let's Encrypt the installer waits for it (up to 15 min, then *Check again* / *Finish without
+  certificate*); without a certificate it only warns. `ROUTE53_SERVER_CREDENTIALS` is gone.
+
 ## 2.19.0 · 2026-12-01
 
 ### Added

@@ -2,7 +2,8 @@
 // Copyright (c) 2026 EUROPESIP
 // Unit tests (node --test) of the automatic DX installation after a cloud environment (#96, server/install.mjs): the
 // zip of the page, the step progress read from install.sh, the retry from a failed step, the masking of secrets, the
-// folder deleted at the end, and the scripts it runs (Route 53 record, Let's Encrypt, environment listing).
+// folder deleted at the end, the DNS check of an own host name after the installation, and the scripts it runs
+// (Let's Encrypt, environment listing).
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync} from "node:fs";
@@ -33,7 +34,7 @@ function setup(){
   mkdirSync(join(WORK, "out", "demo"), {recursive: true});
   writeFileSync(join(WORK, "out", "demo", "kubeconfig"), "apiVersion: v1\n");
   const jobs = new Map([["env-1", {id: "env-1", action: "create", name: "demo", status: "done", ip: "203.0.113.10", result: {publicIp: "203.0.113.10"}}]]);
-  const inst = createInstalls({WORK, HERE: SERVER, jobs, baseEnv: () => ({PATH: process.env.PATH, LANG: "C.UTF-8"}), awsCreds: c => { if (!c.accessKeyId) throw new Error("invalid AWS credentials for Route 53"); return {}; }});
+  const inst = createInstalls({WORK, HERE: SERVER, jobs, baseEnv: () => ({PATH: process.env.PATH, LANG: "C.UTF-8"})});
   return {WORK, jobs, inst};
 }
 // a tiny request/response pair for the route() of the module
@@ -94,7 +95,7 @@ test("install: checks the request (environment, host, folder, Route 53 keys, e-m
   const {inst} = setup();
   const base = {env: "env-1", host: "dx.example.com", hostMode: "own", zip: zipOf(FAKE), steps: STEPS};
   for (const [patch, re] of [[{env: "nope"}, /unknown environment/], [{host: "bad host"}, /invalid host/], [{zip: ""}, /folder is missing/],
-                             [{dns: "route53"}, /AWS credentials/], [{letsencrypt: true, acmeEmail: "x"}, /e-mail/]]) {
+                             [{letsencrypt: true, acmeEmail: "x"}, /e-mail/]]) {
     const r = await call(inst, "POST", "/api/installs", {...base, ...patch});
     assert.equal(r.code, 400); assert.match(r.body.error, re);
   }
@@ -105,33 +106,39 @@ test("install: checks the request (environment, host, folder, Route 53 keys, e-m
   assert.equal(j.status, "failed"); assert.match(j.error, /bad path/);
 });
 
-test("install: an own name waits for the DNS, and Continue skips the wait", async () => {
+test("install: an own name does not wait for the DNS to install; without a certificate it only warns", async () => {
   const {inst} = setup();
-  const r = await call(inst, "POST", "/api/installs", {env: "env-1", host: "dx-not-there.example.invalid", hostMode: "own", zip: zipOf(FAKE.replace("1-2 ] && [ ! -f .failed-once ]", "nope ]")), steps: STEPS});
+  const fake = FAKE.replace("1-2 ] && [ ! -f .failed-once ]", "nope ]");
+  const r = await call(inst, "POST", "/api/installs", {env: "env-1", host: "dx-not-there.example.invalid", hostMode: "own", zip: zipOf(fake), steps: STEPS});
   const j = inst.installs.get(r.body.id);
-  await until(() => j.phase === "dns");
-  assert.equal(j.status, "running");
-  await call(inst, "POST", `/api/installs/${j.id}/continue`);
   await until(() => j.status !== "running");
   assert.equal(j.status, "done", j.lines.join("\n"));
-  assert.ok(j.lines.some(l => /DNS check skipped/.test(l)));
+  assert.deepEqual(j.steps.map(s => s.state), ["done", "done", "done"]);
+  assert.equal(j.dnsOk, false);
+  assert.ok(j.lines.some(l => /does not resolve/.test(l)));
+});
+
+test("install: with Let's Encrypt it waits for the DNS after the installation, and Finish without certificate ends it", async () => {
+  const {inst} = setup();
+  const fake = FAKE.replace("1-2 ] && [ ! -f .failed-once ]", "nope ]");
+  const r = await call(inst, "POST", "/api/installs", {env: "env-1", host: "dx-not-there.example.invalid", hostMode: "own", zip: zipOf(fake), steps: STEPS, letsencrypt: true, acmeEmail: "admin@example.com"});
+  const j = inst.installs.get(r.body.id);
+  await until(() => j.phase === "dns");
+  assert.deepEqual(j.steps.map(s => s.state), ["done", "done", "done"], "installed before the DNS check");
+  assert.ok(!existsSync(j.dir), "the folder with the answers is already deleted");
+  await call(inst, "POST", `/api/installs/${j.id}/skip`);
+  await until(() => j.status !== "running");
+  assert.equal(j.status, "done"); assert.equal(j.tls, "self-signed");
 });
 
 test("scripts: valid bash, SPDX header, and the protocol lines the server reads", () => {
-  for (const f of ["common/letsencrypt.sh", "common/dns-route53.sh", "gcp/envs-list.sh", "aws/envs-list.sh", "azure/envs-list.sh", "ovh/envs-list.sh"]) {
+  for (const f of ["common/letsencrypt.sh", "gcp/envs-list.sh", "aws/envs-list.sh", "azure/envs-list.sh", "ovh/envs-list.sh"]) {
     const p = SERVER + f, t = readFileSync(p, "utf8");
     assert.equal(spawnSync("bash", ["-n", p]).status, 0, f);
     assert.match(t, /SPDX-License-Identifier: AGPL-3\.0-only/, f);
     if (f.endsWith("envs-list.sh")) assert.match(t, /::env:: /, f);
   }
-  assert.match(readFileSync(SERVER + "common/dns-route53.sh", "utf8"), /::dns:: /);
   for (const f of ["gcp/vm-create.sh", "gcp/gke-create.sh", "aws/ec2-create.sh", "aws/eks-create.sh", "azure/vm-create.sh", "azure/aks-create.sh", "ovh/instance-create.sh", "ovh/mks-create.sh"])
     assert.match(readFileSync(SERVER + f, "utf8"), /echo "::ip:: \$IP"/, f);
 });
 
-test("dns-route53.sh refuses bad values before calling AWS", () => {
-  for (const env of [{DX_HOST: "Bad Host", RECORD_VALUE: "1.2.3.4"}, {DX_HOST: "dx.example.com", RECORD_VALUE: "1.2.3.4", RECORD_TYPE: "TXT"}]) {
-    const r = spawnSync("bash", [SERVER + "common/dns-route53.sh"], {env: {PATH: process.env.PATH, ...env}, encoding: "utf8"});
-    assert.notEqual(r.status, 0); assert.match(r.stderr, /ERROR: invalid/);
-  }
-});
