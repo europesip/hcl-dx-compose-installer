@@ -7,6 +7,15 @@ Para volver a una versión anterior, ejecuta su imagen (`ghcr.io/europesip/hcl-d
 con `image.tag` en esa versión si la fijaste). Las opciones nuevas vienen desactivadas: sin ellas, la instalación generada
 es la misma que en la 2.0.x.
 
+## Sin publicar
+
+### Corregido
+
+- **Preset básico con `IMAGE_PULL_SECRET` y sin otro registro** (#94): `install.sh` intentaba un `helm registry login hclcr.io`
+  con los marcadores del correo y el secreto CLI de HCL, y descargaba el chart con `$RC` sin definir. Ahora el chart viene
+  de hclcr.io con las credenciales de ese Secret, igual que con `altRegistry`. Encontrado al instalar un portal de prueba
+  en una máquina de Google Cloud.
+
 ## 2.18.2 · 2026-11-29
 
 ### Añadido

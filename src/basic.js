@@ -53,7 +53,10 @@ export function applyBasic(f, s, entries){
       if (e.name.endsWith("custom-values.yaml"))
         t = t.replace(/- name: regcred\s*# in lab-base\/secrets\.yaml/, `- name: ${ps}   # already in the namespace (IMAGE_PULL_SECRET)`);
       if (/\/install\.sh$/.test(e.name) || e.name.endsWith("RUNBOOK.md")) {
-        t = t.replace(/^true {3}# \S+: anonymous access, no registry login$/m,
+        // the chart comes with the credentials of the pull secret: no registry login, whether the images come from
+        // another registry without a user (the "anonymous" line) or from hclcr.io itself (no altRegistry: the login
+        // with the placeholders of the HCL e-mail and the HCL Harbor CLI secret, #94)
+        t = t.replace(/^(?:true {3}# \S+: anonymous access, no registry login|(?:retry )?helm registry login \S+ -u .*)$/m,
           `RC=$(mktemp); trap 'rm -f "$RC"' RETURN   # the credentials of the pull secret ${ps}, for helm pull\n` +
           `kubectl -n ${ns} get secret ${ps} -o jsonpath='{.data.\\.dockerconfigjson}' | base64 -d > "$RC"`)
           .replace(/^(.*\bhelm pull oci:\/\/(?:(?!--registry-config).)*?)\s*$/gm, `$1 --registry-config "$RC"`);

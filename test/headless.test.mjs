@@ -146,6 +146,20 @@ test("basic: only the DX namespace, existing pull secret, cert-manager issuer, n
   for (const p of ["install.sh", "uninstall.sh"]) assert.equal(spawnSync("bash", ["-n"], {input: txt(p)}).status, 0, p);
 });
 
+test("basic: IMAGE_PULL_SECRET without altRegistry pulls the chart from hclcr.io with that Secret (#94)", () => {
+  const {altRegistry, REGISTRY, ...direct} = BASIC;
+  for (const answers of [direct, BASIC]) {
+    const r = generateInstall({answers});
+    assert.ok(r.ok, r.check.err.join("\n"));
+    const sh = r.files["install.sh"].text, reg = answers.altRegistry ? "harbor\\.example\\.com/hclcr-proxy" : "hclcr\\.io";
+    assert.match(sh, /RC=\$\(mktemp\)/);
+    assert.match(sh, /get secret harbor-hclcr-pull -o jsonpath/);
+    assert.match(sh, new RegExp(`helm pull oci://${reg}/dx-compose/hcl-dx-deployment .*--registry-config "\\$RC"`));
+    assert.doesNotMatch(sh, /helm registry login|PUT-YOUR-[A-Z-]+-HERE/);
+    assert.equal(spawnSync("bash", ["-n"], {input: sh}).status, 0);
+  }
+});
+
 test("basic: the chosen wpsadmin password with secrets include, and the options only for basic", () => {
   const r = generateInstall({answers: {...BASIC, LAB_PASSWORD: "MyPassw0rd!x"}, secrets: "include"});
   assert.ok(r.ok, r.check.err.join("\n"));
