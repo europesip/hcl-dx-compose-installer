@@ -108,7 +108,7 @@ Let I = idle and M = max, in minutes.
 |---|---|---|
 | Liberty `httpSession invalidationTimeout` | I min | `lab-base/custom-values.session.yaml` → `configuration.webEngine.configOverrideFiles["session-lifetime.xml"]` |
 | Liberty `ltpa expiration` | M min | same snippet |
-| Liberty `webAppSecurity logoutOnHttpSessionExpire` | `true` | same snippet (only if T-2 confirms it works) |
+| Liberty `webAppSecurity logoutOnHttpSessionExpire` | `true` | same snippet (confirmed by T-2, section 9) |
 | Keycloak `ssoSessionIdleTimeout` | depends on T-3: **I×60** if Keycloak sees regular traffic (token re-authentication), otherwise **M×60** | `lab-keycloak/realm-dx.yaml` (`kcRealm`) |
 | Keycloak `ssoSessionMaxLifespan` | M×60 | `kcRealm` |
 | Keycloak client session idle/max | 0 (inherit) | unchanged |
@@ -225,4 +225,54 @@ DX does not refresh it. Side effect seen today: when the DX session ends (idle, 
 by default) after the Keycloak session has already expired, the user is asked for the password again, which explains
 the "session too short" feeling of the original issue.
 
-Still to do: T-1, T-2 and T-4 to T-6.
+### T-1, T-2, T-4, T-5, T-6 (2-dic-2026 night, test portal demorbita, DX Compose CF239 + Keycloak OIDC)
+
+Setup: `configOverrideFiles["session-lifetime.xml"]` with I = 10 min (`httpSession invalidationTimeout="10m"`) and
+M = 20 min (`ltpa expiration="20m"`), applied with `helm upgrade --reuse-values`. T-1, T-2 and T-5 sign in with the DX
+form login (`/wps/j_security_check`, outside the OIDC filter) from a script that keeps its cookies like a browser.
+"Signed in" means that `/wps/myportal` answers with a portal page under `/wps/myportal`; "signed out" means that it sends
+the browser to Keycloak. T-4 used a real user in a browser, with Keycloak sessions of the client `dx-demorbita` read
+every 3 s through the admin REST API (read-only). Velero backup `antes-pruebas-sesion-demorbita` before the test; the
+original values were restored afterwards.
+
+| Test | Without `logoutOnHttpSessionExpire` | With `logoutOnHttpSessionExpire="true"` |
+|---|---|---|
+| Idle 9 min, then reload (control) | – | Signed in |
+| T-1 idle 11 min, then reload | **Signed out**: the first request lands on the anonymous public page (`/wps/portal`), the next one on the sign-in | **Signed out**: the first request goes straight to the sign-in |
+| T-1 active, one request every 2 min | Signed in at 19.1 min, **signed out at 21.1 min** (LTPA M = 20) | Signed in at 18.9 min, **signed out at 20.9 min** |
+| T-5 DAM (`/dx/api/dam/v1/collections`), Content Composer (`wcmrest-v2`), WCM REST, every 2 min | 200 every time up to 12.7 min: nothing breaks past the 5-minute DAM token refresh | not repeated |
+
+**T-1 / T-2.** The `web.xml` of the portal (`engine-ear/engine-war.war`) has no `<session-timeout>`, so the server-wide
+`invalidationTimeout` applies. DX ends the user's session when the HTTP session expires **even without**
+`logoutOnHttpSessionExpire`: the portal's own session-timeout handling signs the user out although the LTPA token is
+still valid. With the attribute, Liberty itself treats the stale SSO cookie as signed out, so the first request after
+the idle limit goes straight to the sign-in instead of showing the public page once. The LTPA expiration is the
+absolute limit for an active user, as designed. Decision: **ship the attribute** (cleaner behaviour, and the SSO
+cookie stops being accepted by the Web Engine once the session is gone). The merge of the single `httpSession`
+element keeps the out-of-the-box attributes: the `JSESSIONID` cookie is still `HttpOnly`.
+
+**T-4, explicit logout.** "Log out" in DX ends the DX session and sends the browser to the Keycloak logout URL
+(`redirect.logout.url`). Keycloak then shows **"Do you want to log out?"**, because DX sends only `client_id` and no
+`id_token_hint`. With *Logout* confirmed, the Keycloak session disappears at once (checked). If the user closes that
+page instead, the Keycloak session stays alive and the next visit to `/wps/myportal` **signs in without a password**
+(checked). Follow-up for the installer: make one click end both sessions, either by sending `id_token_hint` (or a
+registered `post_logout_redirect_uri`) from DX, or by telling users in RUNBOOK to confirm the Keycloak page. This
+affects every installation with Keycloak, not only the session-lifetime option.
+
+**T-6, applying changes with `helm upgrade`.** The ConfigMap is mounted as `configDropins/overrides` and the
+StatefulSet has no checksum for it, so the pod does **not** restart. Liberty picks up the file within about a minute,
+but:
+
+- adding or removing a snippet with `httpSession` / `ltpa` made Liberty **restart all 92 applications in place**;
+  `engine-ear` never came back (`WCM services are disabled`, readiness `DOWN` for `engine-ear`), and the portal answered
+  503 until the Web Engine pod was deleted (20 min outage the first time, cut short the second time);
+- changing only the `webAppSecurity` attribute was applied with no application restart.
+
+So, contrary to the HCL page, **a change of these values on a running portal needs a Web Engine restart**. For the
+installer this does not matter on a new installation (the snippet is there from the first install), but RUNBOOK must
+say: edit `custom-values.session.yaml`, `helm upgrade`, then `kubectl delete pod <release>-web-engine-0` (one pod at a
+time with several replicas), out of hours.
+
+**Mapping after the lab (section 4):** `httpSession invalidationTimeout` = I, `ltpa expiration` = M,
+`webAppSecurity logoutOnHttpSessionExpire="true"`, Keycloak `ssoSessionIdleTimeout` = `ssoSessionMaxLifespan` = M×60
+(from T-3). All tests of section 7 are done.
