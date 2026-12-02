@@ -200,3 +200,29 @@ M = 20 min:
 4. DX Core: postpone it, or plan a second step with wsadmin/ConfigEngine?
 5. Should the same values also be offered to the DX Backstage plugin or the operator for existing portals (day-2),
    given that the installer only generates new installations?
+
+## 9. Lab results
+
+### T-3, with Keycloak (2-dic-2026, main portal, DX Compose CF239 + Keycloak OIDC)
+
+Realm values at the time: SSO Session Idle 30 min, SSO Session Max 10 h, access token 5 min. One user logged in at
+10:57:43 (Keycloak `lastAccess` 10:58:48), then stayed active in DX for 19 minutes: a background `fetch` of two portal
+pages every minute (38 requests, XHR with credentials) plus page navigations. Keycloak was read every minute through
+the admin REST API (`/admin/realms/europesip/users/<id>/sessions`, read-only).
+
+| Check | Result |
+|---|---|
+| Redirects to Keycloak when the 5-minute access token expired | **None**. DX never sends the browser back to Keycloak after the login |
+| Keycloak session `lastAccess` while the user worked in DX | **Frozen at the login time** (10:58:48) for the whole test; idle counter kept growing (1333 s at 11:21) |
+| Background requests (XHR) | 38/38 answered 200; only the normal portal-internal redirect of `/wps/myportal/Practitioner`; none broken |
+| Keycloak session after its idle limit (checked 11:32) | **Gone** (expired after 30 min + grace, although the user had been active in DX) |
+| DX after the Keycloak session expired | **Still working**: the Practitioner dashboard loads with the user signed in (the DX session lives on its own LTPA/HTTP session) |
+
+**Conclusion.** Keycloak never sees an active DX user, so its idle timer only measures the time since the login. The
+mapping of section 4 therefore uses the second branch: **Keycloak `ssoSessionIdleTimeout` = M×60** (the maximum), and
+DX alone enforces the idle limit (`httpSession invalidationTimeout`). The access token lifespan (300 s) needs no change:
+DX does not refresh it. Side effect seen today: when the DX session ends (idle, or the absolute LTPA expiry of 120 min
+by default) after the Keycloak session has already expired, the user is asked for the password again, which explains
+the "session too short" feeling of the original issue.
+
+Still to do: T-1, T-2 and T-4 to T-6.
