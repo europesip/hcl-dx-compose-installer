@@ -65,7 +65,8 @@ La misma página y el mismo motor, de cuatro formas. Elige la que encaje con qui
 
 ## Pon en marcha el instalador
 
-**Opción 0 · En Windows, la aplicación de escritorio**: descarga `dx-installer-wizard-setup-windows-amd64.exe` de las
+**Opción 0 · En Windows, la aplicación de escritorio**: instálala desde la **[Microsoft Store](https://apps.microsoft.com/store/detail/XP9B6T9NHSX1KD)**, o
+descarga `dx-installer-wizard-setup-windows-amd64.exe` de las
 [releases](https://github.com/europesip/hcl-dx-compose-installer/releases) y ejecútalo (para tu usuario, sin permisos
 de administrador). Ver **[Aplicación de escritorio](docs/desktop.es.md)**.
 

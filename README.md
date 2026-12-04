@@ -65,7 +65,8 @@ The same page and the same engine, four ways. Pick the one that fits who uses it
 
 ## Get the installer running
 
-**Option 0 · On Windows, the desktop app**: download `dx-installer-wizard-setup-windows-amd64.exe` from the
+**Option 0 · On Windows, the desktop app**: install it from the **[Microsoft Store](https://apps.microsoft.com/store/detail/XP9B6T9NHSX1KD)**, or
+download `dx-installer-wizard-setup-windows-amd64.exe` from the
 [releases](https://github.com/europesip/hcl-dx-compose-installer/releases) and run it (per user, no administrator
 rights). See **[Desktop app](docs/desktop.md)**.
 
