@@ -27,7 +27,10 @@ lo aplica el instalador.
 - HCL **aún no soporta** PostgreSQL para el Web Engine. HCL lo está validando, y el script de tablas
   (`setup-postgres-dx.sql`) es una versión preliminar.
 - **`max_prepared_transactions` > 0**: DX usa transacciones XA (commit en dos fases).
-- **Los tablespaces del JCR** se declaran en el Cluster, cada uno con su volumen.
+- **Sin tablespaces del JCR**: ninguna tabla los usa, así que el Cluster tiene un solo volumen.
+- **`standard_conforming_strings` se queda en `on`** (lo normal en PostgreSQL): los values de DX ponen
+  `<dominio>.DbType: postgresql` en `dbDomainProperties` (sin contraseñas), y con eso el chart añade a la JVM del Web
+  Engine el diccionario de OpenJPA para PostgreSQL (`-Dopenjpa.jdbc.DBDictionary=postgres(RequiresSearchStringEscapeForLike=false)`).
 - **Cambios de contraseña**: los Secrets de los usuarios llevan la etiqueta `cnpg.io/reload: "true"`, así que
   CloudNativePG aplica solo una contraseña nueva. También funciona con OpenBao.
 - **En Rancher**, `kubectl get cluster` choca con Cluster API: usa `clusters.postgresql.cnpg.io`.

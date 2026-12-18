@@ -7,6 +7,17 @@ Para volver a una versión anterior, ejecuta su imagen (`ghcr.io/europesip/hcl-d
 con `image.tag` en esa versión si la fijaste). Las opciones nuevas vienen desactivadas: sin ellas, la instalación generada
 es la misma que en la 2.0.x.
 
+## Sin publicar
+
+### Cambiado
+
+- **Web Engine en PostgreSQL**: los values de DX ponen ahora `<dominio>.DbType: postgresql` para los seis dominios en
+  `dbDomainProperties` (sin contraseñas: siguen en el Secret). Con eso, el chart añade a la JVM del Web Engine el
+  diccionario de OpenJPA para PostgreSQL, y `setup-postgres-dx.sql` ya no pone `standard_conforming_strings = off`
+  (además rompía el `ESCAPE '\'` de los atajos de WCM). El Cluster de CloudNativePG ya no crea los cinco tablespaces
+  del JCR (ninguna tabla los usa) y lleva `work_mem`, `maintenance_work_mem` y `checkpoint_completion_target`. Las
+  instalaciones existentes siguen funcionando; para pasar una, mira la documentación (*Software de terceros*, PostgreSQL).
+
 ## 2.19.1 · 2026-12-01
 
 ### Cambiado
