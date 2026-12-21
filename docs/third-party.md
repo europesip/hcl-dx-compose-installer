@@ -26,6 +26,14 @@ else**, as found on our lab cluster (DX Compose CF239). Each item says where the
 - PostgreSQL is **not yet supported by HCL** for the Web Engine. HCL is validating it, and the table script
   (`setup-postgres-dx.sql`) is an early release.
 - **`max_prepared_transactions` > 0**: DX uses XA transactions (two-phase commit).
+- **Two users, as HCL recommends**: `dxconfig` (config user: owner of `dx_core` and its schemas, DDL, the Derby
+  transfer and the DBA tasks) and `dxruntime` (runtime user of the datasources, data only). The runtime roles get the
+  tables of the config user through `ALTER DEFAULT PRIVILEGES` in `setup-postgres-dx.sql`.
+- **Tuning starting points of HCL**: memory limit 4Gi, `shared_buffers` 1GB (25%), `effective_cache_size` 3GB (75%),
+  `work_mem` 64MB, `maintenance_work_mem` 512MB, `max_connections` 3000, `max_prepared_transactions` 100, `wal_level`
+  replica, `autovacuum` on, `checkpoint_completion_target` 0.9. Tune them for your workload.
+- **JDBC over SSL**: `?ssl=true` from CF240 (the Web Engine uses `sslMode=verify-ca` with the CAs of
+  `customTruststoreSecrets`); CF239 does not read it and keeps `sslmode=verify-full`.
 - **No JCR tablespaces**: no table uses them, so the Cluster has a single volume.
 - **`standard_conforming_strings` stays `on`** (the PostgreSQL default): the DX values set `<domain>.DbType: postgresql`
   under `dbDomainProperties` (no passwords), and with that the chart adds the OpenJPA PostgreSQL dictionary to the Web

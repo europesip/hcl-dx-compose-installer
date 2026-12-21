@@ -55,6 +55,12 @@ test("secrets manager: no credential in the zip, ExternalSecrets instead of Secr
   assert.match(g.runbook, /OpenBao/);
   // the PostgreSQL users keep the CloudNativePG reload label
   assert.match(g.entries.find(e => e.name === "dx-install/lab-bbdd/secrets.yaml").text, /cnpg\.io\/reload: 'true'/);
+  // two PostgreSQL users (src/pg-users.js): each one with its own OpenBao entry; the runtime password is dxruntime's
+  const pgs = g.entries.find(e => e.name === "dx-install/lab-bbdd/secrets.yaml").text;
+  assert.match(pgs, /name: dx-pg-dxconfig[\s\S]*key: [\w-]+\/pg-dxconfig,/); assert.match(pgs, /name: dx-pg-dxruntime[\s\S]*key: [\w-]+\/pg-dxruntime,/);
+  assert.ok(!/dx-pg-dxuser/.test(pgs));
+  const dom = g.entries.find(e => e.name === "dx-install/lab-bbdd/dbdomain-secret.yaml").text;
+  assert.ok(!/pg-dxuser/.test(dom));
 });
 
 test("not on OpenShift, not in the webinar", () => {

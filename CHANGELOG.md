@@ -18,6 +18,15 @@ installation is the same as in 2.0.x.
   tablespaces (no table uses them) and gets `work_mem`, `maintenance_work_mem` and `checkpoint_completion_target`.
   Existing installations keep working; to switch one, see the docs (*Third-party software*, PostgreSQL).
 
+- **PostgreSQL users, SSL and tuning** (#104): the Web Engine now uses two PostgreSQL users, `dxconfig` (config
+  user: owner of `dx_core` and its schemas, DDL, the Derby transfer and the DBA tasks) and `dxruntime` (runtime user
+  of the datasources, data only), with their own Secrets (`dx-pg-dxconfig`, `dx-pg-dxruntime`; in OpenBao
+  `pg-dxconfig`, `pg-dxruntime`) instead of `dxuser`. `setup-postgres-dx.sql` gives the runtime roles access to the
+  tables the config user creates. The CloudNativePG Cluster gets a 4Gi memory limit and HCL's tuning starting points
+  (`shared_buffers` 1GB, `effective_cache_size` 3GB, `max_connections` 3000, `max_prepared_transactions` 100,
+  `wal_level` replica). The JDBC URLs switch to `?ssl=true` when the Web Engine is CF240 or later (CF239 keeps
+  `sslmode=verify-full`). Existing installations keep `dxuser`.
+
 ## 2.19.1 · 2026-12-01
 
 ### Changed

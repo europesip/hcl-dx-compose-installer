@@ -55,7 +55,7 @@ se escribe nada secreto:
 
 **Los secretos internos** se generan al azar dentro de OpenBao:
 - el administrador del LDAP;
-- los usuarios de PostgreSQL (`pg-superuser`, `pg-dxuser`, `pg-iquser`);
+- los usuarios de PostgreSQL (`pg-superuser`, `pg-dxconfig` y `pg-dxruntime` para los usuarios de configuración y de ejecución del Web Engine, `pg-iquser`);
 - la clave maestra de LiteLLM;
 - el certificado de HAProxy (autofirmado, salvo que des tus ficheros);
 - la CA y los certificados de OpenSearch (`search-certs`).
