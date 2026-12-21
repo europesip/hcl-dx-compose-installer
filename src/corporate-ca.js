@@ -8,11 +8,12 @@
 //     preparation uses it (the base installation of OpenLDAP and PostgreSQL, which the user does not see).
 //   - OpenLDAP serves LDAPS (636); DX uses LDAPS trusting the directory CA (customTruststoreSecrets) and plain LDAP is
 //     closed (olcSecurity tls=1). DX can also sign in with the e-mail (configuration override, loginProperty mail).
-//   - PostgreSQL (CloudNativePG) rejects any connection without SSL; DX connects with sslmode=verify-full,
-//     validated with the CAs of customTruststoreSecrets, where the same secret uploaded the database CA. Keycloak federates the LDAP over
+//   - PostgreSQL (CloudNativePG) rejects any connection without SSL; DX connects with ?ssl=true (CF240 and later, as
+//     HCL documents it: the Web Engine uses sslMode=verify-ca) or sslmode=verify-full (CF239, src/pg-users.js), validated with the CAs of customTruststoreSecrets, where the same secret uploaded the database CA. Keycloak federates the LDAP over
 //     LDAPS. IQ 1.0.3 ignores dbTlsEnabled, so pg_hba keeps an exception for its database (iqdb).
 // The webinar tells it as a story: stage 2 starts with the basic LDAP layer (plain 389), shows that the e-mail does not
 // work, then the complete layer (overrides + LDAPS + the corporate CAs) and finally closes plain LDAP.
+import {pgSslParam} from "./pg-users.js";
 const KAPPLY = "--dry-run=client -o yaml | kubectl apply -f -";
 const CAS = "internals-ca", PKI = "prep-pki";
 export const CORPORATE_CA_DIR = CAS;   // also the CA of the own image registry (src/mirror.js)
@@ -95,19 +96,20 @@ initTLSSecret:
     out[`${PKI}/postgres.ext`] = {text: ext(sans, CA.pg.cn)};
     set("lab-bbdd/cluster-dx-pg.yaml", t => t
       .replace(/^  postgresql:[ \t]*\n/m, m => `${m}    # SSL only: any connection without encryption is rejected (${webinar ? "DX connects" : "DX, Keycloak and ÓRBITA connect"} over SSL)\n    pg_hba:\n${s.iqdb ? "      # Exception: IQ 1.0.3 ignores dbTlsEnabled and connects to iqdb without SSL\n      - host iqdb dx_iq_db_user all scram-sha-256\n" : ""}      - hostnossl all all all reject\n`)
-      .replace(/^  storage:[ \t]*\n/m, m => `  # Server certificate signed by the ${CA.pg.cn} (${CAS}/${CA.pg.file}.crt): DX verifies it (sslmode=verify-full)\n  certificates:\n    serverTLSSecret: dx-pg-tls\n    serverCASecret: dx-pg-corporate-ca\n${m}`));
-    // sslmode=verify-full and nothing else (verified on CF239): DX gives the PostgreSQL driver the CAs of
+      .replace(/^  storage:[ \t]*\n/m, m => `  # Server certificate signed by the ${CA.pg.cn} (${CAS}/${CA.pg.file}.crt): DX verifies it (${pgSslParam()})\n  certificates:\n    serverTLSSecret: dx-pg-tls\n    serverCASecret: dx-pg-corporate-ca\n${m}`));
+    // One parameter and nothing else. CF240 and later: ?ssl=true, the form HCL documents (the Web Engine builds
+    // sslMode=verify-ca with the CAs of customTruststoreSecrets; the host name is not checked). CF239 does not read it:
+    // there sslmode=verify-full and nothing else (verified on CF239): DX gives the PostgreSQL driver the CAs of
     // customTruststoreSecrets, in Liberty and in its own Java tools (status checks, DB transfer). A second parameter
     // breaks the DB transfer ("&" is not escaped in dbt_<domain>.xml); sslfactory=DefaultJavaSSLFactory fails in the
     // tools that run before Liberty (JDK truststore, PKIX); sslrootcert alone encrypts but does not verify.
-    const url = u => u.replace(/sslmode=disable/g, "sslmode=verify-full");
+    const ssl = pgSslParam(), url = u => u.replace(/sslmode=disable/g, ssl);
     set("lab-bbdd/dx_dbdomain.properties", t => {
       const base = (t.match(/DbUrl=(jdbc:postgresql:\/\/[^?\s]+)/) || [])[1] || "jdbc:postgresql://HOST:5432/dx_core";
       return `# JDBC over SSL. The only difference is the end of every DbUrl:
 #   without SSL: ${base}?sslmode=disable     (our PostgreSQL rejects it)
-#   with SSL:    ${base}?sslmode=verify-full
-# sslmode=verify-full encrypts the connection and checks that the certificate of PostgreSQL is signed by a trusted CA
-# and matches the host name. The trusted CAs are the ones customTruststoreSecrets uploaded to Liberty: here the
+#   with SSL:    ${base}?${ssl}
+# ${ssl === "ssl=true" ? "ssl=true encrypts the connection and checks that the certificate of PostgreSQL is signed by a trusted CA\n# (the Web Engine uses sslMode=verify-ca: it does not check the host name)" : "sslmode=verify-full encrypts the connection and checks that the certificate of PostgreSQL is signed by a trusted CA\n# and matches the host name"}. The trusted CAs are the ones customTruststoreSecrets uploaded to Liberty: here the
 # ${CA.pg.cn} (${DX_SECRET}). Without that CA, the connection fails (PKIX path building failed).
 ` + url(t); });
     set("lab-bbdd/custom-values.postgres.yaml", t => t.replace(/^(  webEngine:[ \t]*\n)/m, m =>

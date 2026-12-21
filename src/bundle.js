@@ -6,6 +6,7 @@
 //     Word script of the webinar inside it (src/word.js).
 import {peopleLdif} from "./people.js";
 import {corporateCaFiles, corporateCaSteps, corporateCaKeycloak} from "./corporate-ca.js";
+import {pgUsersFiles} from "./pg-users.js";
 import {createEngine} from "./engine/core.js";
 import {disclaimerMd} from "./disclaimer.js";
 import {renumber, webinarPhases, webinarFiles, buildRunbook, portForwardStep, adminRoleFile, adminRoleStep} from "./engine/stages.js";
@@ -95,6 +96,7 @@ export function generate(form, lang){
   files = Object.fromEntries(Object.entries(files).map(([p, f]) => [p, p.endsWith("demo-users.ldif") ? {...f, text: peopleLdif(f.text)} : f]));   // real EUROPESIP people (src/people.js)
   files = applyDxConfig(form, files);   // time zone and prerequisites checker of the Advanced section (src/dxconfig.js)
   files = corporateCaFiles(files, s, {webinar: form.preset === "webinar"});   // OpenLDAP and PostgreSQL over SSL (src/corporate-ca.js)
+  files = pgUsersFiles(files);   // PostgreSQL: config and runtime users, tuning starting points (src/pg-users.js)
   let raw = engine.directSteps(s).map(renameStep).map(st => ({...st, cmd: lk(st.cmd)}));
   ({files, steps: raw} = applyDirectory(form, s, files, raw, lang, {vault, keycloak: keycloakOn(form)}));   // existing LDAP / AD (src/directory.js)
   ({files, steps: raw} = applyCicd(form, s, files, raw, lang));

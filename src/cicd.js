@@ -45,7 +45,8 @@ export function vaultForm(f){
     AD_BIND_PASSWORD: S("ad", "bindPassword"), ORACLE_DX_PASSWORD: S("oracle", "password")};
 }
 // The lab password, by the Secret that holds it
-const LAB_BY_SECRET = {"openldap-admin": "ldap-admin", "dx-ldap-bind": "ldap-admin", "dx-pg-superuser": "pg-superuser", "dx-pg-dxuser": "pg-dxuser",
+const LAB_BY_SECRET = {"openldap-admin": "ldap-admin", "dx-ldap-bind": "ldap-admin", "dx-pg-superuser": "pg-superuser", "dx-pg-dxconfig": "pg-dxconfig",
+  "dx-pg-dxruntime": "pg-dxruntime",
   "dx-pg-iquser": "pg-iquser", "custom-external-db-credentials": "pg-iquser"};
 const labRef = secret => S(LAB_BY_SECRET[secret] || "wpsadmin", "password");
 
@@ -313,7 +314,7 @@ function obSecrets(s, f){
   if (s.db === "oracle") ext.push(["oracle", "password", "ORACLE_DX_PASSWORD", `Oracle password of ${s.ORACLE_DX_USER}`]);
   const int = [];
   if (s.deps.ldap) int.push(["ldap-admin", "password"]);
-  if (s.deps.pg) int.push(["pg-superuser", "password"], ["pg-dxuser", "password"], ["pg-iquser", "password"]);
+  if (s.deps.pg) int.push(["pg-superuser", "password"], ["pg-dxconfig", "password"], ["pg-dxruntime", "password"], ["pg-iquser", "password"]);
   if (s.deps.llm) int.push(["litellm", "masterKey"]);
   if (keycloakOn(f)) int.push(["keycloak", "adminPassword"], ["keycloak", "dbPassword"], ["keycloak", "clientSecret"]);
   const tls = s.TLS_CERT ? `ob_has tls tls.crt || { ob_put tls tls.crt < ${sqs(s.TLS_CERT)}; ob_put tls tls.key < ${sqs(s.TLS_KEY)}; echo "  tls: your certificate"; }`
@@ -838,7 +839,8 @@ function vaultSteps(s, F, steps, cns, lang){
   for (const dir of ["lab-bbdd", "lab-bbdd-oracle"]) {
     const prop = F[`${dir}/dx_dbdomain.properties`];
     if (!prop) continue;
-    const text = dir === "lab-bbdd" ? prop.text.split(LAB).join(S("pg-dxuser", "password")) : prop.text;
+    // PostgreSQL: the runtime password is the one of dxruntime, every other one (config and DBA) the one of dxconfig
+    const text = dir === "lab-bbdd" ? prop.text.split("\n").map(l => l.split(LAB).join(S(/^\w+\.DbRuntimePassword=/.test(l) ? "pg-dxruntime" : "pg-dxconfig", "password"))).join("\n") : prop.text;
     F[`${dir}/dbdomain-secret.yaml`] = {text: esFile("Web Engine database properties (they hold the database password)",
       [externalSecret(s, {name: "custom-credentials-webengine-dbdomain-secret", namespace: ns, type: "Opaque", labels: {}, data: {"dx_dbdomain.properties": text}})])};
     delete F[`${dir}/dx_dbdomain.properties`];
@@ -901,7 +903,7 @@ export function cicdInstallSh(form, s, text){
   # What the steps created in ${s.SHARED_NS} without Helm (the namespace stays, so it is deleted one by one)
   kubectl -n ${s.SHARED_NS} delete externalsecret --all 2>/dev/null
   kubectl -n ${s.SHARED_NS} delete deploy/europesip-mcp svc/europesip-mcp cm/openldap-demo-ldif cm/dx-pg-setup-sql secret/scriptapp-dx-ca secret/orbita-dx-ca \\
-    secret/openldap-admin secret/dx-pg-superuser secret/dx-pg-dxuser secret/dx-pg-iquser secret/litellm-env secret/scriptapp-dx secret/orbita-dx --ignore-not-found
+    secret/openldap-admin secret/dx-pg-superuser secret/dx-pg-dxconfig secret/dx-pg-dxruntime secret/dx-pg-dxuser secret/dx-pg-iquser secret/litellm-env secret/scriptapp-dx secret/orbita-dx --ignore-not-found
   kubectl delete namespace ${s.DX_NS} --ignore-not-found --wait=true --timeout=10m
   if [ "$ALL" = 1 ]; then kubectl delete clustersecretstore openbao-dx --ignore-not-found 2>/dev/null; kubectl -n ${s.SHARED_NS} delete pvc --all --wait=false; kubectl delete namespace ${s.SHARED_NS} --ignore-not-found --wait=true --timeout=10m
   else echo "Kept in ${s.SHARED_NS}: ${keep.join(", ")} (./install.sh --cleanup --all removes them too)"; fi`);

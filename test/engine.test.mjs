@@ -8,6 +8,8 @@ import {DEFAULTS, normalise, applyPreset, toEngineState, depsOf} from "../src/st
 import {generate, zipBytes, keyChanges, maskText, secretValues, isSecretStep, filesOfStep} from "../src/bundle.js";
 import {buildWord} from "../src/word.js";
 import {estimate} from "../src/aws.js";
+import {WEB_ENGINE_CF, PG_TUNING} from "../src/pg-users.js";
+import {HCL_IMAGES} from "../src/mirror.js";
 
 const CREDS = {DX_HOST: "dx.example.com", HCL_HARBOR_USER: "someone@example.com", HCL_HARBOR_TOKEN: "harbor-token-123", OPENROUTER_API_KEY: "sk-or-v1-secret", LAB_PASSWORD: "Lab-Passw0rd", dxcLicense: true};
 const make = (preset, extra = {}, lang = "en") => generate(applyPreset({...DEFAULTS, ...CREDS, ...extra}, preset), lang);
@@ -336,4 +338,31 @@ test("webinar: the video of each lab (stages 0 to 5) in the demo steps and in th
     const links = buildScript(g, lang, []).blocks.filter(b => b.t === "links" && !b.title && b.items[0][0] === label);
     assert.deepEqual(links.map(b => b.items[0][1]), WEBINAR.labVideos, lang);
   }
+});
+
+test("PostgreSQL of the Web Engine: config and runtime users, tuning starting points (src/pg-users.js)", () => {
+  const g = make("all", {db: "postgres", HCL_HARBOR_USER: "someone@europesip.com"}), f = k => g.files[k].text;
+  const sec = f("lab-bbdd/secrets.yaml"), cl = f("lab-bbdd/cluster-dx-pg.yaml"), p = f("lab-bbdd/dx_dbdomain.properties"), sql = f("lab-bbdd/setup-postgres-dx.sql");
+  assert.match(sec, /name: dx-pg-dxconfig[\s\S]*username: 'dxconfig'/); assert.match(sec, /name: dx-pg-dxruntime[\s\S]*username: 'dxruntime'/);
+  assert.ok(!/dxuser/.test(sec));
+  assert.match(cl, /owner: dxconfig/); assert.match(cl, /secret:\n\s*name: dx-pg-dxconfig/);
+  assert.match(cl, /- name: dxruntime\n\s*ensure: present\n\s*login: true\n[\s\S]*?inRoles: \[wp_base_runtime_users, wp_jcr_runtime_users, wp_pzn_runtime_users\]\n\s*passwordSecret:\n\s*name: dx-pg-dxruntime/);
+  for (const [k, v] of Object.entries(PG_TUNING)) assert.equal((cl.match(new RegExp(`^\\s+${k}: "${v}"$`, "gm")) || []).length, 1, k);
+  assert.match(cl, /limits:\n\s*memory: 4Gi/); assert.match(cl, /timezone: "Europe\/Madrid"/);
+  for (const d of ["release", "community", "customization", "jcr", "feedback", "likeminds"]) {
+    assert.match(p, new RegExp(`^${d}\\.DbUser=dxconfig$`, "m")); assert.match(p, new RegExp(`^${d}\\.DBA\\.DbUser=dxconfig$`, "m"));
+    assert.match(p, new RegExp(`^${d}\\.DbRuntimeUser=dxruntime$`, "m"));
+    assert.match(sql, new RegExp(`CREATE SCHEMA IF NOT EXISTS ${d} AUTHORIZATION dxconfig;`));
+    assert.match(sql, new RegExp(`ALTER DEFAULT PRIVILEGES FOR ROLE dxconfig IN SCHEMA ${d} GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO WP_\\w+_RUNTIME_USERS;`));
+  }
+  assert.ok(!/dxuser/.test(p)); assert.ok(!/dxuser/.test(sql));
+  assert.match(sql, /GRANT WP_BASE_RUNTIME_USERS, WP_JCR_RUNTIME_USERS, WP_PZN_RUNTIME_USERS TO dxruntime;/);
+  assert.ok(!/standard_conforming_strings/.test(sql));
+});
+
+test("the JDBC SSL parameter follows the CF of the Web Engine the folder installs", () => {
+  const cf = +(/webengine:CF(\d+)/.exec(Object.values(HCL_IMAGES).flatMap(v => v.compose || []).join(" ")) || [])[1];
+  assert.equal(WEB_ENGINE_CF, cf);   // keep src/pg-users.js in step with src/mirror.js
+  const p = make("all", {db: "postgres", HCL_HARBOR_USER: "someone@europesip.com"}).files["lab-bbdd/dx_dbdomain.properties"].text;
+  assert.match(p, new RegExp(`DbUrl=jdbc:postgresql:\\/\\/\\S+\\?${cf >= 240 ? "ssl=true" : "sslmode=verify-full"}$`, "m"));
 });

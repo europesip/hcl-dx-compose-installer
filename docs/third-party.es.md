@@ -27,6 +27,15 @@ lo aplica el instalador.
 - HCL **aún no soporta** PostgreSQL para el Web Engine. HCL lo está validando, y el script de tablas
   (`setup-postgres-dx.sql`) es una versión preliminar.
 - **`max_prepared_transactions` > 0**: DX usa transacciones XA (commit en dos fases).
+- **Dos usuarios, como recomienda HCL**: `dxconfig` (usuario de configuración: dueño de `dx_core` y sus esquemas, DDL,
+  la transferencia desde Derby y las tareas de DBA) y `dxruntime` (usuario de ejecución de los datasources, solo
+  datos). Los roles de ejecución reciben las tablas del usuario de configuración con `ALTER DEFAULT PRIVILEGES` en
+  `setup-postgres-dx.sql`.
+- **Puntos de partida de ajuste de HCL**: límite de memoria de 4Gi, `shared_buffers` 1GB (25%), `effective_cache_size`
+  3GB (75%), `work_mem` 64MB, `maintenance_work_mem` 512MB, `max_connections` 3000, `max_prepared_transactions` 100,
+  `wal_level` replica, `autovacuum` on, `checkpoint_completion_target` 0.9. Ajústalos a tu carga.
+- **JDBC con SSL**: `?ssl=true` desde CF240 (el Web Engine usa `sslMode=verify-ca` con las CA de
+  `customTruststoreSecrets`); CF239 no lo lee y sigue con `sslmode=verify-full`.
 - **Sin tablespaces del JCR**: ninguna tabla los usa, así que el Cluster tiene un solo volumen.
 - **`standard_conforming_strings` se queda en `on`** (lo normal en PostgreSQL): los values de DX ponen
   `<dominio>.DbType: postgresql` en `dbDomainProperties` (sin contraseñas), y con eso el chart añade a la JVM del Web

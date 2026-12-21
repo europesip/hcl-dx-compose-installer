@@ -18,6 +18,16 @@ es la misma que en la 2.0.x.
   del JCR (ninguna tabla los usa) y lleva `work_mem`, `maintenance_work_mem` y `checkpoint_completion_target`. Las
   instalaciones existentes siguen funcionando; para pasar una, mira la documentación (*Software de terceros*, PostgreSQL).
 
+- **Usuarios, SSL y ajustes de PostgreSQL** (#104): el Web Engine usa ahora dos usuarios de PostgreSQL, `dxconfig`
+  (usuario de configuración: dueño de `dx_core` y sus esquemas, DDL, la transferencia desde Derby y las tareas de DBA)
+  y `dxruntime` (usuario de ejecución de los datasources, solo datos), cada uno con su Secret (`dx-pg-dxconfig`,
+  `dx-pg-dxruntime`; en OpenBao `pg-dxconfig`, `pg-dxruntime`) en lugar de `dxuser`. `setup-postgres-dx.sql` da a los
+  roles de ejecución acceso a las tablas que crea el usuario de configuración. El Cluster de CloudNativePG tiene un
+  límite de memoria de 4Gi y los puntos de partida de ajuste de HCL (`shared_buffers` 1GB, `effective_cache_size` 3GB,
+  `max_connections` 3000, `max_prepared_transactions` 100, `wal_level` replica). Las URL JDBC pasan a `?ssl=true`
+  cuando el Web Engine es CF240 o posterior (CF239 sigue con `sslmode=verify-full`). Las instalaciones existentes
+  conservan `dxuser`.
+
 ## 2.19.1 · 2026-12-01
 
 ### Cambiado

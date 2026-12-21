@@ -54,7 +54,7 @@ in the zip:
 
 **Internal secrets** are generated at random inside OpenBao:
 - the LDAP administrator;
-- the PostgreSQL users (`pg-superuser`, `pg-dxuser`, `pg-iquser`);
+- the PostgreSQL users (`pg-superuser`, `pg-dxconfig` and `pg-dxruntime` for the config and runtime users of the Web Engine, `pg-iquser`);
 - the LiteLLM master key;
 - the HAProxy certificate (self-signed, unless you gave your own files);
 - the OpenSearch CA and certificates (`search-certs`).
